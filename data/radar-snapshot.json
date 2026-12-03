@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "synced_at": "2026-12-03T02:16:50+00:00",
+  "synced_at": "2026-12-03T03:13:29+00:00",
   "mode": "live_sync",
   "regions": {
     "AU": {
@@ -51,9 +51,9 @@
       "market": "OVERSEAS",
       "status": "ok",
       "items_fetched": 50,
-      "latency_ms": 728,
+      "latency_ms": 760,
       "message": "Fetched 50 signals",
-      "fetched_at": "2026-12-03T02:16:40+00:00"
+      "fetched_at": "2026-12-03T03:12:47+00:00"
     },
     {
       "source_id": "bangumi",
@@ -61,9 +61,9 @@
       "market": "CN",
       "status": "ok",
       "items_fetched": 96,
-      "latency_ms": 465,
+      "latency_ms": 400,
       "message": "Fetched 96 signals",
-      "fetched_at": "2026-12-03T02:16:40+00:00"
+      "fetched_at": "2026-12-03T03:12:48+00:00"
     },
     {
       "source_id": "animethemes",
@@ -71,19 +71,19 @@
       "market": "BOTH",
       "status": "error",
       "items_fetched": 0,
-      "latency_ms": 1002,
-      "message": "HTTPError: 503 Server Error: Service Unavailable for url: https://api.animethemes.moe/anime?include=animethemes.song.artists&sort=-year%2C-id&page%5Bsize%5D=25",
-      "fetched_at": "2026-12-03T02:16:41+00:00"
+      "latency_ms": 16036,
+      "message": "ConnectionError: HTTPSConnectionPool(host='api.jikan.moe', port=443): Max retries exceeded with url: /v4/seasons/now?limit=8&sfw=true (Caused by NewConnectionError(\"HTTPSConnection(host='api.jikan.",
+      "fetched_at": "2026-12-03T03:12:48+00:00"
     },
     {
       "source_id": "youtube",
       "name": "YouTube",
       "market": "OVERSEAS",
       "status": "ok",
-      "items_fetched": 20,
-      "latency_ms": 463,
-      "message": "Fetched 20 signals",
-      "fetched_at": "2026-12-03T02:16:42+00:00"
+      "items_fetched": 66,
+      "latency_ms": 1806,
+      "message": "Fetched 66 signals",
+      "fetched_at": "2026-12-03T03:13:04+00:00"
     },
     {
       "source_id": "reddit",
@@ -91,29 +91,29 @@
       "market": "OVERSEAS",
       "status": "degraded",
       "items_fetched": 0,
-      "latency_ms": 428,
+      "latency_ms": 607,
       "message": "Upstream returned 0 matching signals",
-      "fetched_at": "2026-12-03T02:16:42+00:00"
+      "fetched_at": "2026-12-03T03:13:06+00:00"
     },
     {
       "source_id": "apple_music",
       "name": "Apple Music",
       "market": "OVERSEAS",
       "status": "ok",
-      "items_fetched": 44,
-      "latency_ms": 3044,
-      "message": "Fetched 44 signals",
-      "fetched_at": "2026-12-03T02:16:43+00:00"
+      "items_fetched": 42,
+      "latency_ms": 17730,
+      "message": "Fetched 42 signals",
+      "fetched_at": "2026-12-03T03:13:06+00:00"
     },
     {
       "source_id": "bilibili_music",
       "name": "Bilibili Music",
       "market": "CN",
       "status": "ok",
-      "items_fetched": 25,
-      "latency_ms": 2327,
-      "message": "Fetched 25 signals",
-      "fetched_at": "2026-12-03T02:16:46+00:00"
+      "items_fetched": 32,
+      "latency_ms": 4780,
+      "message": "Fetched 32 signals",
+      "fetched_at": "2026-12-03T03:13:24+00:00"
     },
     {
       "source_id": "moegirl",
@@ -121,9 +121,9 @@
       "market": "CN",
       "status": "error",
       "items_fetched": 0,
-      "latency_ms": 1920,
+      "latency_ms": 281,
       "message": "HTTPError: 403 Client Error: Forbidden for url: https://zh.moegirl.org.cn/api.php?action=query&list=recentchanges&rcnamespace=0&rcprop=title%7Csizes%7Ctimestamp%7Ccomment%7Ctags&rclimit=200&f",
-      "fetched_at": "2026-12-03T02:16:48+00:00"
+      "fetched_at": "2026-12-03T03:13:29+00:00"
     },
     {
       "source_id": "netease",
@@ -133,66 +133,82 @@
       "items_fetched": 0,
       "latency_ms": 0,
       "message": "Disabled via ENABLE_NETEASE=false",
-      "fetched_at": "2026-12-03T02:16:50+00:00"
+      "fetched_at": "2026-12-03T03:13:29+00:00"
     }
   ],
   "repertoire_summary": {
     "total_songs_in_html": 34,
-    "tracked_repertoire_matches": 2,
+    "tracked_repertoire_matches": 6,
     "repertoire_evergreen_balance": {
       "china": 92.0,
-      "au": 83.0
+      "au": 84.2
     },
     "opportunities": {
       "mixed_sydney_crowd": [
+        {
+          "entity_id": "music-gurenge-demonslayer",
+          "title": "Gurenge",
+          "anime": "Demon Slayer",
+          "artist": "LiSA",
+          "cn": 97.1,
+          "au": 66.0,
+          "reason": "Universal bilingual hit (CN 97 / AU 66) — high-priority setlist candidate for mixed Sydney crowds."
+        },
         {
           "entity_id": "music-specialz-jjk",
           "title": "SPECIALZ",
           "anime": "Jujutsu Kaisen",
           "artist": "King Gnu",
-          "cn": 92.0,
+          "cn": 92.7,
           "au": 64.7,
           "reason": "Universal bilingual hit (CN 92 / AU 64) — high-priority setlist candidate for mixed Sydney crowds."
         }
       ],
       "cn_diaspora_hits": [
         {
+          "entity_id": "music-mixed-nuts-spyxfamily",
+          "title": "Mixed Nuts",
+          "anime": "SPY x FAMILY",
+          "artist": "Official HIGE DANDism",
+          "cn": 90.2,
+          "au": 25.5,
+          "reason": "Strong China ACG signal, quieter in general AU charts — best for CN-heavy anime nights."
+        },
+        {
           "entity_id": "music-frieren-yuusha",
           "title": "Yuusha / Haru",
           "anime": "Frieren: Beyond Journey's End",
           "artist": "YOASOBI / Yorushika",
-          "cn": 75.7,
+          "cn": 77.7,
           "au": 29.4,
           "reason": "Strong China ACG signal, quieter in general AU charts — best for CN-heavy anime nights."
         }
       ],
-      "overseas_con_hits": [
-        {
-          "entity_id": "dyn-music-shape-of-you",
-          "title": "Shape of You",
-          "anime": "",
-          "artist": "Ed Sheeran",
-          "cn": 0.0,
-          "au": 100.0,
-          "reason": "Hotter in AU/US (100) than China (0) — strong pick for general Western conventions."
-        }
-      ],
+      "overseas_con_hits": [],
       "meme_medley_gags": [
         {
           "entity_id": "music-specialz-jjk",
           "title": "SPECIALZ",
           "anime": "Jujutsu Kaisen",
-          "cn": 92.0,
+          "cn": 92.7,
           "au": 64.7,
-          "velocity": 14.8
+          "velocity": 14.9
+        },
+        {
+          "entity_id": "meme-hachimi-umamusume",
+          "title": "Hachimi / 哈基米 (Uma Musume)",
+          "anime": "Uma Musume: Pretty Derby",
+          "cn": 38.8,
+          "au": 8.4,
+          "velocity": 1.7
         },
         {
           "entity_id": "meme-jojo-tbc",
           "title": "To Be Continued / Giorno Piano",
           "anime": "JoJo's Bizarre Adventure",
-          "cn": 77.6,
+          "cn": 29.8,
           "au": 28.7,
-          "velocity": 8.8
+          "velocity": 3.0
         },
         {
           "entity_id": "music-idol-yoasobi",
@@ -447,9 +463,228 @@
   ],
   "entities": [
     {
+      "entity_id": "music-memories-onepiece",
+      "kind": "music",
+      "canonical_title": "Memories",
+      "category": "anime",
+      "title_cn": "Memories (海贼王)",
+      "title_jp": "memories",
+      "anime_title": "One Piece",
+      "anime_title_cn": "航海王 / 海贼王",
+      "artist": "Maki Otsuki",
+      "era": "1990s",
+      "tags": [
+        "ED",
+        "1990s Classic",
+        "Anime"
+      ],
+      "aliases": [
+        "memories one piece",
+        "one piece",
+        "航海王",
+        "海贼王",
+        "ワンピース",
+        "maki otsuki"
+      ],
+      "external_ids": {
+        "anilist_id": 21,
+        "mal_id": 21,
+        "bangumi_id": 975
+      },
+      "in_repertoire": true,
+      "repertoire_match": "Memories (Maki Otsuki)",
+      "is_crossover": false,
+      "china_heat": {
+        "live": 99.5,
+        "season": 99.5,
+        "evergreen": 90
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 89.4,
+          "season": 89.4,
+          "evergreen": 76.0
+        },
+        "US": {
+          "live": 89.4,
+          "season": 89.4,
+          "evergreen": 76.0
+        },
+        "JP": {
+          "live": 89.4,
+          "season": 89.4,
+          "evergreen": 76.0
+        },
+        "TWHK": {
+          "live": 89.4,
+          "season": 89.4,
+          "evergreen": 76.0
+        },
+        "GLOBAL": {
+          "live": 89.4,
+          "season": 89.4,
+          "evergreen": 76.0
+        }
+      },
+      "platform_scores_cn": {
+        "bangumi": 99.5
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "anilist": 89.4
+        },
+        "US": {
+          "anilist": 89.4
+        },
+        "JP": {
+          "anilist": 89.4
+        },
+        "TWHK": {
+          "anilist": 89.4
+        }
+      },
+      "velocity_7d_pct": 18.7,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Classic",
+      "history_points": [
+        {
+          "date": "2026-11-26",
+          "cn": 89.5,
+          "os": 80.5
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 99.5,
+          "os": 89.4
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Already in !NVOLUTION setlist. Core mixed-crowd pillar (strong across both CN and AU). Keep in rotation for Sydney cons.",
+      "sample_links": [
+        {
+          "source": "anilist",
+          "url": "https://anilist.co/anime/21"
+        },
+        {
+          "source": "bangumi",
+          "url": "http://bgm.tv/subject/975"
+        }
+      ]
+    },
+    {
+      "entity_id": "music-gurenge-demonslayer",
+      "kind": "music",
+      "canonical_title": "Gurenge",
+      "category": "anime",
+      "title_cn": "红莲华 (鬼灭之刃)",
+      "title_jp": "紅蓮華",
+      "anime_title": "Demon Slayer",
+      "anime_title_cn": "鬼灭之刃",
+      "artist": "LiSA",
+      "era": "2010s",
+      "tags": [
+        "OP",
+        "Anime",
+        "Universal"
+      ],
+      "aliases": [
+        "gurenge",
+        "紅蓮華",
+        "红莲华",
+        "demon slayer",
+        "kimetsu no yaiba",
+        "鬼灭之刃",
+        "鬼滅の刃"
+      ],
+      "external_ids": {
+        "anilist_id": 101922,
+        "mal_id": 38000
+      },
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": false,
+      "china_heat": {
+        "live": 97.1,
+        "season": 97.1,
+        "evergreen": 95
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 66.0,
+          "season": 66.0,
+          "evergreen": 66.0
+        },
+        "US": {
+          "live": 66.0,
+          "season": 66.0,
+          "evergreen": 66.0
+        },
+        "JP": {
+          "live": 66.0,
+          "season": 66.0,
+          "evergreen": 66.0
+        },
+        "TWHK": {
+          "live": 66.0,
+          "season": 66.0,
+          "evergreen": 66.0
+        },
+        "GLOBAL": {
+          "live": 66.0,
+          "season": 66.0,
+          "evergreen": 66.0
+        }
+      },
+      "platform_scores_cn": {
+        "bilibili_music": 97.1
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "anilist": 66.0
+        },
+        "US": {
+          "anilist": 66.0
+        },
+        "JP": {
+          "anilist": 66.0
+        },
+        "TWHK": {
+          "anilist": 66.0
+        }
+      },
+      "velocity_7d_pct": 15.6,
+      "lead_lag_note": "CN leads AU by +31 pts",
+      "lifecycle_type": "Evergreen Classic",
+      "history_points": [
+        {
+          "date": "2026-11-26",
+          "cn": 87.4,
+          "os": 59.4
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 97.1,
+          "os": 66.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Universal bilingual hit (CN 97 / AU 66) — high-priority setlist candidate for mixed Sydney crowds.",
+      "sample_links": [
+        {
+          "source": "anilist",
+          "url": "https://anilist.co/anime/101922"
+        },
+        {
+          "source": "bilibili_music",
+          "url": "https://www.bilibili.com/bangumi/play/ss26801"
+        }
+      ]
+    },
+    {
       "entity_id": "music-specialz-jjk",
       "kind": "music",
       "canonical_title": "SPECIALZ",
+      "category": "anime",
       "title_cn": "SPECIALZ (咒术回战)",
       "title_jp": "SPECIALZ",
       "anime_title": "Jujutsu Kaisen",
@@ -477,9 +712,9 @@
       "repertoire_match": null,
       "is_crossover": true,
       "china_heat": {
-        "live": 92.0,
-        "season": 92.0,
-        "evergreen": 78.2
+        "live": 92.7,
+        "season": 92.7,
+        "evergreen": 78.8
       },
       "overseas_heat": {
         "AU": {
@@ -509,7 +744,7 @@
         }
       },
       "platform_scores_cn": {
-        "bilibili_music": 92.0
+        "bilibili_music": 92.7
       },
       "platform_scores_overseas": {
         "AU": {
@@ -526,18 +761,18 @@
           "anilist": 64.7
         }
       },
-      "velocity_7d_pct": 14.8,
-      "lead_lag_note": "CN leads AU by +27 pts",
+      "velocity_7d_pct": 14.9,
+      "lead_lag_note": "CN leads AU by +28 pts",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
           "date": "2026-11-26",
-          "cn": 82.8,
+          "cn": 83.4,
           "os": 58.2
         },
         {
           "date": "2026-12-03",
-          "cn": 92.0,
+          "cn": 92.7,
           "os": 64.7
         }
       ],
@@ -559,66 +794,67 @@
       ]
     },
     {
-      "entity_id": "meme-jojo-tbc",
-      "kind": "meme",
-      "canonical_title": "To Be Continued / Giorno Piano",
-      "title_cn": "未完待续 (Roundabout) / 乔鲁诺处刑曲",
-      "title_jp": "処刑用BGM / To Be Continued",
-      "anime_title": "JoJo's Bizarre Adventure",
-      "anime_title_cn": "JOJO的奇妙冒险",
-      "artist": "Yes / Yugo Kanno",
-      "era": "2010s",
+      "entity_id": "music-mixed-nuts-spyxfamily",
+      "kind": "music",
+      "canonical_title": "Mixed Nuts",
+      "category": "anime",
+      "title_cn": "Mixed Nuts (间谍过家家)",
+      "title_jp": "ミックスナッツ",
+      "anime_title": "SPY x FAMILY",
+      "anime_title_cn": "间谍过家家",
+      "artist": "Official HIGE DANDism",
+      "era": "2020s",
       "tags": [
-        "Audio Meme",
-        "Instant Riff",
-        "Immortal"
+        "OP",
+        "Anime",
+        "Jazz Rock"
       ],
       "aliases": [
-        "to be continued",
-        "roundabout",
-        "giorno theme",
-        "il vento d'oro",
-        "jojo",
-        "处刑曲"
+        "mixed nuts",
+        "ミックスナッツ",
+        "spy x family",
+        "spyxfamily",
+        "间谍过家家",
+        "間諜家家酒"
       ],
       "external_ids": {},
       "in_repertoire": false,
       "repertoire_match": null,
-      "is_crossover": true,
+      "is_crossover": false,
       "china_heat": {
-        "live": 77.6,
-        "season": 77.6,
-        "evergreen": 93
+        "live": 90.2,
+        "season": 90.2,
+        "evergreen": 88
       },
       "overseas_heat": {
         "AU": {
-          "live": 28.7,
-          "season": 28.7,
-          "evergreen": 95
+          "live": 25.5,
+          "season": 25.5,
+          "evergreen": 87
         },
         "US": {
-          "live": 29.7,
-          "season": 29.7,
-          "evergreen": 96
-        },
-        "JP": {
           "live": 25.9,
           "season": 25.9,
-          "evergreen": 90
+          "evergreen": 88
+        },
+        "JP": {
+          "live": 28.3,
+          "season": 28.3,
+          "evergreen": 92
         },
         "TWHK": {
-          "live": 26.6,
-          "season": 26.6,
-          "evergreen": 91
+          "live": 28.0,
+          "season": 28.0,
+          "evergreen": 90
         },
         "GLOBAL": {
-          "live": 28.1,
-          "season": 28.1,
-          "evergreen": 93.7
+          "live": 26.6,
+          "season": 26.6,
+          "evergreen": 88.8
         }
       },
       "platform_scores_cn": {
-        "bilibili_music": 77.6
+        "bilibili_music": 90.2
       },
       "platform_scores_overseas": {
         "AU": {},
@@ -626,27 +862,27 @@
         "JP": {},
         "TWHK": {}
       },
-      "velocity_7d_pct": 8.8,
-      "lead_lag_note": "CN leads AU by +49 pts",
+      "velocity_7d_pct": 9.9,
+      "lead_lag_note": "CN leads AU by +65 pts",
       "lifecycle_type": "Evergreen Classic",
       "history_points": [
         {
           "date": "2026-11-26",
-          "cn": 69.8,
-          "os": 25.8
+          "cn": 81.2,
+          "os": 22.9
         },
         {
           "date": "2026-12-03",
-          "cn": 77.6,
-          "os": 28.7
+          "cn": 90.2,
+          "os": 25.5
         }
       ],
       "quadrant_au": "cn_dominant",
-      "strategy_note": "Huge CN/TW meme ecosystem (Bilibili 鬼畜 + Moegirl 梗), low Western Reddit visibility — gold for Chinese-heavy gigs.",
+      "strategy_note": "Strong China ACG signal, quieter in general AU charts — best for CN-heavy anime nights.",
       "sample_links": [
         {
           "source": "bilibili_music",
-          "url": "https://www.bilibili.com/bangumi/play/ss5398"
+          "url": "https://www.bilibili.com/bangumi/play/ss41410"
         }
       ]
     },
@@ -654,6 +890,7 @@
       "entity_id": "music-frieren-yuusha",
       "kind": "music",
       "canonical_title": "Yuusha / Haru",
+      "category": "anime",
       "title_cn": "勇者 / 晴る (葬送的芙莉莲)",
       "title_jp": "勇者 / 晴る",
       "anime_title": "Frieren: Beyond Journey's End",
@@ -681,8 +918,8 @@
       "repertoire_match": null,
       "is_crossover": false,
       "china_heat": {
-        "live": 75.7,
-        "season": 75.7,
+        "live": 77.7,
+        "season": 77.7,
         "evergreen": 90
       },
       "overseas_heat": {
@@ -713,7 +950,7 @@
         }
       },
       "platform_scores_cn": {
-        "bilibili_music": 75.7
+        "bilibili_music": 77.7
       },
       "platform_scores_overseas": {
         "AU": {},
@@ -721,18 +958,18 @@
         "JP": {},
         "TWHK": {}
       },
-      "velocity_7d_pct": 8.6,
-      "lead_lag_note": "CN leads AU by +46 pts",
+      "velocity_7d_pct": 8.9,
+      "lead_lag_note": "CN leads AU by +48 pts",
       "lifecycle_type": "Evergreen Classic",
       "history_points": [
         {
           "date": "2026-11-26",
-          "cn": 68.1,
+          "cn": 69.9,
           "os": 26.5
         },
         {
           "date": "2026-12-03",
-          "cn": 75.7,
+          "cn": 77.7,
           "os": 29.4
         }
       ],
@@ -746,95 +983,10 @@
       ]
     },
     {
-      "entity_id": "dyn-music-shape-of-you",
-      "kind": "music",
-      "canonical_title": "Shape of You",
-      "title_cn": "",
-      "title_jp": "",
-      "anime_title": "",
-      "anime_title_cn": "",
-      "artist": "Ed Sheeran",
-      "era": "2025-2026",
-      "tags": [
-        "apple_music",
-        "Verified Song"
-      ],
-      "aliases": [
-        "Shape of You"
-      ],
-      "external_ids": {},
-      "in_repertoire": false,
-      "repertoire_match": null,
-      "is_crossover": false,
-      "china_heat": {
-        "live": 0.0,
-        "season": 0.0,
-        "evergreen": 0.0
-      },
-      "overseas_heat": {
-        "AU": {
-          "live": 100.0,
-          "season": 100.0,
-          "evergreen": 100.0
-        },
-        "US": {
-          "live": 0.0,
-          "season": 0.0,
-          "evergreen": 0.0
-        },
-        "JP": {
-          "live": 0.0,
-          "season": 0.0,
-          "evergreen": 0.0
-        },
-        "TWHK": {
-          "live": 0.0,
-          "season": 0.0,
-          "evergreen": 0.0
-        },
-        "GLOBAL": {
-          "live": 35.0,
-          "season": 35.0,
-          "evergreen": 35.0
-        }
-      },
-      "platform_scores_cn": {},
-      "platform_scores_overseas": {
-        "AU": {
-          "apple_music": 100.0
-        },
-        "US": {},
-        "JP": {},
-        "TWHK": {}
-      },
-      "velocity_7d_pct": 8.0,
-      "lead_lag_note": "Overseas (AU/US) leads CN by +100 pts",
-      "lifecycle_type": "Evergreen Classic",
-      "history_points": [
-        {
-          "date": "2026-11-26",
-          "cn": 0.0,
-          "os": 90.0
-        },
-        {
-          "date": "2026-12-03",
-          "cn": 0.0,
-          "os": 100.0
-        }
-      ],
-      "quadrant_au": "overseas_dominant",
-      "strategy_note": "Hotter in AU/US (100) than China (0) — strong pick for general Western conventions.",
-      "sample_links": [
-        {
-          "source": "apple_music",
-          "url": "https://music.apple.com/au/album/shape-of-you/1193700802?i=1193700923"
-        }
-      ]
-    },
-    {
       "entity_id": "music-bocchi-constellation",
       "kind": "music",
       "canonical_title": "If I Could Be a Constellation",
+      "category": "anime",
       "title_cn": "若能化作星座 (孤独摇滚)",
       "title_jp": "星座になれたら",
       "anime_title": "Bocchi the Rock!",
@@ -862,8 +1014,8 @@
       "repertoire_match": "If I Could Be a Constellation (Kessoku Band)",
       "is_crossover": false,
       "china_heat": {
-        "live": 57.4,
-        "season": 57.4,
+        "live": 61.1,
+        "season": 61.1,
         "evergreen": 93
       },
       "overseas_heat": {
@@ -894,7 +1046,7 @@
         }
       },
       "platform_scores_cn": {
-        "bilibili_music": 57.4
+        "bilibili_music": 61.1
       },
       "platform_scores_overseas": {
         "AU": {},
@@ -902,18 +1054,18 @@
         "JP": {},
         "TWHK": {}
       },
-      "velocity_7d_pct": 6.0,
-      "lead_lag_note": "CN leads AU by +31 pts",
+      "velocity_7d_pct": 6.5,
+      "lead_lag_note": "CN leads AU by +35 pts",
       "lifecycle_type": "Evergreen Classic",
       "history_points": [
         {
           "date": "2026-11-26",
-          "cn": 51.7,
+          "cn": 55.0,
           "os": 23.6
         },
         {
           "date": "2026-12-03",
-          "cn": 57.4,
+          "cn": 61.1,
           "os": 26.2
         }
       ],
@@ -930,6 +1082,7 @@
       "entity_id": "music-tamashii-eva",
       "kind": "music",
       "canonical_title": "Tamashii no Refrain",
+      "category": "anime",
       "title_cn": "魂之轮回 (EVA)",
       "title_jp": "魂のルフラン",
       "anime_title": "Neon Genesis Evangelion",
@@ -954,8 +1107,8 @@
       "repertoire_match": "Tamashii no Refrain (Yoko Takahashi)",
       "is_crossover": false,
       "china_heat": {
-        "live": 67.6,
-        "season": 67.6,
+        "live": 70.3,
+        "season": 70.3,
         "evergreen": 91
       },
       "overseas_heat": {
@@ -986,7 +1139,7 @@
         }
       },
       "platform_scores_cn": {
-        "bilibili_music": 67.6
+        "bilibili_music": 70.3
       },
       "platform_scores_overseas": {
         "AU": {},
@@ -996,23 +1149,23 @@
         },
         "TWHK": {}
       },
-      "velocity_7d_pct": 6.0,
-      "lead_lag_note": "CN leads AU by +52 pts",
+      "velocity_7d_pct": 6.3,
+      "lead_lag_note": "CN leads AU by +55 pts",
       "lifecycle_type": "Evergreen Classic",
       "history_points": [
         {
           "date": "2026-11-26",
-          "cn": 60.8,
+          "cn": 63.3,
           "os": 14.1
         },
         {
           "date": "2026-12-03",
-          "cn": 67.6,
+          "cn": 70.3,
           "os": 15.7
         }
       ],
       "quadrant_au": "cn_dominant",
-      "strategy_note": "Already in !NVOLUTION setlist. Massive in CN/TW/JP (CN 67, TW 24), niche in AU (15) — killer for Chinese-diaspora gigs.",
+      "strategy_note": "Already in !NVOLUTION setlist. Massive in CN/TW/JP (CN 70, TW 24), niche in AU (15) — killer for Chinese-diaspora gigs.",
       "sample_links": [
         {
           "source": "apple_music",
@@ -1025,9 +1178,102 @@
       ]
     },
     {
+      "entity_id": "music-catch-you-sakura",
+      "kind": "music",
+      "canonical_title": "Catch You Catch Me",
+      "category": "anime",
+      "title_cn": "Catch You Catch Me (魔卡少女樱)",
+      "title_jp": "Catch You Catch Me",
+      "anime_title": "Cardcaptor Sakura",
+      "anime_title_cn": "百变小樱 / 魔卡少女樱",
+      "artist": "Gumi",
+      "era": "1990s",
+      "tags": [
+        "OP",
+        "1990s Classic",
+        "Anime"
+      ],
+      "aliases": [
+        "catch you catch me",
+        "cardcaptor sakura",
+        "百变小樱",
+        "魔卡少女樱",
+        "カードキャプターさくら"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "Catch You Catch Me (Gumi)",
+      "is_crossover": false,
+      "china_heat": {
+        "live": 65.5,
+        "season": 65.5,
+        "evergreen": 90
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 16.8,
+          "season": 16.8,
+          "evergreen": 78
+        },
+        "US": {
+          "live": 16.1,
+          "season": 16.1,
+          "evergreen": 77
+        },
+        "JP": {
+          "live": 21.0,
+          "season": 21.0,
+          "evergreen": 86
+        },
+        "TWHK": {
+          "live": 23.8,
+          "season": 23.8,
+          "evergreen": 91
+        },
+        "GLOBAL": {
+          "live": 18.5,
+          "season": 18.5,
+          "evergreen": 81.3
+        }
+      },
+      "platform_scores_cn": {
+        "bilibili_music": 65.5
+      },
+      "platform_scores_overseas": {
+        "AU": {},
+        "US": {},
+        "JP": {},
+        "TWHK": {}
+      },
+      "velocity_7d_pct": 5.9,
+      "lead_lag_note": "CN leads AU by +49 pts",
+      "lifecycle_type": "Evergreen Classic",
+      "history_points": [
+        {
+          "date": "2026-11-26",
+          "cn": 59.0,
+          "os": 15.1
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 65.5,
+          "os": 16.8
+        }
+      ],
+      "quadrant_au": "cn_dominant",
+      "strategy_note": "Already in !NVOLUTION setlist. Strong China ACG signal, quieter in general AU charts — best for CN-heavy anime nights.",
+      "sample_links": [
+        {
+          "source": "bilibili_music",
+          "url": "https://www.bilibili.com/bangumi/play/ss3756"
+        }
+      ]
+    },
+    {
       "entity_id": "music-kickback-csm",
       "kind": "music",
       "canonical_title": "KICK BACK",
+      "category": "anime",
       "title_cn": "KICK BACK (电锯人)",
       "title_jp": "KICK BACK",
       "anime_title": "Chainsaw Man",
@@ -1126,9 +1372,294 @@
       ]
     },
     {
+      "entity_id": "meme-jojo-tbc",
+      "kind": "meme",
+      "canonical_title": "To Be Continued / Giorno Piano",
+      "category": "meme",
+      "title_cn": "未完待续 (Roundabout) / 乔鲁诺处刑曲",
+      "title_jp": "処刑用BGM / To Be Continued",
+      "anime_title": "JoJo's Bizarre Adventure",
+      "anime_title_cn": "JOJO的奇妙冒险",
+      "artist": "Yes / Yugo Kanno",
+      "era": "2010s",
+      "tags": [
+        "Audio Meme",
+        "Instant Riff",
+        "Immortal"
+      ],
+      "aliases": [
+        "to be continued",
+        "roundabout",
+        "giorno theme",
+        "il vento d'oro",
+        "jojo",
+        "处刑曲"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 29.8,
+        "season": 29.8,
+        "evergreen": 93
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 28.7,
+          "season": 28.7,
+          "evergreen": 95
+        },
+        "US": {
+          "live": 29.7,
+          "season": 29.7,
+          "evergreen": 96
+        },
+        "JP": {
+          "live": 25.9,
+          "season": 25.9,
+          "evergreen": 90
+        },
+        "TWHK": {
+          "live": 26.6,
+          "season": 26.6,
+          "evergreen": 91
+        },
+        "GLOBAL": {
+          "live": 28.1,
+          "season": 28.1,
+          "evergreen": 93.7
+        }
+      },
+      "platform_scores_cn": {
+        "bilibili_kichiku": 13.3,
+        "bilibili_music": 79.3
+      },
+      "platform_scores_overseas": {
+        "AU": {},
+        "US": {},
+        "JP": {},
+        "TWHK": {}
+      },
+      "velocity_7d_pct": 3.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Classic",
+      "history_points": [
+        {
+          "date": "2026-11-26",
+          "cn": 26.8,
+          "os": 25.8
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 29.8,
+          "os": 28.7
+        }
+      ],
+      "quadrant_au": "niche",
+      "strategy_note": "Deep-cut cult meme — pays off with veteran otaku crowds.",
+      "sample_links": [
+        {
+          "source": "bilibili_kichiku",
+          "url": "https://www.bilibili.com/video/BV1VaoRYfEZH"
+        },
+        {
+          "source": "bilibili_music",
+          "url": "https://www.bilibili.com/bangumi/play/ss5398"
+        }
+      ]
+    },
+    {
+      "entity_id": "meme-hachimi-umamusume",
+      "kind": "meme",
+      "canonical_title": "Hachimi / 哈基米 (Uma Musume)",
+      "category": "meme",
+      "title_cn": "哈基米 / 赛马娘二创",
+      "title_jp": "はちみー (ウマ娘)",
+      "anime_title": "Uma Musume: Pretty Derby",
+      "anime_title_cn": "赛马娘",
+      "artist": "Game / Bilibili 鬼畜",
+      "era": "2020s",
+      "tags": [
+        "Game-Tied",
+        "鬼畜",
+        "CN Cult Meme"
+      ],
+      "aliases": [
+        "哈基米",
+        "hachimi",
+        "はちみー",
+        "uma musume",
+        "赛马娘",
+        "ウマ娘",
+        "umapyoi"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 38.8,
+        "season": 38.8,
+        "evergreen": 88
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 8.4,
+          "season": 8.4,
+          "evergreen": 25
+        },
+        "US": {
+          "live": 7.0,
+          "season": 7.0,
+          "evergreen": 22
+        },
+        "JP": {
+          "live": 21.7,
+          "season": 21.7,
+          "evergreen": 72
+        },
+        "TWHK": {
+          "live": 28.7,
+          "season": 28.7,
+          "evergreen": 80
+        },
+        "GLOBAL": {
+          "live": 13.7,
+          "season": 13.7,
+          "evergreen": 41.8
+        }
+      },
+      "platform_scores_cn": {
+        "bilibili_kichiku": 38.8
+      },
+      "platform_scores_overseas": {
+        "AU": {},
+        "US": {},
+        "JP": {},
+        "TWHK": {}
+      },
+      "velocity_7d_pct": 1.7,
+      "lead_lag_note": "CN leads AU by +30 pts",
+      "lifecycle_type": "Evergreen Classic",
+      "history_points": [
+        {
+          "date": "2026-11-26",
+          "cn": 34.9,
+          "os": 7.6
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 38.8,
+          "os": 8.4
+        }
+      ],
+      "quadrant_au": "niche",
+      "strategy_note": "Deep-cut cult meme — pays off with veteran otaku crowds.",
+      "sample_links": [
+        {
+          "source": "bilibili_kichiku",
+          "url": "https://www.bilibili.com/video/BV1JjZsYHEHE"
+        }
+      ]
+    },
+    {
+      "entity_id": "music-world-is-mine-vocaloid",
+      "kind": "music",
+      "canonical_title": "World is Mine",
+      "category": "vocaloid",
+      "title_cn": "世界第一公主殿下 (World is Mine)",
+      "title_jp": "ワールドイズマイン",
+      "anime_title": "Vocaloid",
+      "anime_title_cn": "Vocaloid / 初音未来",
+      "artist": "ryo (supercell)",
+      "era": "2000s",
+      "tags": [
+        "Vocaloid",
+        "Classic Anthem",
+        "Miku"
+      ],
+      "aliases": [
+        "world is mine",
+        "ワールドイズマイン",
+        "世界第一公主殿下",
+        "supercell",
+        "hatsune miku"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "World is Mine (ryo (supercell))",
+      "is_crossover": false,
+      "china_heat": {
+        "live": 22.4,
+        "season": 22.4,
+        "evergreen": 93
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 22.8,
+          "season": 22.8,
+          "evergreen": 92
+        },
+        "US": {
+          "live": 23.4,
+          "season": 23.4,
+          "evergreen": 93
+        },
+        "JP": {
+          "live": 75.0,
+          "season": 75.0,
+          "evergreen": 95
+        },
+        "TWHK": {
+          "live": 24.1,
+          "season": 24.1,
+          "evergreen": 93
+        },
+        "GLOBAL": {
+          "live": 33.6,
+          "season": 33.6,
+          "evergreen": 93.1
+        }
+      },
+      "platform_scores_cn": {},
+      "platform_scores_overseas": {
+        "AU": {},
+        "US": {},
+        "JP": {
+          "youtube": 75.0
+        },
+        "TWHK": {}
+      },
+      "velocity_7d_pct": 1.4,
+      "lead_lag_note": "JP leads AU by +52 pts (early rehearsal signal)",
+      "lifecycle_type": "Evergreen Classic",
+      "history_points": [
+        {
+          "date": "2026-11-26",
+          "cn": 20.2,
+          "os": 20.5
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 22.4,
+          "os": 22.8
+        }
+      ],
+      "quadrant_au": "niche",
+      "strategy_note": "Already in !NVOLUTION setlist. Low weekly churn but high evergreen nostalgia — reliable anchor for retro / Sound of Anime sets.",
+      "sample_links": [
+        {
+          "source": "youtube",
+          "url": "https://www.youtube.com/watch?v=8JD3qIErHYw"
+        }
+      ]
+    },
+    {
       "entity_id": "music-idol-yoasobi",
       "kind": "music",
       "canonical_title": "Idol",
+      "category": "anime",
       "title_cn": "偶像 (Idol)",
       "title_jp": "アイドル",
       "anime_title": "Oshi no Ko",
@@ -1221,88 +1752,95 @@
       ]
     },
     {
-      "entity_id": "dyn-music-perfect",
+      "entity_id": "music-renai-circulation",
       "kind": "music",
-      "canonical_title": "Perfect",
-      "title_cn": "",
-      "title_jp": "",
-      "anime_title": "",
-      "anime_title_cn": "",
-      "artist": "Ed Sheeran",
-      "era": "2025-2026",
+      "canonical_title": "Renai Circulation",
+      "category": "anime",
+      "title_cn": "恋爱循环",
+      "title_jp": "恋愛サーキュレーション",
+      "anime_title": "Bakemonogatari",
+      "anime_title_cn": "化物语",
+      "artist": "Kana Hanazawa",
+      "era": "2010s",
       "tags": [
-        "apple_music",
-        "Verified Song"
+        "OP",
+        "Meme Classic",
+        "Universal"
       ],
       "aliases": [
-        "Perfect"
+        "renai circulation",
+        "恋爱循环",
+        "恋愛サーキュレーション",
+        "恋爱サーキュレーション",
+        "bakemonogatari",
+        "化物语"
       ],
       "external_ids": {},
-      "in_repertoire": false,
-      "repertoire_match": null,
-      "is_crossover": false,
+      "in_repertoire": true,
+      "repertoire_match": "Renai Circulation (Hanazawa Kana)",
+      "is_crossover": true,
       "china_heat": {
-        "live": 0.0,
-        "season": 0.0,
-        "evergreen": 0.0
+        "live": 8.6,
+        "season": 8.6,
+        "evergreen": 95
       },
       "overseas_heat": {
         "AU": {
-          "live": 20.0,
-          "season": 20.0,
-          "evergreen": 20.0
+          "live": 22.4,
+          "season": 22.4,
+          "evergreen": 93
         },
         "US": {
-          "live": 0.0,
-          "season": 0.0,
-          "evergreen": 0.0
+          "live": 23.1,
+          "season": 23.1,
+          "evergreen": 94
         },
         "JP": {
-          "live": 0.0,
-          "season": 0.0,
-          "evergreen": 0.0
+          "live": 22.8,
+          "season": 22.8,
+          "evergreen": 92
         },
         "TWHK": {
-          "live": 0.0,
-          "season": 0.0,
-          "evergreen": 0.0
+          "live": 24.8,
+          "season": 24.8,
+          "evergreen": 95
         },
         "GLOBAL": {
-          "live": 7.0,
-          "season": 7.0,
-          "evergreen": 7.0
+          "live": 23.1,
+          "season": 23.1,
+          "evergreen": 93.4
         }
       },
-      "platform_scores_cn": {},
+      "platform_scores_cn": {
+        "bilibili_music": 8.6
+      },
       "platform_scores_overseas": {
-        "AU": {
-          "apple_music": 20.0
-        },
+        "AU": {},
         "US": {},
         "JP": {},
         "TWHK": {}
       },
-      "velocity_7d_pct": -1.6,
-      "lead_lag_note": "Overseas (AU/US) leads CN by +20 pts",
-      "lifecycle_type": "Steady Momentum",
+      "velocity_7d_pct": -0.3,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Classic",
       "history_points": [
         {
           "date": "2026-11-26",
-          "cn": 0.0,
-          "os": 18.0
+          "cn": 7.7,
+          "os": 20.2
         },
         {
           "date": "2026-12-03",
-          "cn": 0.0,
-          "os": 20.0
+          "cn": 8.6,
+          "os": 22.4
         }
       ],
       "quadrant_au": "niche",
-      "strategy_note": "Emerging or niche signal — keep on watchlist as regional velocity develops.",
+      "strategy_note": "Already in !NVOLUTION setlist. Low weekly churn but high evergreen nostalgia — reliable anchor for retro / Sound of Anime sets.",
       "sample_links": [
         {
-          "source": "apple_music",
-          "url": "https://music.apple.com/au/album/perfect/1193700802?i=1193700926"
+          "source": "bilibili_music",
+          "url": "https://www.bilibili.com/video/BV1KRZhYSE98"
         }
       ]
     },
@@ -1310,6 +1848,7 @@
       "entity_id": "dyn-music-b-zai-braver-live-tour-2026-rock-n-dol-in-日本武道館-",
       "kind": "music",
       "canonical_title": "B&ZAI【Braver】LIVE TOUR 2026 -ROCK’N’DOL- in 日本武道館 より",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -1317,6 +1856,7 @@
       "artist": "ジュニアCHANNEL",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -1344,9 +1884,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 43.4,
-          "season": 43.4,
-          "evergreen": 43.4
+          "live": 62.9,
+          "season": 62.9,
+          "evergreen": 62.9
         },
         "TWHK": {
           "live": 0.0,
@@ -1354,9 +1894,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 8.7,
-          "season": 8.7,
-          "evergreen": 8.7
+          "live": 12.6,
+          "season": 12.6,
+          "evergreen": 12.6
         }
       },
       "platform_scores_cn": {},
@@ -1364,12 +1904,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 43.4
+          "youtube": 62.9
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +43 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +63 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -1396,6 +1936,7 @@
       "entity_id": "dyn-music-timelesz-本当のことを言うと-youtube-ver",
       "kind": "music",
       "canonical_title": "timelesz ｢本当のことを言うと｣ (YouTube ver.)",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -1403,6 +1944,7 @@
       "artist": "timelesz [タイムレス]",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -1430,9 +1972,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 83.3,
-          "season": 83.3,
-          "evergreen": 83.3
+          "live": 88.6,
+          "season": 88.6,
+          "evergreen": 88.6
         },
         "TWHK": {
           "live": 0.0,
@@ -1440,9 +1982,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 16.7,
-          "season": 16.7,
-          "evergreen": 16.7
+          "live": 17.7,
+          "season": 17.7,
+          "evergreen": 17.7
         }
       },
       "platform_scores_cn": {},
@@ -1450,12 +1992,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 83.3
+          "youtube": 88.6
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +83 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +89 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -1482,6 +2024,7 @@
       "entity_id": "dyn-music-エバーグリーン",
       "kind": "music",
       "canonical_title": "エバーグリーン",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -1489,6 +2032,7 @@
       "artist": "OFFICIAL HIGE DANDISM - Topic",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -1516,9 +2060,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 23.5,
-          "season": 23.5,
-          "evergreen": 23.5
+          "live": 52.2,
+          "season": 52.2,
+          "evergreen": 52.2
         },
         "TWHK": {
           "live": 0.0,
@@ -1526,9 +2070,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 4.7,
-          "season": 4.7,
-          "evergreen": 4.7
+          "live": 10.4,
+          "season": 10.4,
+          "evergreen": 10.4
         }
       },
       "platform_scores_cn": {},
@@ -1536,12 +2080,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 23.5
+          "youtube": 52.2
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +24 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +52 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -1568,6 +2112,7 @@
       "entity_id": "dyn-music-ゴダイゴ-銀河鉄道999-the-first-take",
       "kind": "music",
       "canonical_title": "ゴダイゴ - 銀河鉄道999 / THE FIRST TAKE",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -1575,6 +2120,7 @@
       "artist": "THE FIRST TAKE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -1602,9 +2148,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 89.3,
-          "season": 89.3,
-          "evergreen": 89.3
+          "live": 92.7,
+          "season": 92.7,
+          "evergreen": 92.7
         },
         "TWHK": {
           "live": 0.0,
@@ -1612,9 +2158,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 17.9,
-          "season": 17.9,
-          "evergreen": 17.9
+          "live": 18.5,
+          "season": 18.5,
+          "evergreen": 18.5
         }
       },
       "platform_scores_cn": {},
@@ -1622,12 +2168,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 89.3
+          "youtube": 92.7
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +89 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +93 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -1654,6 +2200,7 @@
       "entity_id": "dyn-music-mrs-green-apple-プロジェクト4-official-music-video",
       "kind": "music",
       "canonical_title": "Mrs. GREEN APPLE「プロジェクト4」Official Music Video",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -1661,6 +2208,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -1740,6 +2288,7 @@
       "entity_id": "dyn-music-なにわ男子-僕がカワイくて君がカワイくて-official-music-video",
       "kind": "music",
       "canonical_title": "なにわ男子 - 僕がカワイくて君がカワイくて [Official Music Video]",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -1747,6 +2296,7 @@
       "artist": "なにわ男子",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -1774,9 +2324,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 75.1,
-          "season": 75.1,
-          "evergreen": 75.1
+          "live": 83.0,
+          "season": 83.0,
+          "evergreen": 83.0
         },
         "TWHK": {
           "live": 0.0,
@@ -1784,9 +2334,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 15.0,
-          "season": 15.0,
-          "evergreen": 15.0
+          "live": 16.6,
+          "season": 16.6,
+          "evergreen": 16.6
         }
       },
       "platform_scores_cn": {},
@@ -1794,12 +2344,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 75.1
+          "youtube": 83.0
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +75 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +83 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -1826,6 +2376,7 @@
       "entity_id": "dyn-music-yoasobi-killa-official-music-video",
       "kind": "music",
       "canonical_title": "YOASOBI「KILLA」Official Music Video",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -1833,6 +2384,7 @@
       "artist": "YOASOBI",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -1860,9 +2412,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 66.9,
-          "season": 66.9,
-          "evergreen": 66.9
+          "live": 78.8,
+          "season": 78.8,
+          "evergreen": 78.8
         },
         "TWHK": {
           "live": 0.0,
@@ -1870,9 +2422,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 13.4,
-          "season": 13.4,
-          "evergreen": 13.4
+          "live": 15.8,
+          "season": 15.8,
+          "evergreen": 15.8
         }
       },
       "platform_scores_cn": {},
@@ -1880,12 +2432,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 66.9
+          "youtube": 78.8
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +67 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +79 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -1912,6 +2464,7 @@
       "entity_id": "dyn-music-aぇ-group-jackpot-from-live-tour-2026-runway",
       "kind": "music",
       "canonical_title": "Aぇ! group - 「JACKPOT」from 「LIVE TOUR 2026 Runway」",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -1919,6 +2472,7 @@
       "artist": "Aぇ! group",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -1946,9 +2500,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 41.4,
-          "season": 41.4,
-          "evergreen": 41.4
+          "live": 61.5,
+          "season": 61.5,
+          "evergreen": 61.5
         },
         "TWHK": {
           "live": 0.0,
@@ -1956,9 +2510,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 8.3,
-          "season": 8.3,
-          "evergreen": 8.3
+          "live": 12.3,
+          "season": 12.3,
+          "evergreen": 12.3
         }
       },
       "platform_scores_cn": {},
@@ -1966,12 +2520,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 41.4
+          "youtube": 61.5
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +41 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +62 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -1998,6 +2552,7 @@
       "entity_id": "dyn-music-mv-めいちゃん-nqrse-ゴーストタウン",
       "kind": "music",
       "canonical_title": "MV めいちゃん × nqrse 「ゴーストタウン」",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2005,6 +2560,7 @@
       "artist": "Meychan",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -2032,9 +2588,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 29.7,
-          "season": 29.7,
-          "evergreen": 29.7
+          "live": 55.0,
+          "season": 55.0,
+          "evergreen": 55.0
         },
         "TWHK": {
           "live": 0.0,
@@ -2042,9 +2598,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 5.9,
-          "season": 5.9,
-          "evergreen": 5.9
+          "live": 11.0,
+          "season": 11.0,
+          "evergreen": 11.0
         }
       },
       "platform_scores_cn": {},
@@ -2052,12 +2608,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 29.7
+          "youtube": 55.0
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +30 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +55 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -2081,21 +2637,23 @@
       ]
     },
     {
-      "entity_id": "dyn-music-夜と青",
+      "entity_id": "dyn-music-one-ok-rock-fever-special-live-performance-video",
       "kind": "music",
-      "canonical_title": "夜と青",
+      "canonical_title": "ONE OK ROCK - \"Fever\" Special Live Performance Video",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
       "anime_title_cn": "",
-      "artist": "supercell - Topic",
+      "artist": "ONE OK ROCK",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
       "aliases": [
-        "夜と青"
+        "ONE OK ROCK - \"Fever\" Special Live Performance Video"
       ],
       "external_ids": {},
       "in_repertoire": false,
@@ -2118,9 +2676,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 61.3,
-          "season": 61.3,
-          "evergreen": 61.3
+          "live": 56.6,
+          "season": 56.6,
+          "evergreen": 56.6
         },
         "TWHK": {
           "live": 0.0,
@@ -2128,9 +2686,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 12.3,
-          "season": 12.3,
-          "evergreen": 12.3
+          "live": 11.3,
+          "season": 11.3,
+          "evergreen": 11.3
         }
       },
       "platform_scores_cn": {},
@@ -2138,12 +2696,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 61.3
+          "youtube": 56.6
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +61 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +57 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -2162,7 +2720,7 @@
       "sample_links": [
         {
           "source": "youtube",
-          "url": "https://www.youtube.com/watch?v=8JD3qIErHYw"
+          "url": "https://www.youtube.com/watch?v=LppbWNVq2JU"
         }
       ]
     },
@@ -2170,6 +2728,7 @@
       "entity_id": "dyn-music-アンノウン・マザーグース-wowaka-町田ちま-cover",
       "kind": "music",
       "canonical_title": "アンノウン・マザーグース - wowaka / 町田ちま(Cover)",
+      "category": "vocaloid",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2177,6 +2736,7 @@
       "artist": "町田ちま【にじさんじ】",
       "era": "2025-2026",
       "tags": [
+        "vocaloid",
         "youtube",
         "Verified Song"
       ],
@@ -2204,9 +2764,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 47.0,
-          "season": 47.0,
-          "evergreen": 47.0
+          "live": 65.3,
+          "season": 65.3,
+          "evergreen": 65.3
         },
         "TWHK": {
           "live": 0.0,
@@ -2214,9 +2774,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 9.4,
-          "season": 9.4,
-          "evergreen": 9.4
+          "live": 13.1,
+          "season": 13.1,
+          "evergreen": 13.1
         }
       },
       "platform_scores_cn": {},
@@ -2224,12 +2784,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 47.0
+          "youtube": 65.3
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +47 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +65 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -2256,6 +2816,7 @@
       "entity_id": "dyn-music-yes-東京-ebidan-acoustic-cover-優里-matty-let-me-kno",
       "kind": "music",
       "canonical_title": "『Yes! 東京｜EBiDAN』 acoustic cover. 優里 × Matty（LET ME KNOW） × 川崎鷹也",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2263,6 +2824,7 @@
       "artist": "優里ちゃんねる【公式】",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -2290,9 +2852,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 17.1,
-          "season": 17.1,
-          "evergreen": 17.1
+          "live": 46.5,
+          "season": 46.5,
+          "evergreen": 46.5
         },
         "TWHK": {
           "live": 0.0,
@@ -2300,9 +2862,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 3.4,
-          "season": 3.4,
-          "evergreen": 3.4
+          "live": 9.3,
+          "season": 9.3,
+          "evergreen": 9.3
         }
       },
       "platform_scores_cn": {},
@@ -2310,12 +2872,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 17.1
+          "youtube": 46.5
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +17 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +46 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -2342,6 +2904,7 @@
       "entity_id": "dyn-music-初星学園-アンバランス-official-music-video-hatsuboshi-gaku",
       "kind": "music",
       "canonical_title": "初星学園 「アンバランス」Official Music Video (HATSUBOSHI GAKUEN - Unbalance)",
+      "category": "game",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2349,6 +2912,7 @@
       "artist": "初星学園",
       "era": "2025-2026",
       "tags": [
+        "game",
         "youtube",
         "Verified Song"
       ],
@@ -2376,9 +2940,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 25.6,
-          "season": 25.6,
-          "evergreen": 25.6
+          "live": 50.9,
+          "season": 50.9,
+          "evergreen": 50.9
         },
         "TWHK": {
           "live": 0.0,
@@ -2386,9 +2950,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 5.1,
-          "season": 5.1,
-          "evergreen": 5.1
+          "live": 10.2,
+          "season": 10.2,
+          "evergreen": 10.2
         }
       },
       "platform_scores_cn": {},
@@ -2396,12 +2960,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 25.6
+          "youtube": 50.9
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +26 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +51 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -2428,6 +2992,7 @@
       "entity_id": "dyn-music-桑田佳祐-神-の襷-たすき-official-music-video",
       "kind": "music",
       "canonical_title": "桑田佳祐 - 神々の襷(たすき) [Official Music Video]",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2435,6 +3000,7 @@
       "artist": "桑田佳祐",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -2462,9 +3028,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 39.1,
-          "season": 39.1,
-          "evergreen": 39.1
+          "live": 60.0,
+          "season": 60.0,
+          "evergreen": 60.0
         },
         "TWHK": {
           "live": 0.0,
@@ -2472,9 +3038,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 7.8,
-          "season": 7.8,
-          "evergreen": 7.8
+          "live": 12.0,
+          "season": 12.0,
+          "evergreen": 12.0
         }
       },
       "platform_scores_cn": {},
@@ -2482,12 +3048,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 39.1
+          "youtube": 60.0
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +39 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +60 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -2514,6 +3080,7 @@
       "entity_id": "dyn-music-乃木坂46-一度好きになった人-music-video",
       "kind": "music",
       "canonical_title": "乃木坂46『一度好きになった人』MUSIC VIDEO",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2521,6 +3088,7 @@
       "artist": "乃木坂46 OFFICIAL YouTube CHANNEL",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -2548,9 +3116,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 13.6,
-          "season": 13.6,
-          "evergreen": 13.6
+          "live": 44.1,
+          "season": 44.1,
+          "evergreen": 44.1
         },
         "TWHK": {
           "live": 0.0,
@@ -2558,9 +3126,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 2.7,
-          "season": 2.7,
-          "evergreen": 2.7
+          "live": 8.8,
+          "season": 8.8,
+          "evergreen": 8.8
         }
       },
       "platform_scores_cn": {},
@@ -2568,12 +3136,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 13.6
+          "youtube": 44.1
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "Balanced across China & Overseas",
+      "lead_lag_note": "JP leads AU by +44 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -2600,6 +3168,7 @@
       "entity_id": "dyn-music-deco-27-ジェスチャ-feat-初音ミク",
       "kind": "music",
       "canonical_title": "DECO*27 - ジェスチャ feat. 初音ミク",
+      "category": "vocaloid",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2607,6 +3176,7 @@
       "artist": "DECO*27",
       "era": "2025-2026",
       "tags": [
+        "vocaloid",
         "youtube",
         "Verified Song"
       ],
@@ -2634,9 +3204,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 55.9,
-          "season": 55.9,
-          "evergreen": 55.9
+          "live": 71.3,
+          "season": 71.3,
+          "evergreen": 71.3
         },
         "TWHK": {
           "live": 0.0,
@@ -2644,9 +3214,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 11.2,
-          "season": 11.2,
-          "evergreen": 11.2
+          "live": 14.3,
+          "season": 14.3,
+          "evergreen": 14.3
         }
       },
       "platform_scores_cn": {},
@@ -2654,12 +3224,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 55.9
+          "youtube": 71.3
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "JP leads AU by +56 pts (early rehearsal signal)",
+      "lead_lag_note": "JP leads AU by +71 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -2686,6 +3256,7 @@
       "entity_id": "dyn-music-ミメイ-vs-filix王-neo-genesis-the-goat-2026-11-28",
       "kind": "music",
       "canonical_title": "ミメイ vs Filix王 / NEO GENESIS  -THE GOAT- （2026.11.28）",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2693,6 +3264,7 @@
       "artist": "NEO GENESIS",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "youtube",
         "Verified Song"
       ],
@@ -2720,9 +3292,9 @@
           "evergreen": 0.0
         },
         "JP": {
-          "live": 5.0,
-          "season": 5.0,
-          "evergreen": 5.0
+          "live": 36.2,
+          "season": 36.2,
+          "evergreen": 36.2
         },
         "TWHK": {
           "live": 0.0,
@@ -2730,9 +3302,9 @@
           "evergreen": 0.0
         },
         "GLOBAL": {
-          "live": 1.0,
-          "season": 1.0,
-          "evergreen": 1.0
+          "live": 7.2,
+          "season": 7.2,
+          "evergreen": 7.2
         }
       },
       "platform_scores_cn": {},
@@ -2740,12 +3312,12 @@
         "AU": {},
         "US": {},
         "JP": {
-          "youtube": 5.0
+          "youtube": 36.2
         },
         "TWHK": {}
       },
       "velocity_7d_pct": -4.0,
-      "lead_lag_note": "Balanced across China & Overseas",
+      "lead_lag_note": "JP leads AU by +36 pts (early rehearsal signal)",
       "lifecycle_type": "Steady Momentum",
       "history_points": [
         {
@@ -2772,6 +3344,7 @@
       "entity_id": "dyn-music-結び",
       "kind": "music",
       "canonical_title": "結び",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2779,6 +3352,7 @@
       "artist": "Ayumu Imazu",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -2858,6 +3432,7 @@
       "entity_id": "dyn-music-しわあわせ",
       "kind": "music",
       "canonical_title": "しわあわせ",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2865,6 +3440,7 @@
       "artist": "Vaundy",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -2944,6 +3520,7 @@
       "entity_id": "dyn-music-ありふれた世界の果てに-feat-awich-chico-carlito-one-ok-rock",
       "kind": "music",
       "canonical_title": "ありふれた世界の果てに (feat. Awich, CHICO CARLITO, ONE OK ROCK & Paledusk)",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -2951,6 +3528,7 @@
       "artist": "YAO",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3030,6 +3608,7 @@
       "entity_id": "dyn-music-好きすぎて滅",
       "kind": "music",
       "canonical_title": "好きすぎて滅!",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3037,6 +3616,7 @@
       "artist": "M!LK",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3116,6 +3696,7 @@
       "entity_id": "dyn-music-ライラック",
       "kind": "music",
       "canonical_title": "ライラック",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3123,6 +3704,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3202,6 +3784,7 @@
       "entity_id": "dyn-music-brand-new",
       "kind": "music",
       "canonical_title": "Brand New",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3209,6 +3792,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3288,6 +3872,7 @@
       "entity_id": "dyn-music-花束",
       "kind": "music",
       "canonical_title": "花束",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3295,6 +3880,7 @@
       "artist": "back number",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3374,6 +3960,7 @@
       "entity_id": "dyn-music-ヒロイン",
       "kind": "music",
       "canonical_title": "ヒロイン",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3381,6 +3968,7 @@
       "artist": "back number",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3460,6 +4048,7 @@
       "entity_id": "dyn-music-ハッピーエンド",
       "kind": "music",
       "canonical_title": "ハッピーエンド",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3467,6 +4056,7 @@
       "artist": "back number",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3546,6 +4136,7 @@
       "entity_id": "dyn-music-爆裂愛してる",
       "kind": "music",
       "canonical_title": "爆裂愛してる",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3553,6 +4144,7 @@
       "artist": "M!LK",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3632,6 +4224,7 @@
       "entity_id": "dyn-music-iris-out",
       "kind": "music",
       "canonical_title": "IRIS OUT",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3639,6 +4232,7 @@
       "artist": "米津玄師",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3718,6 +4312,7 @@
       "entity_id": "dyn-music-ザッツ-超常",
       "kind": "music",
       "canonical_title": "ザッツ!超常",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3725,6 +4320,7 @@
       "artist": "M!LK",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3804,6 +4400,7 @@
       "entity_id": "dyn-music-クリスマスソング",
       "kind": "music",
       "canonical_title": "クリスマスソング",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3811,6 +4408,7 @@
       "artist": "back number",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3890,6 +4488,7 @@
       "entity_id": "dyn-music-ブルーアンバー",
       "kind": "music",
       "canonical_title": "ブルーアンバー",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3897,6 +4496,7 @@
       "artist": "back number",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -3976,6 +4576,7 @@
       "entity_id": "dyn-music-happy-birthday",
       "kind": "music",
       "canonical_title": "HAPPY BIRTHDAY",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -3983,6 +4584,7 @@
       "artist": "back number",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4062,6 +4664,7 @@
       "entity_id": "dyn-music-高嶺の花子さん",
       "kind": "music",
       "canonical_title": "高嶺の花子さん",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4069,6 +4672,7 @@
       "artist": "back number",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4148,6 +4752,7 @@
       "entity_id": "dyn-music-lulu",
       "kind": "music",
       "canonical_title": "lulu.",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4155,6 +4760,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4234,6 +4840,7 @@
       "entity_id": "dyn-music-soranji",
       "kind": "music",
       "canonical_title": "Soranji",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4241,6 +4848,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4320,6 +4928,7 @@
       "entity_id": "dyn-music-共犯",
       "kind": "music",
       "canonical_title": "共犯",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4327,6 +4936,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4406,6 +5016,7 @@
       "entity_id": "dyn-music-blue-jeans",
       "kind": "music",
       "canonical_title": "Blue Jeans",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4413,6 +5024,7 @@
       "artist": "HANA",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4492,6 +5104,7 @@
       "entity_id": "dyn-music-マイオンリー",
       "kind": "music",
       "canonical_title": "マイオンリー",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4499,6 +5112,7 @@
       "artist": "SixTONES",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4578,6 +5192,7 @@
       "entity_id": "dyn-music-マリーゴールド",
       "kind": "music",
       "canonical_title": "マリーゴールド",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4585,6 +5200,7 @@
       "artist": "あいみょん",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4664,6 +5280,7 @@
       "entity_id": "dyn-music-点描の唄-feat-井上苑子",
       "kind": "music",
       "canonical_title": "点描の唄 (feat. 井上苑子)",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4671,6 +5288,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4750,6 +5368,7 @@
       "entity_id": "dyn-music-運命さがし",
       "kind": "music",
       "canonical_title": "運命さがし",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4757,6 +5376,7 @@
       "artist": "マカロニえんぴつ",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4836,6 +5456,7 @@
       "entity_id": "dyn-music-水平線",
       "kind": "music",
       "canonical_title": "水平線",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4843,6 +5464,7 @@
       "artist": "back number",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -4922,6 +5544,7 @@
       "entity_id": "dyn-music-subtitle",
       "kind": "music",
       "canonical_title": "Subtitle",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -4929,6 +5552,7 @@
       "artist": "Official髭男dism",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5008,6 +5632,7 @@
       "entity_id": "dyn-music-closer",
       "kind": "music",
       "canonical_title": "Closer",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5015,6 +5640,7 @@
       "artist": "SixTONES",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5094,6 +5720,7 @@
       "entity_id": "dyn-music-とくべチュ-して",
       "kind": "music",
       "canonical_title": "とくべチュ、して",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5101,6 +5728,7 @@
       "artist": "=LOVE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5180,6 +5808,7 @@
       "entity_id": "dyn-music-rose",
       "kind": "music",
       "canonical_title": "ROSE",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5187,6 +5816,7 @@
       "artist": "HANA",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5266,6 +5896,7 @@
       "entity_id": "dyn-music-満ちてゆく",
       "kind": "music",
       "canonical_title": "満ちてゆく",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5273,6 +5904,7 @@
       "artist": "藤井 風",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5352,6 +5984,7 @@
       "entity_id": "dyn-music-ケセラセラ",
       "kind": "music",
       "canonical_title": "ケセラセラ",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5359,6 +5992,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5438,6 +6072,7 @@
       "entity_id": "dyn-music-見知らぬ糸",
       "kind": "music",
       "canonical_title": "見知らぬ糸",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5445,6 +6080,7 @@
       "artist": "スピッツ",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5524,6 +6160,7 @@
       "entity_id": "dyn-music-115万キロのフィルム",
       "kind": "music",
       "canonical_title": "115万キロのフィルム",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5531,6 +6168,7 @@
       "artist": "Official髭男dism",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5610,6 +6248,7 @@
       "entity_id": "dyn-music-僕のこと",
       "kind": "music",
       "canonical_title": "僕のこと",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5617,6 +6256,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5696,6 +6336,7 @@
       "entity_id": "dyn-music-slidin",
       "kind": "music",
       "canonical_title": "Slidin",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5703,6 +6344,7 @@
       "artist": "HANA",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5782,6 +6424,7 @@
       "entity_id": "dyn-music-ダーリン",
       "kind": "music",
       "canonical_title": "ダーリン",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5789,6 +6432,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5868,6 +6512,7 @@
       "entity_id": "dyn-music-青と夏",
       "kind": "music",
       "canonical_title": "青と夏",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5875,6 +6520,7 @@
       "artist": "Mrs. GREEN APPLE",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -5954,6 +6600,7 @@
       "entity_id": "dyn-music-automatic-remastered-2014",
       "kind": "music",
       "canonical_title": "Automatic (Remastered 2014)",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -5961,6 +6608,7 @@
       "artist": "宇多田ヒカル",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -6040,6 +6688,7 @@
       "entity_id": "dyn-music-怪獣の花唄",
       "kind": "music",
       "canonical_title": "怪獣の花唄",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -6047,6 +6696,7 @@
       "artist": "Vaundy",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],
@@ -6126,6 +6776,7 @@
       "entity_id": "dyn-music-first-love-remastered-2014",
       "kind": "music",
       "canonical_title": "First Love (Remastered 2014)",
+      "category": "jmusic",
       "title_cn": "",
       "title_jp": "",
       "anime_title": "",
@@ -6133,6 +6784,7 @@
       "artist": "宇多田ヒカル",
       "era": "2025-2026",
       "tags": [
+        "jmusic",
         "apple_music",
         "Verified Song"
       ],

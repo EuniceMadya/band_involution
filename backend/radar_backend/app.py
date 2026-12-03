@@ -55,6 +55,7 @@ def list_sources() -> Dict[str, Any]:
 @app.get("/api/trends")
 def get_trends(
     mode: str = Query("music", pattern="^(music|meme|crossover|all)$"),
+    category: str = Query("all", pattern="^(all|anime|vocaloid|game|jmusic|meme)$"),
     region: str = Query("AU", pattern="^(AU|US|JP|TWHK|GLOBAL)$"),
     window: str = Query("live", pattern="^(live|season|evergreen)$"),
     repertoire_only: Optional[bool] = Query(None),
@@ -70,6 +71,8 @@ def get_trends(
         if mode == "meme" and ent["kind"] != "meme":
             continue
         if mode == "crossover" and not ent.get("is_crossover"):
+            continue
+        if category != "all" and ent.get("category", "anime") != category:
             continue
         if repertoire_only is True and not ent.get("in_repertoire"):
             continue

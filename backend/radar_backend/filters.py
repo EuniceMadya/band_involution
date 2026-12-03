@@ -1,52 +1,63 @@
-"""Strict content filters to eliminate Chinese songs (C-Pop/Mandopop) and noisy non-song/non-meme video titles."""
+"""Strict content filters and category classification (anime / vocaloid / game / jmusic).
+
+Explicitly rejects Chinese songs (Simplified & Traditional C-Pop/Mandopop/Cantopop),
+Western mainstream pop (Ed Sheeran, Mariah Carey, Taylor Swift, GTA VI pop, etc.),
+K-Pop (BLACKPINK LISA, BTS, aespa, BIGBANG, etc.), and noisy Bilibili/Reddit chatter.
+"""
 
 from __future__ import annotations
 
 import re
-from typing import Iterable
+from typing import Iterable, Optional
 
-# Japanese Hiragana + Katakana range (strong positive signal for Japanese tracks/anime)
 _JP_KANA_RE = re.compile(r"[\u3040-\u309F\u30A0-\u30FF]")
-# CJK Unified Ideographs (shared by Chinese and Japanese Kanji)
 _CJK_RE = re.compile(r"[\u4E00-\u9FFF]")
 
-# Word-boundary anime / J-music signals (fixes substring traps like 'op' in 'Pop' or 'ed' in 'Released')
-_ANIME_MUSIC_WORD_RE = re.compile(
-    r"(?:\b(?:anime|anisong|opening|ending|op\d?|ed\d?|ost|vocaloid|hatsune\s+miku|kasane\s+teto|"
-    r"j-?pop|j-?rock|first\s+take|kessoku|bocchi|mygo|ave\s+mujica|bang\s+dream|"
-    r"yoasobi|ado|lisa|creepy\s+nuts|kenshi\s+yonezu|yorushika|king\s+gnu|eve|imase|"
-    r"mrs\.?\s*green\s+apple|official\s+hige\s+dandism|vaundy|aimer|kalafina|sawano|"
-    r"flow|fripSide|radwimps|kanaria|inabakumori|deco\*?27|32ki|tuyu|zutto|zutomayo|"
-    r"reona|milet|tatsuya\s+kitani|kessoku\s+band|ho-?kago\s+tea\s+time)\b|"
-    r"アニメ|主題歌|ボカロ|初音ミク|結束バンド|米津玄师|米津玄師|泽野弘之|澤野弘之|花泽香菜|花澤香菜|术力口|日漫|番剧|新番)",
-    re.I,
-)
+# --- Explicit Blocklists (Zero Tolerance for Non-ACG / Non-JP Mainstream Pop) ---
 
-# Explicit Chinese-song / C-Pop / Chinese-donghua blocklist
+# Simplified + Traditional Chinese C-Pop / Mandopop / Cantopop / Chinese donghua
 _CHINESE_SONG_BLOCK_RE = re.compile(
     r"(?:\b(?:mandopop|cantopop|c-?pop|chinese\s+pop|guofeng|donghua|jay\s+chou|jj\s+lin|"
     r"g\.?e\.?m\.?|eason\s+chan|joker\s+xue|eric\s+chou|mayday|tfboys|xiao\s+zhan|wang\s+yibo|"
-    r"zhou\s+shen|mao\s+buyi|xu\s+song|hua\s+chenyu|faye\s+wong|wu\s+bai)\b|"
-    r"华语|国语|粤语|闽南语|国风|古风|国漫|国产动画|国创|中国风|中文版|中文翻唱|中文填词|填词翻唱|"
-    r"抖音热歌|网络热歌|广场舞|伤感|情歌|说唱|民谣|春晚|电视剧|插曲|片尾曲.*国产|"
-    r"周杰伦|林俊杰|邓紫棋|薛之谦|陈奕迅|周深|毛不易|凤凰传奇|许嵩|华晨宇|五月天|陶喆|王力宏|"
-    r"李荣浩|汪苏泷|张杰|张学友|王菲|林宥嘉|告五人|草东|刀郎|张碧晨|单依纯|蔡徐坤|时代少年团|"
-    r"黑神话|王者荣耀|和平精英|崩坏|绝区零)",
+    r"zhou\s+shen|mao\s+buyi|xu\s+song|hua\s+chenyu|faye\s+wong|wu\s+bai|a-?lin|stefanie\s+sun|"
+    r"khalil\s+fong|fish\s+leong|david\s+tao)\b|"
+    r"华语|華語|国语|國語|粤语|粵語|闽南语|閩南語|国风|國風|古风|古風|国漫|國漫|国产动画|國產動畫|国创|國創|"
+    r"中国风|中國風|中文版|中文翻唱|中文填词|中文填詞|填词翻唱|填詞翻唱|抖音热歌|抖音熱歌|网络热歌|網絡熱歌|"
+    r"广场舞|伤感|情歌|说唱|民谣|春晚|电视剧|電視劇|影集|電影《|电影《|"
+    r"周杰伦|周杰倫|林俊杰|林俊傑|邓紫棋|鄧紫棋|薛之谦|薛之謙|陈奕迅|陳奕迅|周深|毛不易|凤凰传奇|鳳凰傳奇|"
+    r"许嵩|許嵩|华晨宇|華晨宇|五月天|陶喆|王力宏|李荣浩|李榮浩|汪苏泷|汪蘇瀧|张杰|張傑|张学友|張學友|"
+    r"王菲|林宥嘉|告五人|草东|草東|刀郎|张碧晨|單依純|单依纯|蔡徐坤|时代少年团|孫燕姿|孙燕姿|周興哲|周兴哲|"
+    r"方大同|梁靜茹|梁静茹|宇宙人|王艷薇|馬也|光头强|甲亢哥|黑神话|王者荣耀|和平精英)",
     re.I,
 )
 
-# Non-song / non-meme Bilibili, YouTube, and Reddit chatter noise (cannot spawn standalone entities)
+# K-Pop & Western mainstream pop blocklist (prevents BLACKPINK LISA vs anime LiSA, Ed Sheeran, GTA VI pop, etc.)
+_WESTERN_AND_KPOP_BLOCK_RE = re.compile(
+    r"(?:\b(?:k-?pop|lalisa|lisaofficialvevo|blackpink|bigbang|bts|aespa|taeyeon|ateez|"
+    r"newjeans|stray\s+kids|twice|le\s+sserafim|seventeen|jungkook|jimin|enhypen|hearts2hearts|"
+    r"rescene|bestie|ive|itzy|txt|exo|nct|red\s+velvet|mamamoo|g-?dragon|rose\s+vevo|"
+    r"ed\s+sheeran|taylor\s+swift|mariah\s+carey|dua\s+lipa|travis\s+scott|kanye\s+west|"
+    r"the\s+weeknd|harry\s+styles|olivia\s+rodrigo|olivia\s+dean|tate\s+mcrae|sabrina\s+carpenter|"
+    r"billie\s+eilish|ariana\s+grande|bruno\s+mars|drake|sza|tame\s+impala|tove\s+lo|"
+    r"sam\s+fender|jamie\s+miller|ella\s+langley|alex\s+warren|creed|post\s+malone|bad\s+bunny|"
+    r"justin\s+bieber|beyonce|rihanna|adele|coldplay|imagine\s+dragons|maroon\s+5|katy\s+perry|"
+    r"lady\s+gaga|shawn\s+mendes|charlie\s+puth|dhanda\s+nyoliwala|cheema\s+y|jordan\s+sandhu|"
+    r"gtavi|gta\s+vi|gta\s+6|grand\s+theft\s+auto)\b|"
+    r"防彈少年團|防弹少年团|金泰妍|太妍)",
+    re.I,
+)
+
+# Non-song / non-meme Bilibili, YouTube, and Reddit chatter noise
 _NOISE_TITLE_RE = re.compile(
-    r"(?:盘点|吐槽|解说|杂谈|合集|串烧|测评|开箱|教程|教学|攻略|实况|直播|回放|切片|录屏|"
-    r"配音|配乐赏析|乐评|反应|reaction|tier\s*list|episode\s+\d+|discussion\s+thread|"
-    r"fan\s*art|cosplay|spoiler|unboxing|vlog|review|ranking\s+every|top\s+\d+|"
-    r"为什么.*不|如何评价|震惊|离谱|笑死|爆笑|沙雕|人类迷惑|耗时\d+|全网最|一口气看完|"
-    r"深度解析|剧情解析|幕后|采访|新闻|热搜|鬼畜全明星|鸡你太美|只因|科目三|华强|买瓜|杰哥|"
-    r"模板:|分类:|user:|wikipedia:|help:|special:|talk:|file:|category:)",
+    r"(?:盘点|盤點|吐槽|解说|解說|杂谈|雜談|合集|串烧|串燒|测评|測評|开箱|開箱|教程|教学|教學|攻略|实况|實況|"
+    r"直播|回放|切片|录屏|錄屏|配音|配乐赏析|乐评|反应|reaction|tier\s*list|episode\s+\d+|"
+    r"discussion\s+thread|fan\s*art|cosplay|spoiler|unboxing|vlog|review|ranking\s+every|top\s+\d+|"
+    r"为什么.*不|如何评价|震惊|震驚|离谱|離譜|笑死|爆笑|沙雕|人类迷惑|耗时\d+|全网最|一口气看完|"
+    r"深度解析|剧情解析|幕后|采访|新闻|热搜|鬼畜全明星|鸡你太美|只因|科目三|华强|买瓜|杰哥|中美往事|"
+    r"模板:|分类:|分類:|user:|wikipedia:|help:|special:|talk:|file:|category:)",
     re.I,
 )
 
-# Explicitly non-Japanese foreign music genres to reject even if mixed script appears
 _FOREIGN_NON_JP_GENRES = {
     "mandopop",
     "cantopop",
@@ -59,7 +70,81 @@ _FOREIGN_NON_JP_GENRES = {
     "k-pop",
     "country",
     "latin",
+    "christian",
+    "gospel",
+    "holiday",
+    "christmas",
+    "r&b/soul",
+    "hip-hop/rap",
+    "punjabi",
+    "bollywood",
+    "indian",
+    "regional mexicano",
+    "afrobeats",
+    "reggaeton",
 }
+
+# --- Positive Category Classifiers ---
+
+_VOCALOID_RE = re.compile(
+    r"(?:\b(?:vocaloid|hatsune\s+miku|kasane\s+teto|kagamine\s+rin|kagamine\s+len|megurine\s+luka|"
+    r"kafu|vflower|synthesizer\s+v|utaite|inabakumori|kanaria|deco\*?27|32ki|pinocchiop|wowaka|"
+    r"doriko|ryo\s*\(?supercell\)?|kairiki\s+bear|syudou|ayase|sasakure|maretu|kikuo|harumaki|"
+    r"mesmerizer|lagtrain|world\s+is\s+mine|senbonzakura|tetoris|monitoring|god-?ish|aishite|"
+    r"romeo\s+and\s+cinderella)\b|"
+    r"ボカロ|初音ミク|重音テト|鏡音リン|鏡音レン|术力口|稲葉曇|稻叶昙|メズマライザー|ラグトレイン|"
+    r"千本桜|神っぽいな|テトリス|モニタリング|ワールドイズマイン)",
+    re.I,
+)
+
+_GAME_TIED_RE = re.compile(
+    r"(?:\b(?:touhou|bad\s+apple|persona\s*[345]|last\s+surprise|beneath\s+the\s+mask|river\s+in\s+the\s+desert|"
+    r"nier:?automata|weight\s+of\s+the\s+world|blue\s+archive|unwelcome\s+school|uma\s+musume|umapyoi|"
+    r"project\s+sekai|proseka|prsk|undertale|megalovania|final\s+fantasy|devil\s+may\s+cry|bury\s+the\s+light|"
+    r"kingdom\s+hearts|zelda|pokemon|pokémon|splatoon|monster\s+hunter|sonic\s+frontiers|arknights|"
+    r"azur\s+lane|fate/grand\s+order|fgo|bandori|bang\s+dream|lovelive\s+sif|idolmaster|imas|hatsuboshi|mili|"
+    r"limbus\s+company|hollow\s+knight|celeste|deltarune)\b|"
+    r"東方|东方|ブルーアーカイブ|蔚蓝档案|ウマ娘|赛马娘|プロセカ|世界计划|ペルソナ|ニーア|ファイナルファンタジー|"
+    r"初星学園|学園アイドルマスター|学マス|哈基米|音游|节奏游戏)",
+    re.I,
+)
+
+# Note: LiSA is matched case-sensitively separately to avoid matching BLACKPINK's 'LISA'
+_ANIME_RE = re.compile(
+    r"(?:\b(?:anime|anisong|opening\s+theme|ending\s+theme|op\d?|ed\d?|ost|kessoku\s+band|bocchi|"
+    r"mygo|ave\s+mujica|kalafina|hiroyuki\s+sawano|sawano|kohta\s+yamamoto|yoko\s+takahashi|"
+    r"kana\s+hanazawa|hanazawa\s+kana|ho-?kago\s+tea\s+time|sakurakou|μ's|aqours|claris|fripside|"
+    r"egoi?st|supercell|reona|aimer|radwimps|flow|l'arc-?en-?ciel|asian\s+kung-?fu\s+generation|"
+    r"kana-?boon|man\s+with\s+a\s+mission|spyair|blue\s+encount|ling\s+tosite\s+sigure|tk\s+from|"
+    r"burnout\s+syndromes|myth\s*&\s*roid|oxt|unison\s+square\s+garden|bump\s+of\s+chicken|"
+    r"creepy\s+nuts|otonoke|bling-?bang-?bang-?born|kick\s+back|specialz|gurenge|homura|unravel|"
+    r"cruel\s+angel|tamashii\s+no\s+refrain|tori\s+no\s+uta|renai\s+circulation|snow\s+halation|"
+    r"fuwa\s+fuwa\s+time|haruhikage|mayoiuta|fukashigi\s+no\s+carte|mixed\s+nuts|kaikai\s+kitan|"
+    r"shinzo\s+wo\s+sasageyo|guren\s+no\s+yumiya|catch\s+you\s+catch\s+me|moonlight\s+densetsu|"
+    r"crucifix\s+x|purupuru\s+pururin|shikanoko|demon\s+slayer|frieren|dandadan|dan\s+da\s+dan|"
+    r"oshi\s+no\s+ko|jujutsu\s+kaisen|chainsaw\s+man|attack\s+on\s+titan|code\s+geass|evangelion|"
+    r"spy\s*x\s*family|solo\s+leveling|sakamoto\s+days|cardcaptor\s+sakura|sailor\s+moon|one\s+piece|"
+    r"madoka\s+magica|fate/zero|angel\s+beats|bakemonogatari|k-?on!?|love\s+live|beastars)\b|"
+    r"アニメ|主題歌|結束バンド|泽野弘之|澤野弘之|花泽香菜|花澤香菜|番剧|新番|日漫|孤独摇滚|葬送的芙莉莲|"
+    r"胆大党|我推的孩子|咒术回战|电锯人|鬼灭之刃|间谍过家家|进击的巨人|反叛的鲁路修|新世纪福音战士|"
+    r"百变小樱|魔卡少女樱|美少女战士|海贼王|航海王|春日影|鸟之诗|鳥の詩|魂のルフラン|恋爱循环)",
+    re.I,
+)
+
+# Strictly Japanese J-Pop / J-Rock artists (used ONLY after Western/K-Pop/C-Pop blocklists pass)
+_JMUSIC_RE = re.compile(
+    r"(?:\b(?:j-?pop|j-?rock|first\s+take|yoasobi|ado|kenshi\s+yonezu|yorushika|king\s+gnu|"
+    r"eve|imase|mrs\.?\s*green\s+apple|official\s+hige\s+dandism|vaundy|milet|tatsuya\s+kitani|"
+    r"fujii\s+kaze|tuyu|zutomayo|zutto\s+mayonaka|aimyon|back\s+number|sekai\s+no\s+owari|"
+    r"one\s+ok\s+rock|babymetal|scandal|band-?maid|kenshi|yonezu|hikaru\s+utada|sheena\s+ringo|"
+    r"yuuri|natori|kocchi\s+no\s+kento|atarashii\s+gakko|babymetal|night\s+dancer|yoru\s+ni\s+kakeru|"
+    r"usseewa|shinunoga\s+e-?wa|pretender|iris\s+out)\b|"
+    r"米津玄师|米津玄師|藤井風|藤井风|ヨルシカ|ずっと真夜中でいいのに|優里|なとり|こっちのけんと)",
+    re.I,
+)
+
+# Case-sensitive check for Japanese anime rock vocalist LiSA (avoids BLACKPINK's 'LISA')
+_ANIME_LISA_CASE_RE = re.compile(r"\bLiSA\b")
 
 
 def has_japanese_kana(text: str) -> bool:
@@ -83,10 +168,24 @@ def is_chinese_song_related(title: str, artist: str = "", extra_text: str = "", 
     if _CHINESE_SONG_BLOCK_RE.search(combined):
         return True
 
-    # Pure Hanzi title + pure Hanzi artist with NO Japanese kana and NO known anime/JP keyword -> C-Pop / Chinese song
-    if has_cjk(title) and not has_japanese_kana(combined) and not _ANIME_MUSIC_WORD_RE.search(combined):
-        if artist and has_cjk(artist) and not has_japanese_kana(artist):
-            return True
+    # Pure Hanzi title + pure Hanzi artist with NO Japanese kana and NO verified JP/ACG keyword -> C-Pop
+    if has_cjk(title) and not has_japanese_kana(combined):
+        if not (_ANIME_RE.search(combined) or _VOCALOID_RE.search(combined) or _GAME_TIED_RE.search(combined) or _JMUSIC_RE.search(combined)):
+            if artist and has_cjk(artist) and not has_japanese_kana(artist):
+                return True
+    return False
+
+
+def is_western_or_kpop_mainstream(title: str, artist: str = "", extra_text: str = "", genres: Iterable[str] = ()) -> bool:
+    """Return True if the track is clearly Western pop (Ed Sheeran, etc.) or K-Pop (BLACKPINK, BTS)."""
+    combined = f"{title} {artist} {extra_text}".strip()
+    if not combined:
+        return False
+    genre_lowers = {g.lower().strip() for g in genres if g}
+    if genre_lowers & _FOREIGN_NON_JP_GENRES:
+        return True
+    if _WESTERN_AND_KPOP_BLOCK_RE.search(combined):
+        return True
     return False
 
 
@@ -95,18 +194,49 @@ def is_chatter_or_noise_title(title: str) -> bool:
     t = (title or "").strip()
     if not t or len(t) < 2:
         return True
-    # Raw video essays & Reddit sentence titles are usually long or stuffed with brackets/questions
     if len(t) > 68:
         return True
     if _NOISE_TITLE_RE.search(t):
         return True
-    # Titles starting with Bilibili clickbait brackets like 【吐槽】...
     if t.startswith(("【", "[")) and len(t) > 28:
         return True
-    # Sentence-like punctuation rarely appears in clean song names
     if t.count("，") >= 2 or t.count("。") >= 1 or t.count("！") >= 2:
         return True
     return False
+
+
+def classify_music_category(
+    title: str,
+    artist: str = "",
+    anime: str = "",
+    genres: Iterable[str] = (),
+    from_animethemes: bool = False,
+) -> Optional[str]:
+    """Classify a candidate track into 'anime' | 'vocaloid' | 'game' | 'jmusic', or None to reject."""
+    if is_chinese_song_related(title, artist, anime, genres):
+        return None
+    if is_western_or_kpop_mainstream(title, artist, anime, genres):
+        return None
+    if is_chatter_or_noise_title(title):
+        return None
+
+    combined = f"{title} {artist} {anime}"
+    genre_lowers = {g.lower().strip() for g in genres if g}
+
+    # Priority order: Vocaloid -> Game-Tied -> Anime -> J-Music
+    if _VOCALOID_RE.search(combined):
+        return "vocaloid"
+    if _GAME_TIED_RE.search(combined):
+        return "game"
+    if from_animethemes or "anime" in genre_lowers or _ANIME_RE.search(combined) or _ANIME_LISA_CASE_RE.search(combined):
+        return "anime"
+    if _JMUSIC_RE.search(combined) or (genre_lowers & {"j-pop", "j-rock", "kayokyoku"}):
+        return "jmusic"
+    # Japanese kana in title/artist (after blocking all C-Pop, K-Pop, Western Pop & chatter) -> jmusic
+    if has_japanese_kana(title) or has_japanese_kana(artist):
+        return "jmusic"
+
+    return None
 
 
 def is_verified_jp_anime_song(
@@ -116,26 +246,5 @@ def is_verified_jp_anime_song(
     genres: Iterable[str] = (),
     from_animethemes: bool = False,
 ) -> bool:
-    """Return True only for clean Japanese anime / Vocaloid / J-Rock song candidates."""
-    if is_chinese_song_related(title, artist, anime, genres):
-        return False
-    if is_chatter_or_noise_title(title):
-        return False
-    if from_animethemes:
-        return True
-
-    genre_lowers = {g.lower().strip() for g in genres if g}
-    if genre_lowers & {"anime", "j-pop", "j-rock", "kayokyoku", "enka"}:
-        return True
-
-    combined = f"{title} {artist} {anime}"
-    if _ANIME_MUSIC_WORD_RE.search(combined):
-        return True
-
-    # Japanese kana in title or artist (strong indicator of JP song vs Chinese/Western pop)
-    if has_japanese_kana(title) or has_japanese_kana(artist):
-        if genre_lowers & _FOREIGN_NON_JP_GENRES:
-            return False
-        return True
-
-    return False
+    """Return True only when a track cleanly classifies into anime / vocaloid / game / jmusic."""
+    return classify_music_category(title, artist, anime, genres, from_animethemes=from_animethemes) is not None

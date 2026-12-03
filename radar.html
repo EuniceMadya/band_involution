@@ -519,6 +519,86 @@
       white-space: nowrap;
       text-align: right;
     }
+
+    /* Category Filter Chips & Right-Panel Tabs */
+    .category-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.1rem;
+    }
+    .cat-chip {
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .cat-chip:hover {
+      border-color: var(--accent-primary);
+      color: var(--text-primary);
+    }
+    .cat-chip.active {
+      background: var(--accent-cyan-gradient);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .right-tab-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-bottom: 0.7rem;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .right-browse-list {
+      max-height: 410px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding-right: 0.25rem;
+    }
+    .browse-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.55rem 0.7rem;
+      border-radius: 9px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .browse-row:hover {
+      border-color: var(--accent-primary);
+    }
+    .browse-row.active-row {
+      border-color: var(--accent-cyan);
+      background: rgba(255, 166, 0, 0.08);
+    }
+    .cat-badge {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .cat-anime { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .cat-vocaloid { background: rgba(6, 182, 212, 0.16); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.38); }
+    .cat-game { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+    .cat-jmusic { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
+    .cat-meme { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.38); }
   </style>
 </head>
 <body>
@@ -612,13 +692,27 @@
         </div>
       </section>
 
-      <!-- Main Stage: Quadrant Matrix + Deep-Dive Inspector -->
+      <!-- Category Filter Chips (eliminates non-ACG noise) -->
+      <section class="category-bar" id="category-tabs" aria-label="Category Filter">
+        <span class="panel-meta" style="margin-right: 0.25rem;">CATEGORY:</span>
+        <button class="cat-chip active" data-category="all" type="button">All ACG</button>
+        <button class="cat-chip" data-category="anime" type="button">Anime</button>
+        <button class="cat-chip" data-category="vocaloid" type="button">Vocaloid</button>
+        <button class="cat-chip" data-category="game" type="button">Game-Tied</button>
+        <button class="cat-chip" data-category="jmusic" type="button">J-Pop / J-Rock</button>
+        <button class="cat-chip" data-category="meme" type="button">Anime Memes</button>
+      </section>
+
+      <!-- Main Stage: Quadrant Matrix + Right Tabbed Panel (Inspector / Browse & Plot) -->
       <section class="radar-stage">
         <!-- Left: Quadrant Scatter Matrix -->
         <div class="radar-panel">
           <div class="panel-title-row">
             <h2 class="panel-title" id="quadrant-heading">China vs. Overseas (AU) &mdash; Music Matrix</h2>
-            <span class="panel-meta" id="visible-count">0 items</span>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <span class="panel-meta" id="visible-count">0 items</span>
+              <button id="btn-clear-pins" class="radar-btn" type="button" style="display: none; padding: 0.2rem 0.55rem; font-size: 0.7rem;">Clear Pins</button>
+            </div>
           </div>
 
           <div class="quadrant-box">
@@ -633,60 +727,78 @@
               <span class="legend-chip"><span class="swatch" style="background: #38bdf8;"></span> Overseas-Led</span>
               <span class="legend-chip"><span class="swatch" style="background: #94a3b8;"></span> Niche / Cult</span>
               <span class="legend-chip"><span class="swatch" style="background: transparent; border: 2px solid #10b981;"></span> In Setlist</span>
+              <span class="legend-chip"><span class="swatch" style="background: transparent; border: 2px dashed #c084fc;"></span> Pinned</span>
             </div>
-            <span class="panel-meta">Normalized 0&ndash;100 &bull; Click any dot</span>
+            <span class="panel-meta">Any song in Right Tab renders inside Matrix</span>
           </div>
         </div>
 
-        <!-- Right: Selected Item Inspector -->
+        <!-- Right: Tabbed Inspector & Browse/Plot Panel -->
         <div class="radar-panel inspector-card" id="inspector-panel">
-          <div>
-            <div class="inspector-head">
-              <div class="inspector-title" id="ins-title">Select a dot or row</div>
-              <div class="inspector-alt" id="ins-alt"></div>
-              <div class="inspector-meta" id="ins-meta"></div>
-              <div class="badge-row" id="ins-badges"></div>
+          <div class="right-tab-header">
+            <div class="seg-group" id="right-panel-tabs">
+              <button class="seg-tab active" data-right-tab="inspector" type="button" style="padding: 0.3rem 0.7rem; font-size: 0.72rem;">Inspector</button>
+              <button class="seg-tab" data-right-tab="browse" type="button" style="padding: 0.3rem 0.7rem; font-size: 0.72rem;">Browse &amp; Plot (<span id="browse-tab-count">0</span>)</button>
+            </div>
+            <button id="btn-pin-selected" class="radar-btn" type="button" style="padding: 0.3rem 0.65rem; font-size: 0.72rem;">★ Pin on Matrix</button>
+          </div>
+
+          <!-- Right Tab 1: Selected Item Inspector -->
+          <div id="right-view-inspector" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.9rem; flex: 1;">
+            <div>
+              <div class="inspector-head">
+                <div class="inspector-title" id="ins-title">Select a dot or row</div>
+                <div class="inspector-alt" id="ins-alt"></div>
+                <div class="inspector-meta" id="ins-meta"></div>
+                <div class="badge-row" id="ins-badges"></div>
+              </div>
+
+              <div class="kpi-grid" style="margin-top: 0.85rem;">
+                <div class="kpi-box">
+                  <div class="kpi-val" id="ins-cn">--</div>
+                  <div class="kpi-lbl">China Heat</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-val" id="ins-os">--</div>
+                  <div class="kpi-lbl" id="ins-os-lbl">AU Heat</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-val" id="ins-vel">--</div>
+                  <div class="kpi-lbl">7d Velocity</div>
+                </div>
+              </div>
+
+              <div class="split-signals" style="margin-top: 0.9rem;">
+                <div>
+                  <div class="sig-col-title">China Platforms</div>
+                  <div id="ins-bars-cn"></div>
+                </div>
+                <div>
+                  <div class="sig-col-title" id="ins-os-col-title">Overseas (AU)</div>
+                  <div id="ins-bars-os"></div>
+                </div>
+              </div>
             </div>
 
-            <div class="kpi-grid" style="margin-top: 0.9rem;">
-              <div class="kpi-box">
-                <div class="kpi-val" id="ins-cn">--</div>
-                <div class="kpi-lbl">China Heat</div>
+            <div>
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.45rem;">
+                <span class="panel-meta">Lifecycle: <strong id="ins-lifecycle" style="color: var(--text-primary);">--</strong></span>
+                <span class="panel-meta"><span style="color: #ef4444;">■ CN</span> &nbsp; <span style="color: #38bdf8;">■ OS</span></span>
               </div>
-              <div class="kpi-box">
-                <div class="kpi-val" id="ins-os">--</div>
-                <div class="kpi-lbl" id="ins-os-lbl">AU Heat</div>
+              <div class="quadrant-box" style="padding: 0.4rem 0.5rem; margin-bottom: 0.7rem;">
+                <svg id="ins-sparkline" viewBox="0 0 320 68" style="width: 100%; height: 64px; display: block;"></svg>
               </div>
-              <div class="kpi-box">
-                <div class="kpi-val" id="ins-vel">--</div>
-                <div class="kpi-lbl">7d Velocity</div>
-              </div>
-            </div>
-
-            <div class="split-signals" style="margin-top: 1rem;">
-              <div>
-                <div class="sig-col-title">China Platforms</div>
-                <div id="ins-bars-cn"></div>
-              </div>
-              <div>
-                <div class="sig-col-title" id="ins-os-col-title">Overseas (AU)</div>
-                <div id="ins-bars-os"></div>
+              <div class="strategy-box">
+                <div class="lead-lag-line" id="ins-lead-lag">// LEAD_LAG: --</div>
+                <div id="ins-strategy">Click any song or meme on the radar to inspect regional breakdown and gig fit.</div>
               </div>
             </div>
           </div>
 
-          <div>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem;">
-              <span class="panel-meta">Lifecycle: <strong id="ins-lifecycle" style="color: var(--text-primary);">--</strong></span>
-              <span class="panel-meta"><span style="color: #ef4444;">■ CN</span> &nbsp; <span style="color: #38bdf8;">■ OS</span></span>
-            </div>
-            <div class="quadrant-box" style="padding: 0.4rem 0.5rem; margin-bottom: 0.75rem;">
-              <svg id="ins-sparkline" viewBox="0 0 320 68" style="width: 100%; height: 64px; display: block;"></svg>
-            </div>
-            <div class="strategy-box">
-              <div class="lead-lag-line" id="ins-lead-lag">// LEAD_LAG: --</div>
-              <div id="ins-strategy">Click any song or meme on the radar to inspect regional breakdown and gig fit.</div>
-            </div>
+          <!-- Right Tab 2: Browse & Plot List (click any song to render it inside Matrix) -->
+          <div id="right-view-browse" style="display: none; flex-direction: column; gap: 0.65rem; flex: 1;">
+            <div class="panel-meta">Click any item to focus &amp; render it inside the Matrix, or toggle ★ Plot to keep multiple items plotted together.</div>
+            <div class="right-browse-list" id="right-browse-list"></div>
           </div>
         </div>
       </section>

@@ -15,11 +15,14 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from radar_backend.config import DEFAULT_SONGS_HTML, Settings
 from radar_backend.filters import (
+    classify_music_category,
     is_chatter_or_noise_title,
     is_chinese_song_related,
     is_verified_jp_anime_song,
+    is_western_or_kpop_mainstream,
 )
 from radar_backend.ingestors import BaseIngestor, derive_mixin_key, sign_wbi_params
+from radar_backend.ingestors.animethemes import parse_jikan_theme_line
 from radar_backend.ingestors.netease import NetEaseSidecarIngestor
 from radar_backend.ingestors.reddit import parse_reddit_atom_rss
 from radar_backend.models import PlatformSignal
@@ -213,23 +216,44 @@ class TrendRadarTests(unittest.TestCase):
         self.assertEqual(len(grouped["music-haruhikage-mygo"]), 1)
 
     def test_chinese_song_and_noise_filters(self) -> None:
-        # Block C-Pop / Mandopop / Cantopop / Chinese songs
+        # Block Simplified & Traditional C-Pop / Mandopop / Cantopop / Chinese songs
         self.assertTrue(is_chinese_song_related("晴天", "周杰伦", genres=["Mandopop"]))
+        self.assertTrue(is_chinese_song_related("晴天", "周杰倫"))
+        self.assertTrue(is_chinese_song_related("我不難過", "孫燕姿"))
         self.assertTrue(is_chinese_song_related("孤勇者", "陈奕迅"))
+        self.assertTrue(is_chinese_song_related("愛情轉移", "陳奕迅"))
         self.assertTrue(is_chinese_song_related("稻香 (国语版)", "Jay Chou"))
-        self.assertFalse(is_verified_jp_anime_song("晴天", "周杰伦", genres=["Mandopop"]))
-        self.assertFalse(is_verified_jp_anime_song("Top Pop Song Released Today", "Western Artist"))
+        self.assertIsNone(classify_music_category("晴天", "周杰倫"))
+
+        # Block Western mainstream pop (Ed Sheeran, Mariah Carey, GTA VI pop) and K-Pop (BLACKPINK LISA, BTS)
+        self.assertTrue(is_western_or_kpop_mainstream("Shape of You", "Ed Sheeran"))
+        self.assertTrue(is_western_or_kpop_mainstream("All I Want for Christmas Is You", "Mariah Carey"))
+        self.assertTrue(is_western_or_kpop_mainstream("LISA - Leave With Me (Featured in Always Lalisa)", "LISAOfficialVEVO"))
+        self.assertTrue(is_western_or_kpop_mainstream("Dynamite", "防彈少年團"))
+        self.assertTrue(is_western_or_kpop_mainstream("Go Easy (from GTAVI: The Album)", "Dua Lipa - Topic"))
+        self.assertIsNone(classify_music_category("Shape of You", "Ed Sheeran"))
+        self.assertIsNone(classify_music_category("LISA - Leave With Me (Always Lalisa)", "LISAOfficialVEVO"))
+        self.assertIsNone(classify_music_category("Top Pop Song Released Today", "Western Artist"))
 
         # Block noisy Bilibili / Reddit / Wiki chatter
         self.assertTrue(is_chatter_or_noise_title("【深度解析】为什么这部番让人震惊！盘点十大名场面"))
         self.assertTrue(is_chatter_or_noise_title("鬼畜全明星 鸡你太美 科目三"))
         self.assertTrue(is_chatter_or_noise_title("Episode 12 Discussion Thread"))
 
-        # Allow genuine JP anime / J-Rock / Vocaloid songs
+        # Classify genuine Anime, Vocaloid, Game-Tied, and J-Music cleanly
+        self.assertEqual(classify_music_category("Gurenge", "LiSA", anime="Demon Slayer"), "anime")
+        self.assertEqual(classify_music_category("Otonoke", "Creepy Nuts", anime="DAN DA DAN OP"), "anime")
+        self.assertEqual(classify_music_category("メズマライザー", "32ki", genres=["Pop"]), "vocaloid")
+        self.assertEqual(classify_music_category("Tetoris", "Hiiragi Magnetite (feat. Kasane Teto)"), "vocaloid")
+        self.assertEqual(classify_music_category("Bad Apple!!", "Alstroemeria Records", anime="Touhou"), "game")
+        self.assertEqual(classify_music_category("Unwelcome School", "Mitsukiyo", anime="Blue Archive"), "game")
+        self.assertEqual(classify_music_category("NIGHT DANCER", "imase"), "jmusic")
         self.assertTrue(is_verified_jp_anime_song("アイドル", "YOASOBI", genres=["J-Pop"]))
-        self.assertTrue(is_verified_jp_anime_song("Otonoke", "Creepy Nuts", anime="DAN DA DAN OP"))
-        self.assertTrue(is_verified_jp_anime_song("メズマライザー", "32ki", genres=["Pop"]))
-        self.assertFalse(is_chinese_song_related("Otonoke", "Creepy Nuts", "DAN DA DAN"))
+
+    def test_jikan_theme_parser(self) -> None:
+        title, artist = parse_jikan_theme_line('1: "Otonoke (オトノケ)" by Creepy Nuts (eps 1-12)')
+        self.assertEqual(title, "Otonoke (オトノケ)")
+        self.assertEqual(artist, "Creepy Nuts")
 
     def test_normalization_and_quadrants(self) -> None:
         sigs = [

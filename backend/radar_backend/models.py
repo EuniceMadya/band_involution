@@ -64,6 +64,7 @@ class CanonicalEntity:
     entity_id: str
     kind: str  # 'music' or 'meme'
     canonical_title: str
+    category: str = "anime"  # 'anime', 'vocaloid', 'game', 'jmusic', 'meme'
     title_cn: str = ""
     title_jp: str = ""
     anime_title: str = ""

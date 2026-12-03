@@ -30,14 +30,25 @@
     animethemes: 'AnimeThemes',
   };
 
+  const CATEGORY_META = {
+    anime: { label: 'Anime', cls: 'cat-anime' },
+    vocaloid: { label: 'Vocaloid', cls: 'cat-vocaloid' },
+    game: { label: 'Game-Tied', cls: 'cat-game' },
+    jmusic: { label: 'J-Pop / J-Rock', cls: 'cat-jmusic' },
+    meme: { label: 'Meme', cls: 'cat-meme' },
+  };
+
   const state = {
     snapshot: null,
     mode: 'music',
+    category: 'all',
     region: 'AU',
     window: 'live',
     repertoireFilter: 'all',
     search: '',
     selectedId: null,
+    rightTab: 'inspector', // 'inspector' | 'browse'
+    pinnedIds: new Set(),
     sortBy: 'combined',
     sortAsc: false,
     apiUrl: localStorage.getItem(STORAGE_API_KEY) || '',
@@ -180,6 +191,22 @@
     return { id: 'niche', label: 'Niche / Cult', color: '#94a3b8' };
   }
 
+  function getEntityCategory(entity) {
+    if (entity.category && CATEGORY_META[entity.category]) return entity.category;
+    if (entity.kind === 'meme') return 'meme';
+    const tags = (entity.tags || []).map((t) => String(t).toLowerCase());
+    if (tags.some((t) => t.includes('vocaloid'))) return 'vocaloid';
+    if (tags.some((t) => t.includes('game'))) return 'game';
+    if (tags.some((t) => t.includes('j-pop') || t.includes('jmusic'))) return 'jmusic';
+    return 'anime';
+  }
+
+  function renderCategoryBadge(entity) {
+    const cat = getEntityCategory(entity);
+    const meta = CATEGORY_META[cat] || CATEGORY_META.anime;
+    return `<span class="cat-badge ${meta.cls}">${escapeHtml(meta.label)}</span>`;
+  }
+
   function getFilteredEntities() {
     if (!state.snapshot || !state.snapshot.entities) return [];
     const q = state.search.trim().toLowerCase();
@@ -188,6 +215,8 @@
       if (state.mode === 'music' && e.kind !== 'music') return false;
       if (state.mode === 'meme' && e.kind !== 'meme') return false;
       if (state.mode === 'crossover' && !e.is_crossover) return false;
+
+      if (state.category !== 'all' && getEntityCategory(e) !== state.category) return false;
 
       if (state.repertoireFilter === 'covered' && !e.in_repertoire) return false;
       if (state.repertoireFilter === 'gap' && e.in_repertoire) return false;
@@ -200,6 +229,7 @@
           e.anime_title,
           e.anime_title_cn,
           e.artist,
+          getEntityCategory(e),
           ...(e.tags || []),
         ]
           .join(' ')
@@ -226,9 +256,40 @@
     };
     const inSetlist = items.filter((e) => e.in_repertoire).sort(byHeatDesc);
     const notInSetlist = items.filter((e) => !e.in_repertoire).sort(byHeatDesc);
-    const cappedUncovered = notInSetlist.slice(0, MAX_UNCOVERED_ON_GRAPH);
+
+    // Always prioritize the currently selected song in the Right Tab + any pinned songs so
+    // any song you inspect or pick from the Right Tab ALWAYS renders itself inside the Matrix!
+    const mustIncludeUncovered = [];
+    const restUncovered = [];
+    notInSetlist.forEach((e) => {
+      if (e.entity_id === state.selectedId || state.pinnedIds.has(e.entity_id)) {
+        mustIncludeUncovered.push(e);
+      } else {
+        restUncovered.push(e);
+      }
+    });
+
+    // Respect max-10 uncovered cap unless user explicitly pinned >10 items themselves
+    const cap = Math.max(MAX_UNCOVERED_ON_GRAPH, mustIncludeUncovered.length);
+    const cappedUncovered = [...mustIncludeUncovered, ...restUncovered].slice(0, cap);
+
+    // Also include selected/pinned entity from full snapshot if active filter hid it from `items`
+    const graphMap = new Map();
+    [...inSetlist, ...cappedUncovered].forEach((e) => graphMap.set(e.entity_id, e));
+    const allEntities = (state.snapshot && state.snapshot.entities) || [];
+    if (state.selectedId && !graphMap.has(state.selectedId)) {
+      const selObj = allEntities.find((e) => e.entity_id === state.selectedId);
+      if (selObj) graphMap.set(selObj.entity_id, selObj);
+    }
+    state.pinnedIds.forEach((pid) => {
+      if (!graphMap.has(pid)) {
+        const pObj = allEntities.find((e) => e.entity_id === pid);
+        if (pObj) graphMap.set(pObj.entity_id, pObj);
+      }
+    });
+
     return {
-      graphItems: [...inSetlist, ...cappedUncovered],
+      graphItems: Array.from(graphMap.values()),
       uncoveredTotal: notInSetlist.length,
       uncoveredShown: cappedUncovered.length,
       coveredShown: inSetlist.length,
@@ -241,12 +302,12 @@
     renderSourceHealth();
 
     const items = getFilteredEntities();
-    const graphMeta = selectGraphItems(items);
-
-    if (!items.some((e) => e.entity_id === state.selectedId)) {
-      const first = graphMeta.graphItems[0] || items[0];
-      state.selectedId = first ? first.entity_id : null;
+    const allEntities = state.snapshot.entities || [];
+    if (!state.selectedId || !allEntities.some((e) => e.entity_id === state.selectedId)) {
+      state.selectedId = items.length ? items[0].entity_id : null;
     }
+
+    const graphMeta = selectGraphItems(items);
 
     const modeTitle =
       state.mode === 'music'
@@ -256,8 +317,9 @@
           : state.mode === 'crossover'
             ? 'Meme → Music Crossover Matrix'
             : 'Unified Music + Meme Matrix';
+    const catSuffix = state.category !== 'all' ? ` [${CATEGORY_META[state.category].label}]` : '';
     document.getElementById('quadrant-heading').textContent =
-      `China vs. Overseas (${REGION_LABELS[state.region]}) — ${modeTitle}`;
+      `China vs. Overseas (${REGION_LABELS[state.region]}) — ${modeTitle}${catSuffix}`;
 
     let countText = `${graphMeta.graphItems.length} shown`;
     if (state.repertoireFilter === 'gap') {
@@ -266,15 +328,24 @@
           ? `Top ${graphMeta.uncoveredShown} of ${graphMeta.uncoveredTotal} not in setlist`
           : `${graphMeta.uncoveredShown} not in setlist (max ${MAX_UNCOVERED_ON_GRAPH})`;
     } else if (graphMeta.uncoveredTotal > MAX_UNCOVERED_ON_GRAPH) {
-      countText = `${graphMeta.graphItems.length} on graph (top ${graphMeta.uncoveredShown}/${graphMeta.uncoveredTotal} uncovered) • ${items.length} in table`;
+      countText = `${graphMeta.graphItems.length} on graph (top ${graphMeta.uncoveredShown}/${graphMeta.uncoveredTotal} uncovered) • ${items.length} in list`;
     } else {
-      countText = `${items.length} tracked`;
+      countText = `${graphMeta.graphItems.length} on graph`;
     }
     document.getElementById('visible-count').textContent = countText;
 
+    const clearPinsBtn = document.getElementById('btn-clear-pins');
+    if (clearPinsBtn) {
+      clearPinsBtn.style.display = state.pinnedIds.size > 0 ? 'inline-flex' : 'none';
+      clearPinsBtn.textContent = `Clear Pins (${state.pinnedIds.size})`;
+    }
+
+    document.getElementById('browse-tab-count').textContent = String(items.length);
+
     renderQuadrant(graphMeta.graphItems);
-    const selected = items.find((e) => e.entity_id === state.selectedId) || null;
+    const selected = allEntities.find((e) => e.entity_id === state.selectedId) || null;
     renderInspector(selected);
+    renderRightBrowseList(items);
     renderHeatmapTable(items);
     renderRepertoireGaps();
   }
@@ -370,16 +441,20 @@
       }
       placed.push({ x: cx + dx, y: ly });
 
+      const isPinned = state.pinnedIds.has(entity.entity_id);
       const label = (entity.canonical_title || '').split(' / ')[0].slice(0, 24);
       out += `<g class="dot-node" data-eid="${escapeHtml(entity.entity_id)}">`;
       if (isSel) {
-        out += `<circle cx="${cx}" cy="${cy}" r="15" fill="${q.color}" opacity="0.22" />`;
+        out += `<circle cx="${cx}" cy="${cy}" r="15" fill="${q.color}" opacity="0.24" />`;
+      }
+      if (isPinned) {
+        out += `<circle cx="${cx}" cy="${cy}" r="${r + 4.8}" fill="none" stroke="#c084fc" stroke-width="1.8" stroke-dasharray="3,2" />`;
       }
       if (entity.in_repertoire) {
         out += `<circle cx="${cx}" cy="${cy}" r="${r + 2.8}" fill="none" stroke="#10b981" stroke-width="2" />`;
       }
       out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${q.color}" stroke="var(--bg-primary)" stroke-width="1.6" />`;
-      out += `<text x="${cx + dx}" y="${ly}" text-anchor="${anchor}" fill="var(--text-primary)" font-size="11.5" font-weight="${isSel ? '700' : '500'}" opacity="${isSel ? '1' : '0.88'}">${escapeHtml(label)}</text>`;
+      out += `<text x="${cx + dx}" y="${ly}" text-anchor="${anchor}" fill="var(--text-primary)" font-size="11.5" font-weight="${isSel || isPinned ? '700' : '500'}" opacity="${isSel || isPinned ? '1' : '0.88'}">${escapeHtml(label)}</text>`;
       out += `</g>`;
     });
 
@@ -422,8 +497,8 @@
 
     // Badges
     const badges = [];
+    badges.push(renderCategoryBadge(entity));
     badges.push(`<span class="radar-pill" style="border-color:${q.color}; color:${q.color};">${escapeHtml(q.label)}</span>`);
-    badges.push(`<span class="radar-pill">${entity.kind === 'meme' ? 'MEME / 梗' : 'MUSIC'}</span>`);
     if (entity.is_crossover) {
       badges.push(`<span class="radar-pill warn">Meme ↔ Music Crossover</span>`);
     }
@@ -433,6 +508,13 @@
       badges.push(`<span class="radar-pill">Not in songs.html yet</span>`);
     }
     document.getElementById('ins-badges').innerHTML = badges.join('');
+
+    const pinBtn = document.getElementById('btn-pin-selected');
+    if (pinBtn) {
+      const pinned = state.pinnedIds.has(entity.entity_id);
+      pinBtn.textContent = pinned ? '★ Pinned on Matrix' : '☆ Pin on Matrix';
+      pinBtn.classList.toggle('primary', pinned);
+    }
 
     // KPIs
     document.getElementById('ins-cn').textContent = Math.round(cn);
@@ -480,6 +562,69 @@
 
     document.getElementById('ins-lead-lag').textContent = `// LEAD_LAG: ${entity.lead_lag_note || 'Balanced'}`;
     document.getElementById('ins-strategy').textContent = entity.strategy_note || '';
+  }
+
+  function renderRightBrowseList(items) {
+    const container = document.getElementById('right-browse-list');
+    if (!container) return;
+    if (!items.length) {
+      container.innerHTML = '<div class="panel-meta">No songs or memes match your current filter.</div>';
+      return;
+    }
+
+    const sorted = [...items].sort((a, b) => {
+      const sa = getScores(a);
+      const sb = getScores(b);
+      return sb.cn + sb.os - (sa.cn + sa.os);
+    });
+
+    container.innerHTML = sorted
+      .map((e) => {
+        const { cn, os } = getScores(e);
+        const isSel = e.entity_id === state.selectedId;
+        const isPinned = state.pinnedIds.has(e.entity_id);
+        return `
+          <div class="browse-row ${isSel ? 'active-row' : ''}" data-eid="${escapeHtml(e.entity_id)}">
+            <div style="min-width: 0;">
+              <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                ${renderCategoryBadge(e)}
+                <span style="font-weight: 700; font-size: 0.86rem; color: var(--text-primary);">${escapeHtml(e.canonical_title)}</span>
+              </div>
+              <div style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 0.15rem;">
+                ${escapeHtml(e.anime_title || e.title_cn || '')}${e.artist ? ' • ' + escapeHtml(e.artist) : ''}
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; shrink: 0;">
+              <div class="gap-scores">CN ${Math.round(cn)}<br>${escapeHtml(state.region)} ${Math.round(os)}</div>
+              <button type="button" class="radar-btn ${isPinned ? 'primary' : ''} btn-toggle-pin" data-pin-eid="${escapeHtml(e.entity_id)}" style="padding: 0.25rem 0.55rem; font-size: 0.7rem;">
+                ${isPinned ? '★ Plotted' : '☆ Plot'}
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    container.querySelectorAll('.browse-row').forEach((row) => {
+      row.addEventListener('click', (evt) => {
+        if (evt.target.closest('.btn-toggle-pin')) return;
+        state.selectedId = row.getAttribute('data-eid');
+        renderAll();
+      });
+    });
+
+    container.querySelectorAll('.btn-toggle-pin').forEach((btn) => {
+      btn.addEventListener('click', (evt) => {
+        evt.stopPropagation();
+        const eid = btn.getAttribute('data-pin-eid');
+        if (state.pinnedIds.has(eid)) state.pinnedIds.delete(eid);
+        else {
+          state.pinnedIds.add(eid);
+          state.selectedId = eid;
+        }
+        renderAll();
+      });
+    });
   }
 
   function renderDualSparkline(points) {
@@ -555,8 +700,8 @@
         return `
           <tr class="${selClass}" data-eid="${escapeHtml(e.entity_id)}">
             <td>
-              <div style="font-weight:700; color:var(--text-primary);">${escapeHtml(e.canonical_title)}${crossBadge}</div>
-              <div style="font-size:0.76rem; color:var(--text-secondary);">${escapeHtml(e.title_cn || e.anime_title)} &bull; ${escapeHtml(e.artist || e.anime_title)}</div>
+              <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap; font-weight:700; color:var(--text-primary);">${renderCategoryBadge(e)}<span>${escapeHtml(e.canonical_title)}</span>${crossBadge}</div>
+              <div style="font-size:0.76rem; color:var(--text-secondary); margin-top:0.15rem;">${escapeHtml(e.title_cn || e.anime_title)} &bull; ${escapeHtml(e.artist || e.anime_title)}</div>
             </td>
             <td><span class="heat-cell" style="${heatColorStyle(cn)}">${cn}</span></td>
             <td><span class="heat-cell" style="${heatColorStyle(tw)}">${tw}</span></td>
@@ -638,10 +783,14 @@
         const targetMode = el.getAttribute('data-mode');
         const eid = el.getAttribute('data-eid');
         state.mode = targetMode;
+        state.category = 'all';
         state.repertoireFilter = 'all';
         document.getElementById('sel-repertoire').value = 'all';
         document.querySelectorAll('#mode-tabs .seg-tab').forEach((b) => {
           b.classList.toggle('active', b.getAttribute('data-mode') === targetMode);
+        });
+        document.querySelectorAll('#category-tabs .cat-chip').forEach((c) => {
+          c.classList.toggle('active', c.getAttribute('data-category') === 'all');
         });
         state.selectedId = eid;
         renderAll();
@@ -655,9 +804,63 @@
     document.querySelectorAll('#mode-tabs .seg-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.mode = btn.getAttribute('data-mode');
+        if (state.mode === 'music' && state.category === 'meme') {
+          state.category = 'all';
+          syncCategoryChips();
+        } else if (state.mode === 'meme' && state.category !== 'all' && state.category !== 'meme') {
+          state.category = 'all';
+          syncCategoryChips();
+        }
         document.querySelectorAll('#mode-tabs .seg-tab').forEach((b) => b.classList.toggle('active', b === btn));
         renderAll();
       });
+    });
+
+    function syncCategoryChips() {
+      document.querySelectorAll('#category-tabs .cat-chip').forEach((c) => {
+        c.classList.toggle('active', c.getAttribute('data-category') === state.category);
+      });
+    }
+
+    document.querySelectorAll('#category-tabs .cat-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        state.category = chip.getAttribute('data-category');
+        // Keep Mode compatible with the chosen category so user never hits an empty mismatch
+        if (state.category === 'meme' && state.mode === 'music') {
+          state.mode = 'meme';
+          document.querySelectorAll('#mode-tabs .seg-tab').forEach((b) =>
+            b.classList.toggle('active', b.getAttribute('data-mode') === 'meme')
+          );
+        } else if (state.category !== 'all' && state.category !== 'meme' && state.mode === 'meme') {
+          state.mode = 'music';
+          document.querySelectorAll('#mode-tabs .seg-tab').forEach((b) =>
+            b.classList.toggle('active', b.getAttribute('data-mode') === 'music')
+          );
+        }
+        syncCategoryChips();
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('#right-panel-tabs .seg-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.rightTab = btn.getAttribute('data-right-tab');
+        document.querySelectorAll('#right-panel-tabs .seg-tab').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('right-view-inspector').style.display = state.rightTab === 'inspector' ? 'flex' : 'none';
+        document.getElementById('right-view-browse').style.display = state.rightTab === 'browse' ? 'flex' : 'none';
+      });
+    });
+
+    document.getElementById('btn-pin-selected').addEventListener('click', () => {
+      if (!state.selectedId) return;
+      if (state.pinnedIds.has(state.selectedId)) state.pinnedIds.delete(state.selectedId);
+      else state.pinnedIds.add(state.selectedId);
+      renderAll();
+    });
+
+    document.getElementById('btn-clear-pins').addEventListener('click', () => {
+      state.pinnedIds.clear();
+      renderAll();
     });
 
     document.getElementById('sel-region').addEventListener('change', (e) => {

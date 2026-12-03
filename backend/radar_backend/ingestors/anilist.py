@@ -12,7 +12,7 @@ ANILIST_URL = "https://graphql.anilist.co"
 TRENDING_QUERY = """
 query ($perPage: Int) {
   trending: Page(page: 1, perPage: $perPage) {
-    media(type: ANIME, sort: [TRENDING_DESC]) {
+    media(type: ANIME, countryOfOrigin: JP, sort: [TRENDING_DESC]) {
       id
       idMal
       title { romaji english native }
@@ -33,7 +33,7 @@ query ($perPage: Int) {
     }
   }
   popular: Page(page: 1, perPage: $perPage) {
-    media(type: ANIME, sort: [POPULARITY_DESC]) {
+    media(type: ANIME, countryOfOrigin: JP, sort: [POPULARITY_DESC]) {
       id
       idMal
       title { romaji english native }

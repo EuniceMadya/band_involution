@@ -6,6 +6,7 @@
 (() => {
   const STORAGE_API_KEY = 'involution-radar-api-url';
   const STORAGE_TOKEN_KEY = 'involution-radar-sync-token';
+  const MAX_UNCOVERED_ON_GRAPH = 10;
 
   const REGION_LABELS = {
     AU: 'AU (Sydney)',
@@ -217,14 +218,34 @@
     return 'background: rgba(148, 163, 184, 0.12); color: var(--text-secondary); border: 1px solid var(--glass-border);';
   }
 
+  function selectGraphItems(items) {
+    const byHeatDesc = (a, b) => {
+      const sa = getScores(a);
+      const sb = getScores(b);
+      return sb.cn + sb.os - (sa.cn + sa.os);
+    };
+    const inSetlist = items.filter((e) => e.in_repertoire).sort(byHeatDesc);
+    const notInSetlist = items.filter((e) => !e.in_repertoire).sort(byHeatDesc);
+    const cappedUncovered = notInSetlist.slice(0, MAX_UNCOVERED_ON_GRAPH);
+    return {
+      graphItems: [...inSetlist, ...cappedUncovered],
+      uncoveredTotal: notInSetlist.length,
+      uncoveredShown: cappedUncovered.length,
+      coveredShown: inSetlist.length,
+    };
+  }
+
   // --- Rendering ---
   function renderAll() {
     if (!state.snapshot) return;
     renderSourceHealth();
 
     const items = getFilteredEntities();
+    const graphMeta = selectGraphItems(items);
+
     if (!items.some((e) => e.entity_id === state.selectedId)) {
-      state.selectedId = items.length ? items[0].entity_id : null;
+      const first = graphMeta.graphItems[0] || items[0];
+      state.selectedId = first ? first.entity_id : null;
     }
 
     const modeTitle =
@@ -237,9 +258,21 @@
             : 'Unified Music + Meme Matrix';
     document.getElementById('quadrant-heading').textContent =
       `China vs. Overseas (${REGION_LABELS[state.region]}) — ${modeTitle}`;
-    document.getElementById('visible-count').textContent = `${items.length} tracked`;
 
-    renderQuadrant(items);
+    let countText = `${graphMeta.graphItems.length} shown`;
+    if (state.repertoireFilter === 'gap') {
+      countText =
+        graphMeta.uncoveredTotal > MAX_UNCOVERED_ON_GRAPH
+          ? `Top ${graphMeta.uncoveredShown} of ${graphMeta.uncoveredTotal} not in setlist`
+          : `${graphMeta.uncoveredShown} not in setlist (max ${MAX_UNCOVERED_ON_GRAPH})`;
+    } else if (graphMeta.uncoveredTotal > MAX_UNCOVERED_ON_GRAPH) {
+      countText = `${graphMeta.graphItems.length} on graph (top ${graphMeta.uncoveredShown}/${graphMeta.uncoveredTotal} uncovered) • ${items.length} in table`;
+    } else {
+      countText = `${items.length} tracked`;
+    }
+    document.getElementById('visible-count').textContent = countText;
+
+    renderQuadrant(graphMeta.graphItems);
     const selected = items.find((e) => e.entity_id === state.selectedId) || null;
     renderInspector(selected);
     renderHeatmapTable(items);

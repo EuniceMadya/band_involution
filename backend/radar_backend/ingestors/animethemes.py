@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Dict, List
 
+from ..filters import is_chinese_song_related
 from ..models import PlatformSignal
 from .base import BaseIngestor
 
@@ -33,6 +34,8 @@ class AnimeThemesIngestor(BaseIngestor):
                     continue
                 artists = [a.get("name", "") for a in (song.get("artists") or []) if a.get("name")]
                 artist_str = ", ".join(artists)
+                if is_chinese_song_related(song_title, artist_str, anime_name):
+                    continue
                 slug = theme.get("slug") or ""
                 signals.append(
                     PlatformSignal(

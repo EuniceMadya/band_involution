@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Dict, List, Tuple
 
+from ..filters import is_chinese_song_related
 from ..models import PlatformSignal
 from .base import BaseIngestor
 
@@ -44,6 +45,8 @@ class MoegirlIngestor(BaseIngestor):
 
         signals: List[PlatformSignal] = []
         for title, count in edit_counts.most_common(40):
+            if is_chinese_song_related(title):
+                continue
             # Focus on articles seeing active multi-editor bursts
             churn = byte_churn.get(title, 0)
             raw = count * 100.0 + churn * 0.05
@@ -56,7 +59,7 @@ class MoegirlIngestor(BaseIngestor):
                     entity_hint=title,
                     raw_score=raw,
                     url=f"https://zh.moegirl.org.cn/{title}",
-                    extra={"recent_edits": count, "byte_churn": churn},
+                    extra={"recent_edits": count, "byte_churn": churn, "allow_dynamic_spawn": False},
                 )
             )
         return signals

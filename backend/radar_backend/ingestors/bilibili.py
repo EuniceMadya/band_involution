@@ -8,6 +8,7 @@ import urllib.parse
 from functools import reduce
 from typing import Dict, List, Tuple
 
+from ..filters import is_chinese_song_related
 from ..models import PlatformSignal
 from .base import BaseIngestor
 
@@ -98,7 +99,8 @@ class BilibiliIngestor(BaseIngestor):
                 continue
             for item in (data.get("data") or {}).get("list", [])[:30]:
                 title = (item.get("title") or "").strip()
-                if not title:
+                owner = (item.get("owner") or {}).get("name") or ""
+                if not title or is_chinese_song_related(title, owner):
                     continue
                 stat = item.get("stat") or {}
                 views = float(stat.get("view") or 0)
@@ -112,15 +114,21 @@ class BilibiliIngestor(BaseIngestor):
                         region="CN",
                         domain=domain,
                         entity_hint=title,
-                        artist_hint=(item.get("owner") or {}).get("name") or "",
+                        artist_hint=owner,
                         raw_score=views + coins * 30.0 + danmaku * 15.0,
                         url=f"https://www.bilibili.com/video/{bvid}" if bvid else "",
-                        extra={"rid": rid, "views": views, "coins": coins, "danmaku": danmaku},
+                        extra={
+                            "rid": rid,
+                            "views": views,
+                            "coins": coins,
+                            "danmaku": danmaku,
+                            "allow_dynamic_spawn": False,
+                        },
                     )
                 )
             time.sleep(0.4)
 
-        # Bangumi anime rank (3-day hot anime in China)
+        # Bangumi anime rank (season_type=1 = Japanese Anime 番剧 only, excludes 国创)
         try:
             bgm_data = self._get_json(
                 BANGUMI_RANK_URL,
@@ -129,7 +137,7 @@ class BilibiliIngestor(BaseIngestor):
             )
             for idx, item in enumerate((bgm_data.get("result") or {}).get("list", [])[:25]):
                 title = (item.get("title") or "").strip()
-                if not title:
+                if not title or is_chinese_song_related(title):
                     continue
                 stat = item.get("stat") or {}
                 views = float(stat.get("view") or 0)
@@ -143,7 +151,11 @@ class BilibiliIngestor(BaseIngestor):
                         anime_hint=title,
                         raw_score=views + max(0.0, (30 - idx) * 20000.0),
                         url=item.get("url") or "",
-                        extra={"bangumi_rank": idx + 1, "views": views},
+                        extra={
+                            "bangumi_rank": idx + 1,
+                            "views": views,
+                            "allow_dynamic_spawn": False,
+                        },
                     )
                 )
         except Exception:

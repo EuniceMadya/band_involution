@@ -151,6 +151,11 @@ def score_entities(
         else:
             _apply_live_scores(entity, sigs, anchor, historical_lookup.get(eid, []), today)
 
+        # Drop metadata-only dynamic songs with zero actual China or Overseas trend activity
+        max_os_live = max((v.get("live", 0.0) for v in entity.overseas_heat.values()), default=0.0)
+        if eid.startswith("dyn-") and entity.china_heat.get("live", 0.0) <= 0.0 and max_os_live <= 0.0:
+            continue
+
         # Compute Global blended Overseas heat across sub-regions
         entity.overseas_heat["GLOBAL"] = {}
         for win in ("live", "season", "evergreen"):

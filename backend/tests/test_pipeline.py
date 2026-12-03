@@ -14,8 +14,14 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from radar_backend.config import DEFAULT_SONGS_HTML, Settings
+from radar_backend.filters import (
+    is_chatter_or_noise_title,
+    is_chinese_song_related,
+    is_verified_jp_anime_song,
+)
 from radar_backend.ingestors import BaseIngestor, derive_mixin_key, sign_wbi_params
 from radar_backend.ingestors.netease import NetEaseSidecarIngestor
+from radar_backend.ingestors.reddit import parse_reddit_atom_rss
 from radar_backend.models import PlatformSignal
 from radar_backend.pipeline import TrendRadarPipeline
 from radar_backend.repertoire import match_repertoire, parse_repertoire
@@ -155,22 +161,75 @@ class TrendRadarTests(unittest.TestCase):
                 domain="meme",
                 entity_hint="为什么要演奏春日影",
                 raw_score=500000.0,
+                extra={"allow_dynamic_spawn": False},
             ),
+            # Verified AnimeThemes OP song SHOULD spawn cleanly
             PlatformSignal(
-                source_id="anilist",
-                market="OVERSEAS",
+                source_id="animethemes",
+                market="BOTH",
                 region="GLOBAL",
                 domain="music",
-                entity_hint="Brand New 2026 Original Anime",
-                anime_hint="Brand New 2026 Original Anime",
-                raw_score=800.0,
+                entity_hint="IRIS OUT",
+                anime_hint="Chainsaw Man Movie",
+                artist_hint="Kenshi Yonezu",
+                raw_score=50.0,
+            ),
+            # Noisy Bilibili video title & Chinese song MUST NOT spawn entities
+            PlatformSignal(
+                source_id="bilibili_music",
+                market="CN",
+                region="CN",
+                domain="music",
+                entity_hint="【盘点】耗时30天吐槽今年最离谱的视频合集",
+                raw_score=999999.0,
+                extra={"allow_dynamic_spawn": False},
+            ),
+            PlatformSignal(
+                source_id="apple_music_cn",
+                market="CN",
+                region="CN",
+                domain="music",
+                entity_hint="晴天",
+                artist_hint="周杰伦",
+                raw_score=100.0,
+                extra={"genres": ["Mandopop"]},
+            ),
+            # Random Reddit non-meme thread MUST NOT spawn an entity
+            PlatformSignal(
+                source_id="reddit",
+                market="OVERSEAS",
+                region="US",
+                domain="meme",
+                entity_hint="Look at this drawing my friend made today",
+                raw_score=5000.0,
             ),
         ]
         entities, grouped = resolver.build_entities_from_signals(signals, include_seed_anchors=False)
         self.assertIn("music-haruhikage-mygo", entities)
         self.assertIn("meme-mygo-lifetime-band", entities)
-        self.assertTrue(any(eid.startswith("dyn-music-") for eid in entities))
+        self.assertIn("dyn-music-iris-out", entities)
+        # Ensure Chinese song, Bilibili noise, and Reddit chatter never spawned
+        self.assertEqual(len(entities), 3)
         self.assertEqual(len(grouped["music-haruhikage-mygo"]), 1)
+
+    def test_chinese_song_and_noise_filters(self) -> None:
+        # Block C-Pop / Mandopop / Cantopop / Chinese songs
+        self.assertTrue(is_chinese_song_related("晴天", "周杰伦", genres=["Mandopop"]))
+        self.assertTrue(is_chinese_song_related("孤勇者", "陈奕迅"))
+        self.assertTrue(is_chinese_song_related("稻香 (国语版)", "Jay Chou"))
+        self.assertFalse(is_verified_jp_anime_song("晴天", "周杰伦", genres=["Mandopop"]))
+        self.assertFalse(is_verified_jp_anime_song("Top Pop Song Released Today", "Western Artist"))
+
+        # Block noisy Bilibili / Reddit / Wiki chatter
+        self.assertTrue(is_chatter_or_noise_title("【深度解析】为什么这部番让人震惊！盘点十大名场面"))
+        self.assertTrue(is_chatter_or_noise_title("鬼畜全明星 鸡你太美 科目三"))
+        self.assertTrue(is_chatter_or_noise_title("Episode 12 Discussion Thread"))
+
+        # Allow genuine JP anime / J-Rock / Vocaloid songs
+        self.assertTrue(is_verified_jp_anime_song("アイドル", "YOASOBI", genres=["J-Pop"]))
+        self.assertTrue(is_verified_jp_anime_song("Otonoke", "Creepy Nuts", anime="DAN DA DAN OP"))
+        self.assertTrue(is_verified_jp_anime_song("メズマライザー", "32ki", genres=["Pop"]))
+        self.assertFalse(is_chinese_song_related("Otonoke", "Creepy Nuts", "DAN DA DAN"))
 
     def test_normalization_and_quadrants(self) -> None:
         sigs = [
@@ -246,6 +305,24 @@ class TrendRadarTests(unittest.TestCase):
         self.assertEqual(signals[0].source_id, "netease")
         self.assertEqual(signals[0].market, "CN")
         self.assertEqual(signals[0].entity_hint, "春日影")
+
+    def test_reddit_atom_rss_fallback_parser(self) -> None:
+        sample_xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <entry>
+            <title>Frieren smug face still undefeated</title>
+            <link href="https://www.reddit.com/r/animemes/comments/abc123/" />
+          </entry>
+          <entry>
+            <title>Nah, I'd win - JJK meme edit</title>
+            <link href="https://www.reddit.com/r/animemes/comments/def456/" />
+          </entry>
+        </feed>
+        """
+        sigs = parse_reddit_atom_rss(sample_xml, "animemes", "meme")
+        self.assertEqual(len(sigs), 2)
+        self.assertEqual(sigs[0].extra["via"], "rss")
+        self.assertGreater(sigs[0].raw_score, sigs[1].raw_score)
 
 
 if __name__ == "__main__":

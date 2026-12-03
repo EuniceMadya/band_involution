@@ -4,11 +4,24 @@ from __future__ import annotations
 
 from typing import Dict, List
 
+from ..filters import has_japanese_kana, is_chinese_song_related
 from ..models import PlatformSignal
 from .base import BaseIngestor
 
 BGM_CALENDAR_URL = "https://api.bgm.tv/calendar"
 BGM_SUBJECTS_SEARCH_URL = "https://api.bgm.tv/v0/search/subjects"
+
+
+def _is_likely_jp_anime(jp_name: str, cn_name: str) -> bool:
+    """Filter out Chinese donghua (where original `name` has no Japanese kana and equals CN name)."""
+    if is_chinese_song_related(jp_name, extra_text=cn_name):
+        return False
+    if has_japanese_kana(jp_name):
+        return True
+    # Allow Latin-script anime titles (e.g. 'AIR', 'Frieren', 'Code Geass', 'MyGO!!!!!')
+    if jp_name and jp_name.isascii():
+        return True
+    return False
 
 
 class BangumiIngestor(BaseIngestor):
@@ -31,7 +44,7 @@ class BangumiIngestor(BaseIngestor):
                     cn_name = item.get("name_cn") or ""
                     jp_name = item.get("name") or ""
                     title = cn_name or jp_name
-                    if not title:
+                    if not title or not _is_likely_jp_anime(jp_name, cn_name):
                         continue
                     collection = item.get("collection") or {}
                     doing = float(collection.get("doing") or 0)
@@ -76,7 +89,7 @@ class BangumiIngestor(BaseIngestor):
                 cn_name = item.get("name_cn") or ""
                 jp_name = item.get("name") or ""
                 title = cn_name or jp_name
-                if not title:
+                if not title or not _is_likely_jp_anime(jp_name, cn_name):
                     continue
                 coll = item.get("collection") or {}
                 score = float((item.get("rating") or {}).get("score") or 0)

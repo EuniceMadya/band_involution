@@ -5,7 +5,13 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional, Tuple
 
+from .filters import is_chinese_song_related, is_verified_jp_anime_song
 from .models import CanonicalEntity, PlatformSignal
+
+# Only structured song sources may spawn brand-new music entities.
+# Noisy video/forum/wiki sources (Bilibili, Reddit, Moegirl, AniList, Bangumi) ONLY score
+# verified canonical songs and verified anime memes — never spawning raw video/post titles.
+DYNAMIC_SONG_SPAWN_SOURCES = {"animethemes", "apple_music", "apple_music_cn", "youtube", "netease"}
 
 # Curated bilingual anchor catalog mapping CN / JP / EN titles, OP/EDs, and viral memes.
 # Used both to resolve cross-language signals onto canonical nodes AND to supply an explicit
@@ -743,6 +749,21 @@ class EntityResolver:
 
     def match_anchor(self, signal: PlatformSignal) -> Optional[Dict]:
         """Match a raw signal to a canonical anchor entry by domain and alias."""
+        # For structured song-name sources (AnimeThemes), match by song title only so a new OP/ED
+        # from the same artist or franchise spawns its own canonical song rather than merging into an older song.
+        if signal.source_id == "animethemes":
+            song_norm = _norm(signal.entity_hint)
+            if not song_norm:
+                return None
+            for entry in self.anchors:
+                if entry["kind"] != "music":
+                    continue
+                for title_field in (entry.get("canonical_title", ""), entry.get("title_cn", ""), entry.get("title_jp", "")):
+                    nt = _norm(re.sub(r"\([^)]*\)|（[^）]*）", "", title_field))
+                    if nt and len(nt) >= 3 and (song_norm == nt or (len(song_norm) >= 6 and song_norm in nt)):
+                        return entry
+            return None
+
         haystack = _norm(f"{signal.entity_hint} {signal.anime_hint} {signal.artist_hint}")
         if not haystack:
             return None
@@ -761,7 +782,7 @@ class EntityResolver:
         signals: List[PlatformSignal],
         include_seed_anchors: bool = True,
     ) -> Tuple[Dict[str, CanonicalEntity], Dict[str, List[PlatformSignal]]]:
-        """Group signals onto canonical entities and create dynamic nodes for brand-new trends."""
+        """Group signals onto verified songs & memes, blocking C-Pop and noisy raw titles."""
         entities: Dict[str, CanonicalEntity] = {}
         grouped_signals: Dict[str, List[PlatformSignal]] = {}
 
@@ -771,46 +792,90 @@ class EntityResolver:
                 entities[eid] = self._entity_from_anchor(anchor)
                 grouped_signals[eid] = []
 
+        # Dynamic index for clean verified songs discovered from AnimeThemes / JP music charts
         dynamic_lookup: Dict[str, str] = {}
+        dynamic_alias_map: List[Tuple[str, str]] = []
 
-        for sig in signals:
+        def _register_dynamic_song(sig: PlatformSignal) -> Optional[str]:
+            if sig.domain != "music":
+                return None
+            if sig.source_id not in DYNAMIC_SONG_SPAWN_SOURCES:
+                return None
+            if sig.extra.get("allow_dynamic_spawn") is False:
+                return None
+            if is_chinese_song_related(sig.entity_hint, sig.artist_hint, sig.anime_hint, sig.extra.get("genres") or ()):
+                return None
+            if not is_verified_jp_anime_song(
+                sig.entity_hint,
+                artist=sig.artist_hint,
+                anime=sig.anime_hint,
+                genres=sig.extra.get("genres") or (),
+                from_animethemes=(sig.source_id == "animethemes"),
+            ):
+                return None
+
+            norm_song = _norm(sig.entity_hint)
+            if len(norm_song) < 2:
+                return None
+            existing_eid = dynamic_lookup.get(norm_song)
+            if existing_eid:
+                return existing_eid
+
+            eid = f"dyn-music-{_slugify(sig.entity_hint)}"
+            dynamic_lookup[norm_song] = eid
+            if eid not in entities:
+                entities[eid] = CanonicalEntity(
+                    entity_id=eid,
+                    kind="music",
+                    canonical_title=sig.entity_hint[:68],
+                    title_jp=sig.extra.get("title_native") or "",
+                    anime_title=sig.anime_hint or "",
+                    artist=sig.artist_hint or "",
+                    era=str(sig.extra.get("year") or sig.extra.get("season_year") or "2025-2026"),
+                    tags=[sig.source_id, "Verified Song"],
+                    aliases=[x for x in (sig.entity_hint, sig.anime_hint) if x],
+                )
+                grouped_signals[eid] = []
+                for alias in (sig.entity_hint, sig.anime_hint):
+                    na = _norm(alias)
+                    if len(na) >= 3:
+                        dynamic_alias_map.append((na, eid))
+                dynamic_alias_map.sort(key=lambda pair: len(pair[0]), reverse=True)
+            return eid
+
+        # Pass 1: Process AnimeThemes OP/ED songs first so subsequent Bilibili/AniList/Reddit signals
+        # can resolve directly onto newly-aired anime songs!
+        ordered_signals = sorted(signals, key=lambda s: 0 if s.source_id == "animethemes" else 1)
+
+        for sig in ordered_signals:
+            if is_chinese_song_related(sig.entity_hint, sig.artist_hint, sig.anime_hint, sig.extra.get("genres") or ()):
+                continue
+
             anchor = self.match_anchor(sig)
             if anchor is not None:
                 eid = anchor["entity_id"]
                 if eid not in entities:
                     entities[eid] = self._entity_from_anchor(anchor)
                     grouped_signals[eid] = []
-                # If a music track receives meme signals (or vice versa), mark as crossover!
                 if entities[eid].kind != sig.domain:
                     entities[eid].is_crossover = True
                 self._enrich_external_ids(entities[eid], sig)
                 grouped_signals[eid].append(sig)
                 continue
 
-            # Dynamic entity creation for brand-new seasonal shows/songs/memes
-            norm_key = _norm(sig.anime_hint or sig.entity_hint)
-            if len(norm_key) < 2:
+            # Try matching against dynamically discovered verified JP songs (e.g. AnimeThemes OPs)
+            haystack = _norm(f"{sig.entity_hint} {sig.anime_hint} {sig.artist_hint}")
+            matched_dyn_eid = next((deid for alias, deid in dynamic_alias_map if alias in haystack), None)
+            if matched_dyn_eid:
+                self._enrich_external_ids(entities[matched_dyn_eid], sig)
+                grouped_signals[matched_dyn_eid].append(sig)
                 continue
-            eid = dynamic_lookup.get(f"{sig.domain}:{norm_key}")
-            if not eid:
-                eid = f"dyn-{sig.domain}-{_slugify(sig.entity_hint)}"
-                dynamic_lookup[f"{sig.domain}:{norm_key}"] = eid
-                if eid not in entities:
-                    entities[eid] = CanonicalEntity(
-                        entity_id=eid,
-                        kind=sig.domain,
-                        canonical_title=sig.entity_hint[:90],
-                        title_cn=sig.extra.get("name_cn") or (sig.entity_hint if sig.market == "CN" else ""),
-                        title_jp=sig.extra.get("name_jp") or sig.extra.get("title_native") or "",
-                        anime_title=sig.anime_hint or sig.entity_hint[:70],
-                        artist=sig.artist_hint or "",
-                        era=str(sig.extra.get("season_year") or "2025-2026"),
-                        tags=[sig.source_id, "Live Discovered"],
-                        aliases=[sig.entity_hint],
-                    )
-                    grouped_signals[eid] = []
-            self._enrich_external_ids(entities[eid], sig)
-            grouped_signals[eid].append(sig)
+
+            # Only clean, verified JP anime/J-Rock song sources may create a new entity row
+            new_eid = _register_dynamic_song(sig)
+            if new_eid:
+                self._enrich_external_ids(entities[new_eid], sig)
+                grouped_signals[new_eid].append(sig)
 
         return entities, grouped_signals
 

@@ -1,9 +1,14 @@
-"""Apple Music RSS Top Charts ingestor (free, official, no-auth per-country charts)."""
+"""Apple Music RSS Top Charts ingestor (free, official, no-auth per-country charts).
+
+Strictly filters out Chinese songs (Mandopop/Cantopop/C-Pop) and unrelated Western pop so only
+Japanese anime / Vocaloid / J-Pop / J-Rock tracks enter the radar.
+"""
 
 from __future__ import annotations
 
 from typing import List, Tuple
 
+from ..filters import is_chinese_song_related, is_verified_jp_anime_song
 from ..models import PlatformSignal
 from .base import BaseIngestor
 
@@ -31,12 +36,18 @@ class AppleMusicRSSIngestor(BaseIngestor):
             results = (data.get("feed") or {}).get("results") or []
             total = max(1, len(results))
             for idx, item in enumerate(results):
-                name = item.get("name") or ""
-                artist = item.get("artistName") or ""
+                name = (item.get("name") or "").strip()
+                artist = (item.get("artistName") or "").strip()
                 if not name:
                     continue
                 genres = [g.get("name", "") for g in (item.get("genres") or [])]
-                # Higher score for top chart ranks
+
+                # Hard block Chinese songs (Mandopop/Cantopop/C-Pop) and unrelated mainstream pop
+                if is_chinese_song_related(name, artist, genres=genres):
+                    continue
+                if not is_verified_jp_anime_song(name, artist=artist, genres=genres):
+                    continue
+
                 rank_score = float(total - idx) * 2.0
                 src_id = "apple_music_cn" if region == "CN" else "apple_music"
                 signals.append(

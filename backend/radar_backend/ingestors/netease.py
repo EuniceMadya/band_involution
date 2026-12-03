@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from typing import Dict, List, Tuple
 
+from ..filters import is_chinese_song_related
 from ..models import PlatformSignal
 from .base import BaseIngestor
 
-# Official NetEase Cloud Music ACG / Breakout chart keywords (discovered dynamically via /toplist/detail)
+# Official NetEase Cloud Music Japanese ACG charts only (excludes general C-Pop 飙升榜)
 TARGET_CHART_KEYWORDS: List[Tuple[str, float, str]] = [
     ("ACG动画榜", 1.35, "music"),
     ("ACG音乐榜", 1.25, "music"),
     ("ACG VOCALOID", 1.15, "music"),
-    ("飙升榜", 0.90, "music"),
 ]
 
 
@@ -68,6 +68,8 @@ class NetEaseSidecarIngestor(BaseIngestor):
                     continue
                 artists = ", ".join(a.get("name", "") for a in (song.get("ar") or []) if a.get("name"))
                 album = (song.get("al") or {}).get("name") or ""
+                if is_chinese_song_related(title, artists, album):
+                    continue
                 pop = float(song.get("pop") or 50.0)
                 rank_score = (float(total - idx) / total) * 100.0
                 raw = (rank_score * 0.7 + pop * 0.3) * chart_weight

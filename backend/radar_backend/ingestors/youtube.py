@@ -2,40 +2,17 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+import re
+from typing import List, Tuple
 
 from ..config import OVERSEAS_REGIONS
+from ..filters import is_chinese_song_related, is_verified_jp_anime_song
 from ..models import PlatformSignal
 from .base import BaseIngestor
 
 YT_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
-YT_SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
 
-ANIME_KEYWORDS = (
-    "anime",
-    "opening",
-    "ending",
-    "op",
-    "ed",
-    "ost",
-    "yoasobi",
-    "ado",
-    "lisa",
-    "creepy nuts",
-    "kenshi yonezu",
-    "kessoku",
-    "bocchi",
-    "mygo",
-    "ave mujica",
-    "vocaloid",
-    "miku",
-    "first take",
-    "アニメ",
-    "主題歌",
-    "ボカロ",
-    "j-pop",
-    "j-rock",
-)
+_MEME_WORD_RE = re.compile(r"(?:\b(?:meme|memes|brainrot|parody|mad|shitpost)\b|鬼畜|空耳|恶搞)", re.I)
 
 
 class YouTubeRegionalIngestor(BaseIngestor):
@@ -65,16 +42,20 @@ class YouTubeRegionalIngestor(BaseIngestor):
             for idx, item in enumerate(data.get("items", [])):
                 snippet = item.get("snippet") or {}
                 stats = item.get("statistics") or {}
-                title = snippet.get("title") or ""
-                channel = snippet.get("channelTitle") or ""
-                haystack = f"{title} {channel} {' '.join(snippet.get('tags') or [])}".lower()
-                # Keep all JP music or anime/J-music matches in non-JP regions
-                if reg_code != "JP" and not any(k in haystack for k in ANIME_KEYWORDS):
+                title = (snippet.get("title") or "").strip()
+                channel = (snippet.get("channelTitle") or "").strip()
+                tags = snippet.get("tags") or []
+                if not title:
                     continue
+                if is_chinese_song_related(title, channel, " ".join(tags)):
+                    continue
+                if not is_verified_jp_anime_song(title, artist=channel, anime=" ".join(tags)):
+                    continue
+
                 views = float(stats.get("viewCount") or 0)
                 likes = float(stats.get("likeCount") or 0)
                 rank_bonus = max(0.0, (40 - idx) * 5000.0)
-                is_meme = any(w in haystack for w in ("meme", "shorts", "brainrot", "parody", "mad"))
+                is_meme = bool(_MEME_WORD_RE.search(f"{title} {' '.join(tags)}"))
                 signals.append(
                     PlatformSignal(
                         source_id=self.source_id,

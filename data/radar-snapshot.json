@@ -1,0 +1,3469 @@
+{
+  "version": "1.0",
+  "synced_at": "2026-12-03T00:54:37+00:00",
+  "mode": "seed_baseline",
+  "regions": {
+    "AU": {
+      "code": "AU",
+      "label": "Australia (Sydney)",
+      "short": "AU",
+      "youtube_region": "AU",
+      "apple_storefront": "au",
+      "description": "Direct Sydney / Australian gig crowd signal"
+    },
+    "US": {
+      "code": "US",
+      "label": "US / Western Global",
+      "short": "US",
+      "youtube_region": "US",
+      "apple_storefront": "us",
+      "description": "English-speaking Western anime & Reddit core"
+    },
+    "JP": {
+      "code": "JP",
+      "label": "Japan (Leading)",
+      "short": "JP",
+      "youtube_region": "JP",
+      "apple_storefront": "jp",
+      "description": "Leading indicator — trends often hit JP weeks before AU"
+    },
+    "TWHK": {
+      "code": "TWHK",
+      "label": "TW / HK / SEA",
+      "short": "TW/HK",
+      "youtube_region": "TW",
+      "apple_storefront": "tw",
+      "description": "Sinophone overseas bridge between China and Australia"
+    },
+    "GLOBAL": {
+      "code": "GLOBAL",
+      "label": "All Overseas (Blended)",
+      "short": "Global",
+      "youtube_region": "US",
+      "apple_storefront": "us",
+      "description": "Weighted blend across AU, US, JP, and TW/HK"
+    }
+  },
+  "sources": [
+    {
+      "source_id": "netease",
+      "name": "NetEase ACG",
+      "market": "CN",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    },
+    {
+      "source_id": "bilibili_music",
+      "name": "Bilibili Music",
+      "market": "CN",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    },
+    {
+      "source_id": "bilibili_kichiku",
+      "name": "Bilibili 鬼畜",
+      "market": "CN",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    },
+    {
+      "source_id": "bangumi",
+      "name": "Bangumi",
+      "market": "CN",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    },
+    {
+      "source_id": "moegirl",
+      "name": "Moegirl 梗",
+      "market": "CN",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    },
+    {
+      "source_id": "apple_music_cn",
+      "name": "Apple Music CN",
+      "market": "CN",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    },
+    {
+      "source_id": "youtube",
+      "name": "YouTube",
+      "market": "OVERSEAS",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    },
+    {
+      "source_id": "anilist",
+      "name": "AniList",
+      "market": "OVERSEAS",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    },
+    {
+      "source_id": "reddit",
+      "name": "Reddit",
+      "market": "OVERSEAS",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    },
+    {
+      "source_id": "apple_music",
+      "name": "Apple Music",
+      "market": "OVERSEAS",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    },
+    {
+      "source_id": "animethemes",
+      "name": "AnimeThemes",
+      "market": "BOTH",
+      "status": "seed",
+      "items_fetched": 0,
+      "latency_ms": 0,
+      "message": "Baseline reference snapshot (run live sync or connect backend API for live data)",
+      "fetched_at": "2026-12-03T00:54:37+00:00"
+    }
+  ],
+  "repertoire_summary": {
+    "total_songs_in_html": 34,
+    "tracked_repertoire_matches": 8,
+    "repertoire_evergreen_balance": {
+      "china": 88.6,
+      "au": 75.8
+    },
+    "opportunities": {
+      "mixed_sydney_crowd": [
+        {
+          "entity_id": "music-frieren-yuusha",
+          "title": "Yuusha / Haru",
+          "anime": "Frieren: Beyond Journey's End",
+          "artist": "YOASOBI / Yorushika",
+          "cn": 82.0,
+          "au": 84.0,
+          "reason": "Universal bilingual hit (CN 82 / AU 84) — high-priority setlist candidate for mixed Sydney crowds."
+        },
+        {
+          "entity_id": "music-otonoke-dandadan",
+          "title": "Otonoke",
+          "anime": "DAN DA DAN",
+          "artist": "Creepy Nuts",
+          "cn": 73.0,
+          "au": 91.0,
+          "reason": "Universal bilingual hit (CN 73 / AU 91) — high-priority setlist candidate for mixed Sydney crowds."
+        },
+        {
+          "entity_id": "music-mesmerizer-vocaloid",
+          "title": "Mesmerizer",
+          "anime": "Vocaloid",
+          "artist": "32ki (feat. Miku & Teto)",
+          "cn": 83.0,
+          "au": 81.0,
+          "reason": "Universal bilingual hit (CN 83 / AU 81) — high-priority setlist candidate for mixed Sydney crowds."
+        },
+        {
+          "entity_id": "music-idol-yoasobi",
+          "title": "Idol",
+          "anime": "Oshi no Ko",
+          "artist": "YOASOBI",
+          "cn": 76.0,
+          "au": 82.0,
+          "reason": "Universal bilingual hit (CN 76 / AU 82) — high-priority setlist candidate for mixed Sydney crowds."
+        },
+        {
+          "entity_id": "music-kickback-csm",
+          "title": "KICK BACK",
+          "anime": "Chainsaw Man",
+          "artist": "Kenshi Yonezu",
+          "cn": 74.0,
+          "au": 80.0,
+          "reason": "Universal bilingual hit (CN 74 / AU 80) — high-priority setlist candidate for mixed Sydney crowds."
+        }
+      ],
+      "cn_diaspora_hits": [
+        {
+          "entity_id": "music-haruhikage-mygo",
+          "title": "Haruhikage",
+          "anime": "BanG Dream! It's MyGO!!!!!",
+          "artist": "MyGO!!!!!",
+          "cn": 95.0,
+          "au": 35.0,
+          "reason": "Massive in CN/TW/JP (CN 95, TW 89), niche in AU (35) — killer for Chinese-diaspora gigs."
+        }
+      ],
+      "overseas_con_hits": [
+        {
+          "entity_id": "music-specialz-jjk",
+          "title": "SPECIALZ",
+          "anime": "Jujutsu Kaisen",
+          "artist": "King Gnu",
+          "cn": 51.0,
+          "au": 84.0,
+          "reason": "Hotter in AU/US (84) than China (51) — strong pick for general Western conventions."
+        }
+      ],
+      "meme_medley_gags": [
+        {
+          "entity_id": "meme-mygo-lifetime-band",
+          "title": "Why Did You Play Haruhikage?! / 一辈子乐队",
+          "anime": "BanG Dream! It's MyGO!!!!!",
+          "cn": 97.0,
+          "au": 29.0,
+          "velocity": 26.0
+        },
+        {
+          "entity_id": "music-haruhikage-mygo",
+          "title": "Haruhikage",
+          "anime": "BanG Dream! It's MyGO!!!!!",
+          "cn": 95.0,
+          "au": 35.0,
+          "velocity": 29.0
+        },
+        {
+          "entity_id": "music-otonoke-dandadan",
+          "title": "Otonoke",
+          "anime": "DAN DA DAN",
+          "cn": 73.0,
+          "au": 91.0,
+          "velocity": 38.0
+        },
+        {
+          "entity_id": "music-specialz-jjk",
+          "title": "SPECIALZ",
+          "anime": "Jujutsu Kaisen",
+          "cn": 51.0,
+          "au": 84.0,
+          "velocity": 9.0
+        },
+        {
+          "entity_id": "music-mesmerizer-vocaloid",
+          "title": "Mesmerizer",
+          "anime": "Vocaloid",
+          "cn": 83.0,
+          "au": 81.0,
+          "velocity": 21.0
+        }
+      ]
+    }
+  },
+  "repertoire_tracks": [
+    {
+      "title": "Bauklötze",
+      "jp_or_alt": "",
+      "origin": "Attack on Titan (進撃の巨人)",
+      "artist": "Hiroyuki Sawano",
+      "category": "anime"
+    },
+    {
+      "title": "Call of Silence",
+      "jp_or_alt": "",
+      "origin": "Attack on Titan (進撃の巨人)",
+      "artist": "Hiroyuki Sawano",
+      "category": "anime"
+    },
+    {
+      "title": "Ashes on The Fire",
+      "jp_or_alt": "",
+      "origin": "Attack on Titan (進撃の巨人)",
+      "artist": "Kohta Yamamoto",
+      "category": "anime"
+    },
+    {
+      "title": "Mayoiuta",
+      "jp_or_alt": "迷星叫",
+      "origin": "MyGO!!!!!",
+      "artist": "BanG Dream!",
+      "category": "anime"
+    },
+    {
+      "title": "Alter Ego",
+      "jp_or_alt": "颜",
+      "origin": "Ave Mujica",
+      "artist": "BanG Dream!",
+      "category": "anime"
+    },
+    {
+      "title": "Crucifix X",
+      "jp_or_alt": "",
+      "origin": "Ave Mujica",
+      "artist": "BanG Dream!",
+      "category": "anime"
+    },
+    {
+      "title": "Fukashigi no Carte",
+      "jp_or_alt": "不可思議のカルテ",
+      "origin": "Bunny Girl Senpai (青ブタ)",
+      "artist": "Various",
+      "category": "anime"
+    },
+    {
+      "title": "To the Beginning",
+      "jp_or_alt": "",
+      "origin": "Fate/Zero",
+      "artist": "Kalafina",
+      "category": "anime"
+    },
+    {
+      "title": "Magia",
+      "jp_or_alt": "",
+      "origin": "Madoka Magica (まどマギ)",
+      "artist": "Kalafina",
+      "category": "anime"
+    },
+    {
+      "title": "Ichiban no Takaramono",
+      "jp_or_alt": "一番の宝物",
+      "origin": "Angel Beats!",
+      "artist": "Jun Maeda",
+      "category": "anime"
+    },
+    {
+      "title": "Renai Circulation",
+      "jp_or_alt": "恋爱サーキュレーション",
+      "origin": "Bakemonogatari (化物語)",
+      "artist": "Hanazawa Kana",
+      "category": "anime"
+    },
+    {
+      "title": "Fuwa Fuwa Time",
+      "jp_or_alt": "ふわふわ時間",
+      "origin": "K-ON! (けいおん!)",
+      "artist": "Sakurakou K-Onbu",
+      "category": "anime"
+    },
+    {
+      "title": "Snow Halation",
+      "jp_or_alt": "",
+      "origin": "Love Live! (ラブライブ!)",
+      "artist": "μ's",
+      "category": "anime"
+    },
+    {
+      "title": "Sprinter",
+      "jp_or_alt": "",
+      "origin": "Kara no Kyoukai (空の境界)",
+      "artist": "Kalafina",
+      "category": "anime"
+    },
+    {
+      "title": "Catch You Catch Me",
+      "jp_or_alt": "",
+      "origin": "Cardcaptor Sakura (カードキャプターさくら)",
+      "artist": "Gumi",
+      "category": "anime"
+    },
+    {
+      "title": "If I Could Be a Constellation",
+      "jp_or_alt": "星座になれたら",
+      "origin": "Bocchi the Rock! (ぼっち・ざ・ろっく!)",
+      "artist": "Kessoku Band",
+      "category": "anime"
+    },
+    {
+      "title": "Sekai ga Owaru Made wa...",
+      "jp_or_alt": "世界が終るまでは…",
+      "origin": "Slam Dunk (スラムダンク)",
+      "artist": "WANDS",
+      "category": "anime"
+    },
+    {
+      "title": "Monster",
+      "jp_or_alt": "怪物",
+      "origin": "BEASTARS (ビースターズ)",
+      "artist": "YOASOBI",
+      "category": "anime"
+    },
+    {
+      "title": "Rally Go Round",
+      "jp_or_alt": "",
+      "origin": "Nisekoi (ニセコイ)",
+      "artist": "LiSA",
+      "category": "anime"
+    },
+    {
+      "title": "Lacrimosa",
+      "jp_or_alt": "",
+      "origin": "Black Butler (黒執事)",
+      "artist": "Kalafina",
+      "category": "anime"
+    },
+    {
+      "title": "Purupuru Pururin",
+      "jp_or_alt": "ぷるぷるんシャルム",
+      "origin": "Welcome to the N.H.K. (N・H・Kにようこそ!)",
+      "artist": "Rina Satou",
+      "category": "anime"
+    },
+    {
+      "title": "Moonlight Densetsu",
+      "jp_or_alt": "ムーンライト伝説",
+      "origin": "Sailor Moon (美少女戦士セーラームーン)",
+      "artist": "DALI",
+      "category": "anime"
+    },
+    {
+      "title": "Memories",
+      "jp_or_alt": "",
+      "origin": "One Piece (ワンピース)",
+      "artist": "Maki Otsuki",
+      "category": "anime"
+    },
+    {
+      "title": "Tori no Uta",
+      "jp_or_alt": "鳥の詩",
+      "origin": "AIR (エアー)",
+      "artist": "Lia",
+      "category": "anime"
+    },
+    {
+      "title": "COLORS",
+      "jp_or_alt": "",
+      "origin": "Code Geass (コードギアス 反逆のルルーシュ)",
+      "artist": "FLOW",
+      "category": "anime"
+    },
+    {
+      "title": "Tamashii no Refrain",
+      "jp_or_alt": "魂のルフラン",
+      "origin": "Neon Genesis Evangelion (新世紀エヴァンゲリオン)",
+      "artist": "Yoko Takahashi",
+      "category": "anime"
+    },
+    {
+      "title": "Lagtrain",
+      "jp_or_alt": "ラグトレイン",
+      "origin": "Vocaloid",
+      "artist": "inabakumori",
+      "category": "vocaloid"
+    },
+    {
+      "title": "Romeo and Cinderella",
+      "jp_or_alt": "ロミオとシンデレラ",
+      "origin": "Vocaloid",
+      "artist": "doriko",
+      "category": "vocaloid"
+    },
+    {
+      "title": "KING",
+      "jp_or_alt": "",
+      "origin": "Vocaloid",
+      "artist": "Kanaria",
+      "category": "vocaloid"
+    },
+    {
+      "title": "World is Mine",
+      "jp_or_alt": "ワールドイズマイン",
+      "origin": "Vocaloid",
+      "artist": "ryo (supercell)",
+      "category": "vocaloid"
+    },
+    {
+      "title": "NIGHT DANCER",
+      "jp_or_alt": "",
+      "origin": "imase",
+      "artist": "imase",
+      "category": "other"
+    },
+    {
+      "title": "Being low as dirt, taking what's important from me",
+      "jp_or_alt": "泥の分際で私だけの大切を奪おうだなんて",
+      "origin": "TUYU (ツユ)",
+      "artist": "TUYU",
+      "category": "other"
+    },
+    {
+      "title": "Complicated",
+      "jp_or_alt": "",
+      "origin": "Avril Lavigne",
+      "artist": "Avril Lavigne",
+      "category": "other"
+    },
+    {
+      "title": "Wake Me Up When September Ends",
+      "jp_or_alt": "",
+      "origin": "Green Day",
+      "artist": "Green Day",
+      "category": "other"
+    }
+  ],
+  "entities": [
+    {
+      "entity_id": "music-frieren-yuusha",
+      "kind": "music",
+      "canonical_title": "Yuusha / Haru",
+      "title_cn": "勇者 / 晴る (葬送的芙莉莲)",
+      "title_jp": "勇者 / 晴る",
+      "anime_title": "Frieren: Beyond Journey's End",
+      "anime_title_cn": "葬送的芙莉莲",
+      "artist": "YOASOBI / Yorushika",
+      "era": "2020s",
+      "tags": [
+        "OP",
+        "Fantasy",
+        "High Rating",
+        "Universal"
+      ],
+      "aliases": [
+        "yuusha",
+        "勇者",
+        "晴る",
+        "haru",
+        "frieren",
+        "葬送的芙莉莲",
+        "芙莉莲",
+        "yorushika"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": false,
+      "china_heat": {
+        "live": 82.0,
+        "season": 86.0,
+        "evergreen": 90.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 84.0,
+          "season": 88.0,
+          "evergreen": 92.0
+        },
+        "US": {
+          "live": 86.0,
+          "season": 90.0,
+          "evergreen": 93.0
+        },
+        "JP": {
+          "live": 87.0,
+          "season": 90.0,
+          "evergreen": 92.0
+        },
+        "TWHK": {
+          "live": 86.0,
+          "season": 89.0,
+          "evergreen": 91.0
+        },
+        "GLOBAL": {
+          "live": 85.5,
+          "season": 89.2,
+          "evergreen": 92.2
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 84.0,
+        "bilibili_music": 82.0,
+        "bangumi": 94.0,
+        "apple_music_cn": 76.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 85.0,
+          "anilist": 96.0,
+          "apple_music": 79.0,
+          "reddit": 88.0
+        },
+        "US": {
+          "youtube": 87.0,
+          "anilist": 96.0,
+          "apple_music": 80.0,
+          "reddit": 91.0
+        },
+        "JP": {
+          "youtube": 89.0,
+          "anilist": 96.0,
+          "apple_music": 89.0,
+          "reddit": 80.0
+        },
+        "TWHK": {
+          "youtube": 88.0,
+          "anilist": 96.0,
+          "apple_music": 86.0,
+          "reddit": 78.0
+        }
+      },
+      "velocity_7d_pct": 17.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Modern Classic",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 29.3,
+          "os": 30.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 72.2,
+          "os": 74.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 85.9,
+          "os": 88.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 88.8,
+          "os": 91.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 84.0,
+          "os": 86.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 82.0,
+          "os": 84.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 84.0,
+          "os": 86.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Universal bilingual hit (CN 82 / AU 84) — high-priority setlist candidate for mixed Sydney crowds.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-otonoke-dandadan",
+      "kind": "music",
+      "canonical_title": "Otonoke",
+      "title_cn": "オトノケ (Otonoke)",
+      "title_jp": "オトノケ",
+      "anime_title": "DAN DA DAN",
+      "anime_title_cn": "胆大党 / 超自然武装当哒当",
+      "artist": "Creepy Nuts",
+      "era": "2024-2026",
+      "tags": [
+        "OP",
+        "Hip-Hop Rock",
+        "Seasonal Rocket"
+      ],
+      "aliases": [
+        "otonoke",
+        "オトノケ",
+        "dandadan",
+        "dan da dan",
+        "胆大党",
+        "当哒当",
+        "creepy nuts"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 73.0,
+        "season": 83.0,
+        "evergreen": 72.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 91.0,
+          "season": 94.0,
+          "evergreen": 83.0
+        },
+        "US": {
+          "live": 95.0,
+          "season": 96.0,
+          "evergreen": 86.0
+        },
+        "JP": {
+          "live": 89.0,
+          "season": 93.0,
+          "evergreen": 81.0
+        },
+        "TWHK": {
+          "live": 82.0,
+          "season": 86.0,
+          "evergreen": 76.0
+        },
+        "GLOBAL": {
+          "live": 90.5,
+          "season": 93.2,
+          "evergreen": 82.5
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 76.0,
+        "bilibili_music": 79.0,
+        "bangumi": 74.0,
+        "apple_music_cn": 64.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 95.0,
+          "anilist": 93.0,
+          "apple_music": 88.0,
+          "reddit": 91.0
+        },
+        "US": {
+          "youtube": 97.0,
+          "anilist": 93.0,
+          "apple_music": 91.0,
+          "reddit": 96.0
+        },
+        "JP": {
+          "youtube": 92.0,
+          "anilist": 93.0,
+          "apple_music": 90.0,
+          "reddit": 82.0
+        },
+        "TWHK": {
+          "youtube": 86.0,
+          "anilist": 93.0,
+          "apple_music": 81.0,
+          "reddit": 74.0
+        }
+      },
+      "velocity_7d_pct": 38.0,
+      "lead_lag_note": "Overseas (AU/US) leads CN by +22 pts",
+      "lifecycle_type": "Seasonal Rocket",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 9.6,
+          "os": 12.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 27.3,
+          "os": 34.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 54.5,
+          "os": 68.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 73.0,
+          "os": 91.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 77.0,
+          "os": 96.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 74.6,
+          "os": 93.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 73.0,
+          "os": 91.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Universal bilingual hit (CN 73 / AU 91) — high-priority setlist candidate for mixed Sydney crowds.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-mesmerizer-vocaloid",
+      "kind": "music",
+      "canonical_title": "Mesmerizer",
+      "title_cn": "催眠者 (Mesmerizer)",
+      "title_jp": "メズマライザー",
+      "anime_title": "Vocaloid",
+      "anime_title_cn": "Vocaloid / 术力口",
+      "artist": "32ki (feat. Miku & Teto)",
+      "era": "2024-2026",
+      "tags": [
+        "Vocaloid",
+        "High-BPM",
+        "Meme Crossover"
+      ],
+      "aliases": [
+        "mesmerizer",
+        "メズマライザー",
+        "32ki",
+        "催眠者",
+        "miku teto"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 83.0,
+        "season": 87.0,
+        "evergreen": 82.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 81.0,
+          "season": 85.0,
+          "evergreen": 80.0
+        },
+        "US": {
+          "live": 85.0,
+          "season": 88.0,
+          "evergreen": 83.0
+        },
+        "JP": {
+          "live": 88.0,
+          "season": 91.0,
+          "evergreen": 86.0
+        },
+        "TWHK": {
+          "live": 86.0,
+          "season": 89.0,
+          "evergreen": 84.0
+        },
+        "GLOBAL": {
+          "live": 84.4,
+          "season": 87.7,
+          "evergreen": 82.7
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 86.0,
+        "bilibili_music": 91.0,
+        "bangumi": 64.0,
+        "apple_music_cn": 70.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 89.0,
+          "anilist": 58.0,
+          "apple_music": 74.0,
+          "reddit": 79.0
+        },
+        "US": {
+          "youtube": 92.0,
+          "anilist": 58.0,
+          "apple_music": 77.0,
+          "reddit": 83.0
+        },
+        "JP": {
+          "youtube": 94.0,
+          "anilist": 58.0,
+          "apple_music": 86.0,
+          "reddit": 76.0
+        },
+        "TWHK": {
+          "youtube": 91.0,
+          "anilist": 58.0,
+          "apple_music": 82.0,
+          "reddit": 74.0
+        }
+      },
+      "velocity_7d_pct": 21.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Seasonal Rocket",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 15.4,
+          "os": 15.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 63.5,
+          "os": 62.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 94.3,
+          "os": 92.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 92.2,
+          "os": 90.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 88.1,
+          "os": 86.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 87.1,
+          "os": 85.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 88.1,
+          "os": 86.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Universal bilingual hit (CN 83 / AU 81) — high-priority setlist candidate for mixed Sydney crowds.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "meme-frieren-smug",
+      "kind": "meme",
+      "canonical_title": "Frieren Smug / Aura KYS / Low-Angle",
+      "title_cn": "芙莉莲屑表情 / 阿乌拉自尽吧",
+      "title_jp": "アウラ、自害しろ",
+      "anime_title": "Frieren: Beyond Journey's End",
+      "anime_title_cn": "葬送的芙莉莲",
+      "artist": "Cross-Border Formats",
+      "era": "2020s",
+      "tags": [
+        "Template Meme",
+        "Universal",
+        "High Longevity"
+      ],
+      "aliases": [
+        "frieren meme",
+        "aura",
+        "阿乌拉",
+        "芙莉莲",
+        "zoltraak",
+        "mimic"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": false,
+      "china_heat": {
+        "live": 79.0,
+        "season": 83.0,
+        "evergreen": 85.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 85.0,
+          "season": 87.0,
+          "evergreen": 89.0
+        },
+        "US": {
+          "live": 88.0,
+          "season": 90.0,
+          "evergreen": 91.0
+        },
+        "JP": {
+          "live": 82.0,
+          "season": 84.0,
+          "evergreen": 86.0
+        },
+        "TWHK": {
+          "live": 81.0,
+          "season": 84.0,
+          "evergreen": 86.0
+        },
+        "GLOBAL": {
+          "live": 84.7,
+          "season": 86.9,
+          "evergreen": 88.6
+        }
+      },
+      "platform_scores_cn": {
+        "bilibili_kichiku": 77.0,
+        "moegirl": 82.0,
+        "bangumi": 88.0,
+        "netease": 62.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "reddit": 90.0,
+          "youtube": 83.0,
+          "anilist": 94.0
+        },
+        "US": {
+          "reddit": 93.0,
+          "youtube": 86.0,
+          "anilist": 94.0
+        },
+        "JP": {
+          "reddit": 78.0,
+          "youtube": 85.0,
+          "anilist": 94.0
+        },
+        "TWHK": {
+          "reddit": 78.0,
+          "youtube": 84.0,
+          "anilist": 94.0
+        }
+      },
+      "velocity_7d_pct": 18.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Steady Evergreen Format",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 20.4,
+          "os": 22.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 61.3,
+          "os": 66.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 73.4,
+          "os": 79.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 77.1,
+          "os": 83.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 75.3,
+          "os": 81.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 78.1,
+          "os": 84.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 79.9,
+          "os": 86.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Rare cross-border meme landing in both China and Australia — high audience recognition.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "meme-lobotomy-kaisen",
+      "kind": "meme",
+      "canonical_title": "Nah, I'd Win / Lobotomy Kaisen",
+      "title_cn": "会赢的 / 2.5条悟",
+      "title_jp": "勝つさ",
+      "anime_title": "Jujutsu Kaisen",
+      "anime_title_cn": "咒术回战",
+      "artist": "Manga / Anime Community",
+      "era": "2020s",
+      "tags": [
+        "Cross-Border Meme",
+        "Reddit",
+        "Moegirl 梗"
+      ],
+      "aliases": [
+        "nah id win",
+        "nah, i'd win",
+        "会赢的",
+        "lobotomy kaisen",
+        "2.5条悟",
+        "五条悟"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": false,
+      "china_heat": {
+        "live": 74.0,
+        "season": 80.0,
+        "evergreen": 88.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 86.0,
+          "season": 90.0,
+          "evergreen": 94.0
+        },
+        "US": {
+          "live": 91.0,
+          "season": 94.0,
+          "evergreen": 96.0
+        },
+        "JP": {
+          "live": 76.0,
+          "season": 80.0,
+          "evergreen": 85.0
+        },
+        "TWHK": {
+          "live": 79.0,
+          "season": 84.0,
+          "evergreen": 89.0
+        },
+        "GLOBAL": {
+          "live": 84.5,
+          "season": 88.3,
+          "evergreen": 92.0
+        }
+      },
+      "platform_scores_cn": {
+        "bilibili_kichiku": 81.0,
+        "moegirl": 85.0,
+        "bangumi": 66.0,
+        "netease": 50.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "reddit": 92.0,
+          "youtube": 86.0,
+          "anilist": 80.0
+        },
+        "US": {
+          "reddit": 96.0,
+          "youtube": 91.0,
+          "anilist": 80.0
+        },
+        "JP": {
+          "reddit": 74.0,
+          "youtube": 80.0,
+          "anilist": 80.0
+        },
+        "TWHK": {
+          "reddit": 76.0,
+          "youtube": 82.0,
+          "anilist": 80.0
+        }
+      },
+      "velocity_7d_pct": 7.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Hall-of-Fame Meme",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 12.0,
+          "os": 14.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 81.7,
+          "os": 95.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 82.6,
+          "os": 96.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 77.4,
+          "os": 90.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 74.0,
+          "os": 86.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 72.3,
+          "os": 84.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 73.1,
+          "os": 85.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Rare cross-border meme landing in both China and Australia — high audience recognition.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-bocchi-constellation",
+      "kind": "music",
+      "canonical_title": "If I Could Be a Constellation",
+      "title_cn": "若能化作星座 (孤独摇滚)",
+      "title_jp": "星座になれたら",
+      "anime_title": "Bocchi the Rock!",
+      "anime_title_cn": "孤独摇滚！",
+      "artist": "Kessoku Band",
+      "era": "2020s",
+      "tags": [
+        "Band Anime",
+        "J-Rock",
+        "Guitar Showcase"
+      ],
+      "aliases": [
+        "if i could be a constellation",
+        "seiza ni naretara",
+        "星座になれたら",
+        "若能化作星座",
+        "bocchi the rock",
+        "孤独摇滚",
+        "kessoku band",
+        "seishun complex",
+        "青春コンプレックス"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "If I Could Be a Constellation (Kessoku Band)",
+      "is_crossover": false,
+      "china_heat": {
+        "live": 84.0,
+        "season": 88.0,
+        "evergreen": 93.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 75.0,
+          "season": 80.0,
+          "evergreen": 87.0
+        },
+        "US": {
+          "live": 72.0,
+          "season": 77.0,
+          "evergreen": 85.0
+        },
+        "JP": {
+          "live": 86.0,
+          "season": 90.0,
+          "evergreen": 94.0
+        },
+        "TWHK": {
+          "live": 89.0,
+          "season": 91.0,
+          "evergreen": 94.0
+        },
+        "GLOBAL": {
+          "live": 78.4,
+          "season": 82.8,
+          "evergreen": 88.9
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 88.0,
+        "bilibili_music": 90.0,
+        "bangumi": 92.0,
+        "apple_music_cn": 74.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 81.0,
+          "anilist": 86.0,
+          "apple_music": 72.0,
+          "reddit": 74.0
+        },
+        "US": {
+          "youtube": 78.0,
+          "anilist": 86.0,
+          "apple_music": 68.0,
+          "reddit": 76.0
+        },
+        "JP": {
+          "youtube": 90.0,
+          "anilist": 86.0,
+          "apple_music": 88.0,
+          "reddit": 70.0
+        },
+        "TWHK": {
+          "youtube": 92.0,
+          "anilist": 86.0,
+          "apple_music": 89.0,
+          "reddit": 70.0
+        }
+      },
+      "velocity_7d_pct": 11.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Modern Classic",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 24.6,
+          "os": 22.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 91.8,
+          "os": 82.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 100.0,
+          "os": 95.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 99.7,
+          "os": 89.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 96.3,
+          "os": 86.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 94.1,
+          "os": 84.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 94.1,
+          "os": 84.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Already in !NVOLUTION setlist. Core mixed-crowd pillar (strong across both CN and AU). Keep in rotation for Sydney cons.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-idol-yoasobi",
+      "kind": "music",
+      "canonical_title": "Idol",
+      "title_cn": "偶像 (Idol)",
+      "title_jp": "アイドル",
+      "anime_title": "Oshi no Ko",
+      "anime_title_cn": "我推的孩子",
+      "artist": "YOASOBI",
+      "era": "2020s",
+      "tags": [
+        "OP",
+        "J-Pop",
+        "Viral",
+        "Universal"
+      ],
+      "aliases": [
+        "idol",
+        "アイドル",
+        "oshi no ko",
+        "我推的孩子",
+        "yoasobi idol",
+        "星野爱"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 76.0,
+        "season": 84.0,
+        "evergreen": 96.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 82.0,
+          "season": 87.0,
+          "evergreen": 95.0
+        },
+        "US": {
+          "live": 79.0,
+          "season": 85.0,
+          "evergreen": 94.0
+        },
+        "JP": {
+          "live": 86.0,
+          "season": 91.0,
+          "evergreen": 98.0
+        },
+        "TWHK": {
+          "live": 85.0,
+          "season": 90.0,
+          "evergreen": 97.0
+        },
+        "GLOBAL": {
+          "live": 82.4,
+          "season": 87.7,
+          "evergreen": 95.6
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 84.0,
+        "bilibili_music": 81.0,
+        "bangumi": 79.0,
+        "apple_music_cn": 74.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 90.0,
+          "anilist": 84.0,
+          "apple_music": 78.0,
+          "reddit": 71.0
+        },
+        "US": {
+          "youtube": 88.0,
+          "anilist": 84.0,
+          "apple_music": 74.0,
+          "reddit": 72.0
+        },
+        "JP": {
+          "youtube": 94.0,
+          "anilist": 84.0,
+          "apple_music": 92.0,
+          "reddit": 68.0
+        },
+        "TWHK": {
+          "youtube": 92.0,
+          "anilist": 84.0,
+          "apple_music": 88.0,
+          "reddit": 65.0
+        }
+      },
+      "velocity_7d_pct": 14.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Mega-Hit",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 32.4,
+          "os": 35.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 90.8,
+          "os": 98.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 88.0,
+          "os": 95.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 81.6,
+          "os": 88.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 76.0,
+          "os": 82.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 73.2,
+          "os": 79.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 75.1,
+          "os": 81.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Universal bilingual hit (CN 76 / AU 82) — high-priority setlist candidate for mixed Sydney crowds.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-kickback-csm",
+      "kind": "music",
+      "canonical_title": "KICK BACK",
+      "title_cn": "KICK BACK (电锯人)",
+      "title_jp": "KICK BACK",
+      "anime_title": "Chainsaw Man",
+      "anime_title_cn": "链锯人 / 电锯人",
+      "artist": "Kenshi Yonezu",
+      "era": "2020s",
+      "tags": [
+        "OP",
+        "High-Energy Rock",
+        "Universal"
+      ],
+      "aliases": [
+        "kick back",
+        "kenshi yonezu",
+        "米津玄师",
+        "chainsaw man",
+        "电锯人",
+        "链锯人"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": false,
+      "china_heat": {
+        "live": 74.0,
+        "season": 78.0,
+        "evergreen": 89.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 80.0,
+          "season": 84.0,
+          "evergreen": 92.0
+        },
+        "US": {
+          "live": 84.0,
+          "season": 87.0,
+          "evergreen": 94.0
+        },
+        "JP": {
+          "live": 82.0,
+          "season": 86.0,
+          "evergreen": 93.0
+        },
+        "TWHK": {
+          "live": 79.0,
+          "season": 83.0,
+          "evergreen": 90.0
+        },
+        "GLOBAL": {
+          "live": 81.5,
+          "season": 85.2,
+          "evergreen": 92.5
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 81.0,
+        "bilibili_music": 76.0,
+        "bangumi": 72.0,
+        "apple_music_cn": 71.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 86.0,
+          "anilist": 84.0,
+          "apple_music": 79.0,
+          "reddit": 82.0
+        },
+        "US": {
+          "youtube": 90.0,
+          "anilist": 84.0,
+          "apple_music": 82.0,
+          "reddit": 87.0
+        },
+        "JP": {
+          "youtube": 88.0,
+          "anilist": 84.0,
+          "apple_music": 86.0,
+          "reddit": 76.0
+        },
+        "TWHK": {
+          "youtube": 83.0,
+          "anilist": 84.0,
+          "apple_music": 80.0,
+          "reddit": 72.0
+        }
+      },
+      "velocity_7d_pct": 12.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Modern Classic",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 23.1,
+          "os": 25.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 87.9,
+          "os": 95.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 83.2,
+          "os": 90.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 77.7,
+          "os": 84.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 74.0,
+          "os": 80.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 73.1,
+          "os": 79.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 74.9,
+          "os": 81.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Universal bilingual hit (CN 74 / AU 80) — high-priority setlist candidate for mixed Sydney crowds.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "meme-jojo-tbc",
+      "kind": "meme",
+      "canonical_title": "To Be Continued / Giorno Piano",
+      "title_cn": "未完待续 (Roundabout) / 乔鲁诺处刑曲",
+      "title_jp": "処刑用BGM / To Be Continued",
+      "anime_title": "JoJo's Bizarre Adventure",
+      "anime_title_cn": "JOJO的奇妙冒险",
+      "artist": "Yes / Yugo Kanno",
+      "era": "2010s",
+      "tags": [
+        "Audio Meme",
+        "Instant Riff",
+        "Immortal"
+      ],
+      "aliases": [
+        "to be continued",
+        "roundabout",
+        "giorno theme",
+        "il vento d'oro",
+        "jojo",
+        "处刑曲"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 70.0,
+        "season": 74.0,
+        "evergreen": 93.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 82.0,
+          "season": 85.0,
+          "evergreen": 95.0
+        },
+        "US": {
+          "live": 85.0,
+          "season": 88.0,
+          "evergreen": 96.0
+        },
+        "JP": {
+          "live": 74.0,
+          "season": 78.0,
+          "evergreen": 90.0
+        },
+        "TWHK": {
+          "live": 76.0,
+          "season": 80.0,
+          "evergreen": 91.0
+        },
+        "GLOBAL": {
+          "live": 80.4,
+          "season": 83.8,
+          "evergreen": 93.7
+        }
+      },
+      "platform_scores_cn": {
+        "bilibili_kichiku": 84.0,
+        "moegirl": 88.0,
+        "bangumi": 80.0,
+        "netease": 76.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "reddit": 88.0,
+          "youtube": 91.0,
+          "anilist": 84.0
+        },
+        "US": {
+          "reddit": 90.0,
+          "youtube": 93.0,
+          "anilist": 84.0
+        },
+        "JP": {
+          "reddit": 76.0,
+          "youtube": 82.0,
+          "anilist": 84.0
+        },
+        "TWHK": {
+          "reddit": 78.0,
+          "youtube": 84.0,
+          "anilist": 84.0
+        }
+      },
+      "velocity_7d_pct": 3.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Immortal Audio Meme",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 76.8,
+          "os": 90.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 77.7,
+          "os": 91.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 76.8,
+          "os": 90.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 76.0,
+          "os": 89.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 76.0,
+          "os": 89.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 75.1,
+          "os": 88.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 76.0,
+          "os": 89.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Rare cross-border meme landing in both China and Australia — high audience recognition.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-bling-bang-mashle",
+      "kind": "music",
+      "canonical_title": "Bling-Bang-Bang-Born",
+      "title_cn": "Bling-Bang-Bang-Born (物理魔法使马修)",
+      "title_jp": "Bling-Bang-Bang-Born",
+      "anime_title": "MASHLE",
+      "anime_title_cn": "物理魔法使马修",
+      "artist": "Creepy Nuts",
+      "era": "2024-2026",
+      "tags": [
+        "OP",
+        "Dance Meme",
+        "Viral"
+      ],
+      "aliases": [
+        "bling-bang-bang-born",
+        "bling bang bang born",
+        "mashle",
+        "马修",
+        "bbbb"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 67.0,
+        "season": 78.0,
+        "evergreen": 79.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 76.0,
+          "season": 84.0,
+          "evergreen": 83.0
+        },
+        "US": {
+          "live": 78.0,
+          "season": 86.0,
+          "evergreen": 85.0
+        },
+        "JP": {
+          "live": 74.0,
+          "season": 82.0,
+          "evergreen": 84.0
+        },
+        "TWHK": {
+          "live": 75.0,
+          "season": 83.0,
+          "evergreen": 82.0
+        },
+        "GLOBAL": {
+          "live": 76.1,
+          "season": 84.1,
+          "evergreen": 83.7
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 72.0,
+        "bilibili_music": 76.0,
+        "bangumi": 58.0,
+        "apple_music_cn": 66.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 85.0,
+          "anilist": 74.0,
+          "apple_music": 77.0,
+          "reddit": 72.0
+        },
+        "US": {
+          "youtube": 87.0,
+          "anilist": 74.0,
+          "apple_music": 80.0,
+          "reddit": 74.0
+        },
+        "JP": {
+          "youtube": 82.0,
+          "anilist": 74.0,
+          "apple_music": 79.0,
+          "reddit": 66.0
+        },
+        "TWHK": {
+          "youtube": 83.0,
+          "anilist": 74.0,
+          "apple_music": 78.0,
+          "reddit": 65.0
+        }
+      },
+      "velocity_7d_pct": -6.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Post-Peak Viral",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 8.8,
+          "os": 10.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 87.3,
+          "os": 99.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 84.6,
+          "os": 96.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 74.9,
+          "os": 85.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 67.0,
+          "os": 76.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 63.5,
+          "os": 72.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 60.8,
+          "os": 69.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Universal bilingual hit (CN 67 / AU 76) — high-priority setlist candidate for mixed Sydney crowds.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-night-dancer-imase",
+      "kind": "music",
+      "canonical_title": "NIGHT DANCER",
+      "title_cn": "NIGHT DANCER",
+      "title_jp": "NIGHT DANCER",
+      "anime_title": "J-Pop Viral (imase)",
+      "anime_title_cn": "J-Pop 爆红曲",
+      "artist": "imase",
+      "era": "2020s",
+      "tags": [
+        "J-Pop",
+        "TikTok/Shorts",
+        "Groove"
+      ],
+      "aliases": [
+        "night dancer",
+        "imase"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "NIGHT DANCER (imase)",
+      "is_crossover": true,
+      "china_heat": {
+        "live": 72.0,
+        "season": 76.0,
+        "evergreen": 84.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 71.0,
+          "season": 75.0,
+          "evergreen": 82.0
+        },
+        "US": {
+          "live": 68.0,
+          "season": 72.0,
+          "evergreen": 79.0
+        },
+        "JP": {
+          "live": 74.0,
+          "season": 78.0,
+          "evergreen": 85.0
+        },
+        "TWHK": {
+          "live": 79.0,
+          "season": 82.0,
+          "evergreen": 87.0
+        },
+        "GLOBAL": {
+          "live": 71.9,
+          "season": 75.8,
+          "evergreen": 82.5
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 80.0,
+        "bilibili_music": 74.0,
+        "bangumi": 45.0,
+        "apple_music_cn": 76.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 78.0,
+          "anilist": 50.0,
+          "apple_music": 76.0,
+          "reddit": 62.0
+        },
+        "US": {
+          "youtube": 75.0,
+          "anilist": 50.0,
+          "apple_music": 71.0,
+          "reddit": 60.0
+        },
+        "JP": {
+          "youtube": 80.0,
+          "anilist": 50.0,
+          "apple_music": 81.0,
+          "reddit": 60.0
+        },
+        "TWHK": {
+          "youtube": 84.0,
+          "anilist": 50.0,
+          "apple_music": 83.0,
+          "reddit": 62.0
+        }
+      },
+      "velocity_7d_pct": 3.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Modern Classic",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 40.6,
+          "os": 40.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 93.3,
+          "os": 92.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 87.2,
+          "os": 86.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 81.1,
+          "os": 80.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 77.1,
+          "os": 76.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 75.0,
+          "os": 74.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 74.0,
+          "os": 73.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Already in !NVOLUTION setlist. Core mixed-crowd pillar (strong across both CN and AU). Keep in rotation for Sydney cons.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-lagtrain-vocaloid",
+      "kind": "music",
+      "canonical_title": "Lagtrain",
+      "title_cn": "稻叶昙 - 滞后列车 (Lagtrain)",
+      "title_jp": "ラグトレイン",
+      "anime_title": "Vocaloid",
+      "anime_title_cn": "Vocaloid / 术力口",
+      "artist": "inabakumori",
+      "era": "2020s",
+      "tags": [
+        "Vocaloid",
+        "Animation Meme",
+        "Universal"
+      ],
+      "aliases": [
+        "lagtrain",
+        "ラグトレイン",
+        "inabakumori",
+        "稻叶昙",
+        "滞后列车"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "Lagtrain (inabakumori)",
+      "is_crossover": true,
+      "china_heat": {
+        "live": 71.0,
+        "season": 74.0,
+        "evergreen": 86.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 68.0,
+          "season": 72.0,
+          "evergreen": 85.0
+        },
+        "US": {
+          "live": 71.0,
+          "season": 74.0,
+          "evergreen": 86.0
+        },
+        "JP": {
+          "live": 75.0,
+          "season": 78.0,
+          "evergreen": 88.0
+        },
+        "TWHK": {
+          "live": 74.0,
+          "season": 77.0,
+          "evergreen": 87.0
+        },
+        "GLOBAL": {
+          "live": 71.2,
+          "season": 74.6,
+          "evergreen": 86.2
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 78.0,
+        "bilibili_music": 84.0,
+        "bangumi": 60.0,
+        "apple_music_cn": 62.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 82.0,
+          "anilist": 55.0,
+          "apple_music": 64.0,
+          "reddit": 68.0
+        },
+        "US": {
+          "youtube": 85.0,
+          "anilist": 55.0,
+          "apple_music": 66.0,
+          "reddit": 71.0
+        },
+        "JP": {
+          "youtube": 86.0,
+          "anilist": 55.0,
+          "apple_music": 72.0,
+          "reddit": 66.0
+        },
+        "TWHK": {
+          "youtube": 84.0,
+          "anilist": 55.0,
+          "apple_music": 70.0,
+          "reddit": 64.0
+        }
+      },
+      "velocity_7d_pct": 6.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Modern Classic",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 47.0,
+          "os": 45.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 79.4,
+          "os": 76.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 87.7,
+          "os": 84.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 85.6,
+          "os": 82.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 81.4,
+          "os": 78.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 79.4,
+          "os": 76.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 80.4,
+          "os": 77.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Already in !NVOLUTION setlist. Core mixed-crowd pillar (strong across both CN and AU). Keep in rotation for Sydney cons.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-specialz-jjk",
+      "kind": "music",
+      "canonical_title": "SPECIALZ",
+      "title_cn": "SPECIALZ (咒术回战)",
+      "title_jp": "SPECIALZ",
+      "anime_title": "Jujutsu Kaisen",
+      "anime_title_cn": "咒术回战",
+      "artist": "King Gnu",
+      "era": "2020s",
+      "tags": [
+        "OP",
+        "Shonen",
+        "Overseas Anchor"
+      ],
+      "aliases": [
+        "specialz",
+        "king gnu",
+        "jujutsu kaisen",
+        "咒术回战",
+        "where our blue is",
+        "青のすみか"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 51.0,
+        "season": 58.0,
+        "evergreen": 74.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 84.0,
+          "season": 88.0,
+          "evergreen": 91.0
+        },
+        "US": {
+          "live": 89.0,
+          "season": 92.0,
+          "evergreen": 93.0
+        },
+        "JP": {
+          "live": 81.0,
+          "season": 85.0,
+          "evergreen": 89.0
+        },
+        "TWHK": {
+          "live": 67.0,
+          "season": 72.0,
+          "evergreen": 79.0
+        },
+        "GLOBAL": {
+          "live": 82.4,
+          "season": 86.2,
+          "evergreen": 89.4
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 62.0,
+        "bilibili_music": 58.0,
+        "bangumi": 51.0,
+        "apple_music_cn": 55.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 90.0,
+          "anilist": 85.0,
+          "apple_music": 82.0,
+          "reddit": 86.0
+        },
+        "US": {
+          "youtube": 93.0,
+          "anilist": 85.0,
+          "apple_music": 88.0,
+          "reddit": 91.0
+        },
+        "JP": {
+          "youtube": 85.0,
+          "anilist": 85.0,
+          "apple_music": 84.0,
+          "reddit": 76.0
+        },
+        "TWHK": {
+          "youtube": 72.0,
+          "anilist": 85.0,
+          "apple_music": 66.0,
+          "reddit": 60.0
+        }
+      },
+      "velocity_7d_pct": 9.0,
+      "lead_lag_note": "Overseas (AU/US) leads CN by +38 pts",
+      "lifecycle_type": "Evergreen Modern Classic",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 15.0,
+          "os": 20.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 68.2,
+          "os": 91.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 69.8,
+          "os": 93.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 64.5,
+          "os": 86.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 61.5,
+          "os": 82.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 60.0,
+          "os": 80.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 63.0,
+          "os": 84.0
+        }
+      ],
+      "quadrant_au": "overseas_dominant",
+      "strategy_note": "Hotter in AU/US (84) than China (51) — strong pick for general Western conventions.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-renai-circulation",
+      "kind": "music",
+      "canonical_title": "Renai Circulation",
+      "title_cn": "恋爱循环",
+      "title_jp": "恋愛サーキュレーション",
+      "anime_title": "Bakemonogatari",
+      "anime_title_cn": "化物语",
+      "artist": "Kana Hanazawa",
+      "era": "2010s",
+      "tags": [
+        "OP",
+        "Meme Classic",
+        "Universal"
+      ],
+      "aliases": [
+        "renai circulation",
+        "恋爱循环",
+        "恋愛サーキュレーション",
+        "恋爱サーキュレーション",
+        "bakemonogatari",
+        "化物语"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "Renai Circulation (Hanazawa Kana)",
+      "is_crossover": true,
+      "china_heat": {
+        "live": 68.0,
+        "season": 72.0,
+        "evergreen": 95.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 64.0,
+          "season": 68.0,
+          "evergreen": 93.0
+        },
+        "US": {
+          "live": 66.0,
+          "season": 70.0,
+          "evergreen": 94.0
+        },
+        "JP": {
+          "live": 65.0,
+          "season": 69.0,
+          "evergreen": 92.0
+        },
+        "TWHK": {
+          "live": 71.0,
+          "season": 74.0,
+          "evergreen": 95.0
+        },
+        "GLOBAL": {
+          "live": 65.9,
+          "season": 69.7,
+          "evergreen": 93.4
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 79.0,
+        "bilibili_music": 82.0,
+        "bangumi": 88.0,
+        "apple_music_cn": 62.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 76.0,
+          "anilist": 84.0,
+          "apple_music": 58.0,
+          "reddit": 70.0
+        },
+        "US": {
+          "youtube": 78.0,
+          "anilist": 84.0,
+          "apple_music": 60.0,
+          "reddit": 72.0
+        },
+        "JP": {
+          "youtube": 74.0,
+          "anilist": 84.0,
+          "apple_music": 62.0,
+          "reddit": 64.0
+        },
+        "TWHK": {
+          "youtube": 80.0,
+          "anilist": 84.0,
+          "apple_music": 68.0,
+          "reddit": 66.0
+        }
+      },
+      "velocity_7d_pct": 3.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Classic",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 95.6,
+          "os": 90.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 94.6,
+          "os": 89.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 93.5,
+          "os": 88.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 92.4,
+          "os": 87.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 93.5,
+          "os": 88.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 92.4,
+          "os": 87.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 93.5,
+          "os": 88.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Already in !NVOLUTION setlist. Core mixed-crowd pillar (strong across both CN and AU). Keep in rotation for Sydney cons.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-haruhikage-mygo",
+      "kind": "music",
+      "canonical_title": "Haruhikage",
+      "title_cn": "春日影",
+      "title_jp": "春日影",
+      "anime_title": "BanG Dream! It's MyGO!!!!!",
+      "anime_title_cn": "迷途之子!!!!! (MyGO!!!!!)",
+      "artist": "MyGO!!!!!",
+      "era": "2020s",
+      "tags": [
+        "Insert Song",
+        "Band Anime",
+        "CN Cult",
+        "Meme Crossover"
+      ],
+      "aliases": [
+        "haruhikage",
+        "春日影",
+        "mygo",
+        "迷途之子",
+        "crychic"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 95.0,
+        "season": 96.0,
+        "evergreen": 92.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 35.0,
+          "season": 39.0,
+          "evergreen": 34.0
+        },
+        "US": {
+          "live": 22.0,
+          "season": 25.0,
+          "evergreen": 20.0
+        },
+        "JP": {
+          "live": 64.0,
+          "season": 68.0,
+          "evergreen": 61.0
+        },
+        "TWHK": {
+          "live": 89.0,
+          "season": 91.0,
+          "evergreen": 86.0
+        },
+        "GLOBAL": {
+          "live": 45.0,
+          "season": 48.4,
+          "evergreen": 43.0
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 96.0,
+        "bilibili_music": 98.0,
+        "bangumi": 95.0,
+        "apple_music_cn": 78.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 40.0,
+          "anilist": 31.0,
+          "apple_music": 34.0,
+          "reddit": 22.0
+        },
+        "US": {
+          "youtube": 24.0,
+          "anilist": 31.0,
+          "apple_music": 16.0,
+          "reddit": 18.0
+        },
+        "JP": {
+          "youtube": 68.0,
+          "anilist": 31.0,
+          "apple_music": 72.0,
+          "reddit": 35.0
+        },
+        "TWHK": {
+          "youtube": 92.0,
+          "anilist": 31.0,
+          "apple_music": 88.0,
+          "reddit": 40.0
+        }
+      },
+      "velocity_7d_pct": 29.0,
+      "lead_lag_note": "CN leads AU by +60 pts",
+      "lifecycle_type": "CN Cult Ecosystem",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 21.6,
+          "os": 18.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 62.4,
+          "os": 52.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 100.0,
+          "os": 84.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 100.0,
+          "os": 93.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 100.0,
+          "os": 91.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 100.0,
+          "os": 96.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 100.0,
+          "os": 95.0
+        }
+      ],
+      "quadrant_au": "cn_dominant",
+      "strategy_note": "Massive in CN/TW/JP (CN 95, TW 89), niche in AU (35) — killer for Chinese-diaspora gigs.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-avemujica-alterego",
+      "kind": "music",
+      "canonical_title": "Alter Ego / Ave Mujica",
+      "title_cn": "颜 (Alter Ego) / Ave Mujica",
+      "title_jp": "顔 / Ave Mujica",
+      "anime_title": "BanG Dream! Ave Mujica",
+      "anime_title_cn": "颂乐人偶 (Ave Mujica)",
+      "artist": "Ave Mujica",
+      "era": "2025-2026",
+      "tags": [
+        "Symphonic Metal",
+        "Band Anime",
+        "CN Hot"
+      ],
+      "aliases": [
+        "ave mujica",
+        "alter ego",
+        "crucifix x",
+        "颂乐人偶",
+        "母鸡卡",
+        "颜"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "Alter Ego (BanG Dream!)",
+      "is_crossover": true,
+      "china_heat": {
+        "live": 89.0,
+        "season": 92.0,
+        "evergreen": 78.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 38.0,
+          "season": 42.0,
+          "evergreen": 35.0
+        },
+        "US": {
+          "live": 26.0,
+          "season": 30.0,
+          "evergreen": 24.0
+        },
+        "JP": {
+          "live": 67.0,
+          "season": 71.0,
+          "evergreen": 60.0
+        },
+        "TWHK": {
+          "live": 85.0,
+          "season": 88.0,
+          "evergreen": 76.0
+        },
+        "GLOBAL": {
+          "live": 47.3,
+          "season": 51.1,
+          "evergreen": 42.9
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 91.0,
+        "bilibili_music": 94.0,
+        "bangumi": 88.0,
+        "apple_music_cn": 71.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 44.0,
+          "anilist": 36.0,
+          "apple_music": 35.0,
+          "reddit": 26.0
+        },
+        "US": {
+          "youtube": 29.0,
+          "anilist": 36.0,
+          "apple_music": 18.0,
+          "reddit": 22.0
+        },
+        "JP": {
+          "youtube": 71.0,
+          "anilist": 36.0,
+          "apple_music": 74.0,
+          "reddit": 35.0
+        },
+        "TWHK": {
+          "youtube": 89.0,
+          "anilist": 36.0,
+          "apple_music": 84.0,
+          "reddit": 42.0
+        }
+      },
+      "velocity_7d_pct": 24.0,
+      "lead_lag_note": "CN leads AU by +51 pts",
+      "lifecycle_type": "CN Cult Ecosystem",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 24.0,
+          "os": 20.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 57.6,
+          "os": 48.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 100.0,
+          "os": 86.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 100.0,
+          "os": 94.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 100.0,
+          "os": 88.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 100.0,
+          "os": 90.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 100.0,
+          "os": 89.0
+        }
+      ],
+      "quadrant_au": "cn_dominant",
+      "strategy_note": "Already in !NVOLUTION setlist. Massive in CN/TW/JP (CN 89, TW 85), niche in AU (38) — killer for Chinese-diaspora gigs.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "meme-mygo-lifetime-band",
+      "kind": "meme",
+      "canonical_title": "Why Did You Play Haruhikage?! / 一辈子乐队",
+      "title_cn": "你为什么要演奏春日影 / 一辈子乐队",
+      "title_jp": "なんで春日影やったの！？",
+      "anime_title": "BanG Dream! It's MyGO!!!!!",
+      "anime_title_cn": "迷途之子!!!!!",
+      "artist": "CN ACG / Bilibili 二创",
+      "era": "2020s",
+      "tags": [
+        "鬼畜",
+        "扭曲文学",
+        "Moegirl 梗",
+        "Band Meme"
+      ],
+      "aliases": [
+        "为什么要演奏春日影",
+        "一辈子乐队",
+        "重力场",
+        "假药",
+        "mygo meme",
+        "soy",
+        "长崎爽世"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 97.0,
+        "season": 98.0,
+        "evergreen": 95.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 29.0,
+          "season": 31.0,
+          "evergreen": 25.0
+        },
+        "US": {
+          "live": 18.0,
+          "season": 20.0,
+          "evergreen": 16.0
+        },
+        "JP": {
+          "live": 60.0,
+          "season": 65.0,
+          "evergreen": 56.0
+        },
+        "TWHK": {
+          "live": 93.0,
+          "season": 95.0,
+          "evergreen": 91.0
+        },
+        "GLOBAL": {
+          "live": 41.5,
+          "season": 44.1,
+          "evergreen": 38.4
+        }
+      },
+      "platform_scores_cn": {
+        "bilibili_kichiku": 98.0,
+        "moegirl": 96.0,
+        "bangumi": 94.0,
+        "netease": 92.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "reddit": 20.0,
+          "youtube": 34.0,
+          "anilist": 28.0
+        },
+        "US": {
+          "reddit": 15.0,
+          "youtube": 21.0,
+          "anilist": 28.0
+        },
+        "JP": {
+          "reddit": 35.0,
+          "youtube": 66.0,
+          "anilist": 45.0
+        },
+        "TWHK": {
+          "reddit": 48.0,
+          "youtube": 92.0,
+          "anilist": 60.0
+        }
+      },
+      "velocity_7d_pct": 26.0,
+      "lead_lag_note": "CN leads AU by +68 pts",
+      "lifecycle_type": "CN Cult Ecosystem",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 18.0,
+          "os": 15.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 78.0,
+          "os": 65.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 100.0,
+          "os": 95.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 100.0,
+          "os": 98.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 100.0,
+          "os": 95.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 100.0,
+          "os": 97.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 100.0,
+          "os": 97.0
+        }
+      ],
+      "quadrant_au": "cn_dominant",
+      "strategy_note": "Huge CN/TW meme ecosystem (Bilibili 鬼畜 + Moegirl 梗), low Western Reddit visibility — gold for Chinese-heavy gigs.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "meme-shikanoko",
+      "kind": "meme",
+      "canonical_title": "Shikanoko Nokonoko Koshitantan",
+      "title_cn": "鹿乃子乃子乃子虎视眈眈",
+      "title_jp": "しかのこのこのここしたんたん",
+      "anime_title": "My Deer Friend Nokotan",
+      "anime_title_cn": "鹿乃子乃子乃子虎视眈眈",
+      "artist": "Shika-bu",
+      "era": "2024-2026",
+      "tags": [
+        "Brainrot OP",
+        "鬼畜",
+        "Shorts",
+        "Medley Gag"
+      ],
+      "aliases": [
+        "shikanoko",
+        "nokotan",
+        "鹿乃子",
+        "しかのこ",
+        "deer friend"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "is_crossover": true,
+      "china_heat": {
+        "live": 58.0,
+        "season": 86.0,
+        "evergreen": 60.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 62.0,
+          "season": 91.0,
+          "evergreen": 63.0
+        },
+        "US": {
+          "live": 66.0,
+          "season": 94.0,
+          "evergreen": 65.0
+        },
+        "JP": {
+          "live": 61.0,
+          "season": 89.0,
+          "evergreen": 62.0
+        },
+        "TWHK": {
+          "live": 64.0,
+          "season": 90.0,
+          "evergreen": 63.0
+        },
+        "GLOBAL": {
+          "live": 63.3,
+          "season": 91.4,
+          "evergreen": 63.4
+        }
+      },
+      "platform_scores_cn": {
+        "bilibili_kichiku": 68.0,
+        "moegirl": 64.0,
+        "bangumi": 52.0,
+        "netease": 58.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "reddit": 68.0,
+          "youtube": 76.0,
+          "anilist": 54.0
+        },
+        "US": {
+          "reddit": 73.0,
+          "youtube": 80.0,
+          "anilist": 54.0
+        },
+        "JP": {
+          "reddit": 60.0,
+          "youtube": 72.0,
+          "anilist": 54.0
+        },
+        "TWHK": {
+          "reddit": 58.0,
+          "youtube": 75.0,
+          "anilist": 54.0
+        }
+      },
+      "velocity_7d_pct": -19.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Viral Spike → Fast Decay",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 7.5,
+          "os": 8.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 92.6,
+          "os": 99.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 87.9,
+          "os": 94.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 67.4,
+          "os": 72.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 54.3,
+          "os": 58.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 48.6,
+          "os": 52.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 43.0,
+          "os": 46.0
+        }
+      ],
+      "quadrant_au": "universal",
+      "strategy_note": "Fast-decay viral meme-song — better as a 15-30s medley gag than a full cover.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-colors-codegeass",
+      "kind": "music",
+      "canonical_title": "COLORS",
+      "title_cn": "COLORS (反叛的鲁路修)",
+      "title_jp": "COLORS",
+      "anime_title": "Code Geass",
+      "anime_title_cn": "反叛的鲁路修",
+      "artist": "FLOW",
+      "era": "2000s",
+      "tags": [
+        "OP",
+        "2000s Classic",
+        "J-Rock"
+      ],
+      "aliases": [
+        "colors",
+        "flow colors",
+        "code geass",
+        "反叛的鲁路修",
+        "鲁路修",
+        "コードギアス"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "COLORS (FLOW)",
+      "is_crossover": false,
+      "china_heat": {
+        "live": 58.0,
+        "season": 62.0,
+        "evergreen": 89.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 54.0,
+          "season": 58.0,
+          "evergreen": 87.0
+        },
+        "US": {
+          "live": 56.0,
+          "season": 60.0,
+          "evergreen": 89.0
+        },
+        "JP": {
+          "live": 50.0,
+          "season": 54.0,
+          "evergreen": 83.0
+        },
+        "TWHK": {
+          "live": 57.0,
+          "season": 61.0,
+          "evergreen": 86.0
+        },
+        "GLOBAL": {
+          "live": 54.3,
+          "season": 58.2,
+          "evergreen": 86.7
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 68.0,
+        "bilibili_music": 63.0,
+        "bangumi": 86.0,
+        "apple_music_cn": 52.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 66.0,
+          "anilist": 83.0,
+          "apple_music": 46.0,
+          "reddit": 58.0
+        },
+        "US": {
+          "youtube": 68.0,
+          "anilist": 83.0,
+          "apple_music": 48.0,
+          "reddit": 61.0
+        },
+        "JP": {
+          "youtube": 58.0,
+          "anilist": 83.0,
+          "apple_music": 45.0,
+          "reddit": 52.0
+        },
+        "TWHK": {
+          "youtube": 65.0,
+          "anilist": 83.0,
+          "apple_music": 52.0,
+          "reddit": 54.0
+        }
+      },
+      "velocity_7d_pct": 4.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Evergreen Classic",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 90.2,
+          "os": 84.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 89.1,
+          "os": 83.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 87.0,
+          "os": 81.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 85.9,
+          "os": 80.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 88.1,
+          "os": 82.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 87.0,
+          "os": 81.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 88.1,
+          "os": 82.0
+        }
+      ],
+      "quadrant_au": "cn_dominant",
+      "strategy_note": "Already in !NVOLUTION setlist. Strong China ACG signal, quieter in general AU charts — best for CN-heavy anime nights.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-tamashii-eva",
+      "kind": "music",
+      "canonical_title": "Tamashii no Refrain",
+      "title_cn": "魂之轮回 (EVA)",
+      "title_jp": "魂のルフラン",
+      "anime_title": "Neon Genesis Evangelion",
+      "anime_title_cn": "新世纪福音战士",
+      "artist": "Yoko Takahashi",
+      "era": "1990s",
+      "tags": [
+        "1990s Classic",
+        "Millennium",
+        "Sing-Along"
+      ],
+      "aliases": [
+        "tamashii no refrain",
+        "魂のルフラン",
+        "魂之轮回",
+        "evangelion",
+        "新世纪福音战士",
+        "eva"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "Tamashii no Refrain (Yoko Takahashi)",
+      "is_crossover": false,
+      "china_heat": {
+        "live": 62.0,
+        "season": 65.0,
+        "evergreen": 91.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 45.0,
+          "season": 49.0,
+          "evergreen": 79.0
+        },
+        "US": {
+          "live": 43.0,
+          "season": 47.0,
+          "evergreen": 77.0
+        },
+        "JP": {
+          "live": 72.0,
+          "season": 75.0,
+          "evergreen": 95.0
+        },
+        "TWHK": {
+          "live": 69.0,
+          "season": 72.0,
+          "evergreen": 90.0
+        },
+        "GLOBAL": {
+          "live": 53.4,
+          "season": 57.1,
+          "evergreen": 83.3
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 73.0,
+        "bilibili_music": 68.0,
+        "bangumi": 89.0,
+        "apple_music_cn": 56.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 52.0,
+          "anilist": 73.0,
+          "apple_music": 42.0,
+          "reddit": 46.0
+        },
+        "US": {
+          "youtube": 50.0,
+          "anilist": 73.0,
+          "apple_music": 40.0,
+          "reddit": 45.0
+        },
+        "JP": {
+          "youtube": 76.0,
+          "anilist": 73.0,
+          "apple_music": 78.0,
+          "reddit": 60.0
+        },
+        "TWHK": {
+          "youtube": 74.0,
+          "anilist": 73.0,
+          "apple_music": 72.0,
+          "reddit": 55.0
+        }
+      },
+      "velocity_7d_pct": 2.0,
+      "lead_lag_note": "JP leads AU by +27 pts (early rehearsal signal)",
+      "lifecycle_type": "Evergreen Classic",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 100.0,
+          "os": 88.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 100.0,
+          "os": 86.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 100.0,
+          "os": 85.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 100.0,
+          "os": 85.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 100.0,
+          "os": 86.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 100.0,
+          "os": 84.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 100.0,
+          "os": 85.0
+        }
+      ],
+      "quadrant_au": "cn_dominant",
+      "strategy_note": "Already in !NVOLUTION setlist. Massive in CN/TW/JP (CN 62, TW 69), niche in AU (45) — killer for Chinese-diaspora gigs.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "music-tori-no-uta-air",
+      "kind": "music",
+      "canonical_title": "Tori no Uta",
+      "title_cn": "鸟之诗 (AIR)",
+      "title_jp": "鳥の詩",
+      "anime_title": "AIR",
+      "anime_title_cn": "AIR (国歌)",
+      "artist": "Lia",
+      "era": "2000s",
+      "tags": [
+        "2000s Classic",
+        "Key",
+        "CN Otaku Anthem"
+      ],
+      "aliases": [
+        "tori no uta",
+        "鳥の詩",
+        "鸟之诗",
+        "lia",
+        "air op"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "Tori no Uta (Lia)",
+      "is_crossover": false,
+      "china_heat": {
+        "live": 66.0,
+        "season": 69.0,
+        "evergreen": 93.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 31.0,
+          "season": 34.0,
+          "evergreen": 58.0
+        },
+        "US": {
+          "live": 29.0,
+          "season": 32.0,
+          "evergreen": 56.0
+        },
+        "JP": {
+          "live": 63.0,
+          "season": 66.0,
+          "evergreen": 91.0
+        },
+        "TWHK": {
+          "live": 72.0,
+          "season": 75.0,
+          "evergreen": 92.0
+        },
+        "GLOBAL": {
+          "live": 43.0,
+          "season": 46.0,
+          "evergreen": 69.1
+        }
+      },
+      "platform_scores_cn": {
+        "netease": 78.0,
+        "bilibili_music": 74.0,
+        "bangumi": 90.0,
+        "apple_music_cn": 48.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "youtube": 36.0,
+          "anilist": 52.0,
+          "apple_music": 24.0,
+          "reddit": 28.0
+        },
+        "US": {
+          "youtube": 34.0,
+          "anilist": 52.0,
+          "apple_music": 22.0,
+          "reddit": 26.0
+        },
+        "JP": {
+          "youtube": 69.0,
+          "anilist": 52.0,
+          "apple_music": 64.0,
+          "reddit": 46.0
+        },
+        "TWHK": {
+          "youtube": 76.0,
+          "anilist": 52.0,
+          "apple_music": 70.0,
+          "reddit": 50.0
+        }
+      },
+      "velocity_7d_pct": 1.0,
+      "lead_lag_note": "CN leads AU by +35 pts",
+      "lifecycle_type": "CN/JP Veteran Classic",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 100.0,
+          "os": 85.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 100.0,
+          "os": 84.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 99.6,
+          "os": 83.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 98.4,
+          "os": 82.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 99.6,
+          "os": 83.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 98.4,
+          "os": 82.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 98.4,
+          "os": 82.0
+        }
+      ],
+      "quadrant_au": "cn_dominant",
+      "strategy_note": "Already in !NVOLUTION setlist. Massive in CN/TW/JP (CN 66, TW 72), niche in AU (31) — killer for Chinese-diaspora gigs.",
+      "sample_links": []
+    },
+    {
+      "entity_id": "meme-pururin",
+      "kind": "meme",
+      "canonical_title": "Purupuru Pururin",
+      "title_cn": "ぷるぷるんシャルム (欢迎加入NHK)",
+      "title_jp": "ぷるぷるんシャルム",
+      "anime_title": "Welcome to the N.H.K.",
+      "anime_title_cn": "欢迎加入NHK！",
+      "artist": "Rina Satou",
+      "era": "2000s",
+      "tags": [
+        "Retro Audio Meme",
+        "Deep Cut",
+        "Otaku Laugh"
+      ],
+      "aliases": [
+        "purupuru pururin",
+        "puru puru pururin",
+        "pururin",
+        "ぷるぷるんシャルム",
+        "欢迎加入nhk"
+      ],
+      "external_ids": {},
+      "in_repertoire": true,
+      "repertoire_match": "Purupuru Pururin (Rina Satou)",
+      "is_crossover": true,
+      "china_heat": {
+        "live": 47.0,
+        "season": 51.0,
+        "evergreen": 69.0
+      },
+      "overseas_heat": {
+        "AU": {
+          "live": 36.0,
+          "season": 40.0,
+          "evergreen": 58.0
+        },
+        "US": {
+          "live": 42.0,
+          "season": 46.0,
+          "evergreen": 64.0
+        },
+        "JP": {
+          "live": 44.0,
+          "season": 48.0,
+          "evergreen": 66.0
+        },
+        "TWHK": {
+          "live": 46.0,
+          "season": 50.0,
+          "evergreen": 65.0
+        },
+        "GLOBAL": {
+          "live": 40.9,
+          "season": 44.9,
+          "evergreen": 62.5
+        }
+      },
+      "platform_scores_cn": {
+        "bilibili_kichiku": 56.0,
+        "moegirl": 64.0,
+        "bangumi": 72.0,
+        "netease": 54.0
+      },
+      "platform_scores_overseas": {
+        "AU": {
+          "reddit": 38.0,
+          "youtube": 44.0,
+          "anilist": 55.0
+        },
+        "US": {
+          "reddit": 44.0,
+          "youtube": 48.0,
+          "anilist": 55.0
+        },
+        "JP": {
+          "reddit": 42.0,
+          "youtube": 48.0,
+          "anilist": 55.0
+        },
+        "TWHK": {
+          "reddit": 45.0,
+          "youtube": 50.0,
+          "anilist": 55.0
+        }
+      },
+      "velocity_7d_pct": 5.0,
+      "lead_lag_note": "Balanced across China & Overseas",
+      "lifecycle_type": "Deep-Cut Cult Meme",
+      "history_points": [
+        {
+          "date": "2026-10-22",
+          "cn": 74.4,
+          "os": 62.0
+        },
+        {
+          "date": "2026-10-29",
+          "cn": 72.0,
+          "os": 60.0
+        },
+        {
+          "date": "2026-11-05",
+          "cn": 69.6,
+          "os": 58.0
+        },
+        {
+          "date": "2026-11-12",
+          "cn": 70.8,
+          "os": 59.0
+        },
+        {
+          "date": "2026-11-19",
+          "cn": 73.2,
+          "os": 61.0
+        },
+        {
+          "date": "2026-11-26",
+          "cn": 72.0,
+          "os": 60.0
+        },
+        {
+          "date": "2026-12-03",
+          "cn": 74.4,
+          "os": 62.0
+        }
+      ],
+      "quadrant_au": "niche",
+      "strategy_note": "Already in !NVOLUTION setlist. Deep-cut cult meme — pays off with veteran otaku crowds.",
+      "sample_links": []
+    }
+  ]
+}

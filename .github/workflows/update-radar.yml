@@ -1,0 +1,49 @@
+name: Update Anime Trend Radar Snapshot
+
+on:
+  schedule:
+    # Run daily at 03:00 UTC (13:00 / 14:00 Sydney time)
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-radar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lightweight ingestion dependency
+        run: pip install requests
+
+      - name: Run trend ingestion & export static snapshot
+        working-directory: backend
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
+          BANGUMI_ACCESS_TOKEN: ${{ secrets.BANGUMI_ACCESS_TOKEN }}
+          ENABLE_NETEASE: "false"
+          ENABLE_BILIBILI: "true"
+          ENABLE_MOEGIRL: "true"
+        run: python3 -m radar_backend.cli sync
+
+      - name: Commit updated radar snapshot if changed
+        run: |
+          if git diff --quiet data/radar-snapshot.json; then
+            echo "No snapshot changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/radar-snapshot.json
+          git commit -m "chore(radar): refresh daily anime trend snapshot"
+          git push

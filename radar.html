@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Trend Radar (Unlisted Lab) | !NVOLUTION</title>
+  <link rel="shortcut icon" type="image/png" href="logos/involution%20band%20logo%20dark.png">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Unlisted Trend Radar Dashboard Styles — uses global theme CSS tokens from styles.css */
+    .radar-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 0.75rem 0;
+    }
+    .radar-topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .radar-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      text-decoration: none;
+    }
+    .radar-brand img {
+      height: 30px;
+      filter: var(--logo-shadow);
+    }
+    .radar-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.04);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .radar-pill.ok { border-color: rgba(16, 185, 129, 0.5); color: #10b981; }
+    .radar-pill.warn { border-color: rgba(245, 158, 11, 0.5); color: #f59e0b; }
+    .radar-pill.err { border-color: rgba(239, 68, 68, 0.5); color: #ef4444; }
+    .radar-pill.accent { border-color: var(--accent-primary); color: var(--accent-primary); }
+
+    .radar-main {
+      padding: 2rem 0 5rem;
+    }
+    .radar-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    .radar-header h1 {
+      font-family: var(--font-headings);
+      font-size: clamp(1.6rem, 3.2vw, 2.3rem);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.15;
+    }
+    .radar-header h1 span {
+      color: var(--accent-primary);
+    }
+    .radar-sub {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      max-width: 680px;
+      margin-top: 0.35rem;
+    }
+
+    .radar-panel {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 1.25rem 1.4rem;
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* Backend Config & Source Health Bar */
+    .backend-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+    .backend-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .backend-input-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 260px;
+    }
+    .radar-input, .radar-select {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 0.48rem 0.75rem;
+      font-family: var(--font-body);
+      font-size: 0.86rem;
+      outline: none;
+      transition: var(--transition-fast);
+    }
+    .radar-input:focus, .radar-select:focus {
+      border-color: var(--accent-primary);
+    }
+    .radar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.48rem 0.95rem;
+      border-radius: 8px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .radar-btn:hover {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+    .radar-btn.primary {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .radar-btn.primary:hover {
+      opacity: 0.92;
+      color: #ffffff;
+    }
+
+    .source-health-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      padding-top: 0.75rem;
+      border-top: 1px dashed var(--glass-border);
+    }
+    .source-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+    }
+    .source-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .source-dot.ok { background: #10b981; }
+    .source-dot.seed { background: #f59e0b; }
+    .source-dot.degraded { background: #f97316; }
+    .source-dot.skipped { background: #64748b; }
+    .source-dot.error { background: #ef4444; }
+
+    /* Global Filter Toolbar */
+    .filter-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 0.2rem;
+      gap: 0.2rem;
+      flex-wrap: wrap;
+    }
+    .seg-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 0.42rem 0.85rem;
+      border-radius: 7px;
+      font-family: var(--font-headings);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .seg-tab.active {
+      background: var(--accent-gradient);
+      color: #ffffff;
+    }
+    .filter-right {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    /* Main 2-Column Stage */
+    .radar-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+      align-items: stretch;
+    }
+    @media (max-width: 980px) {
+      .radar-stage {
+        grid-template-columns: 1fr;
+      }
+    }
+    .panel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+    .panel-title {
+      font-family: var(--font-headings);
+      font-size: 0.98rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+    }
+    .panel-meta {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    /* Quadrant SVG */
+    .quadrant-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 0.65rem;
+    }
+    .dot-node {
+      cursor: pointer;
+      transition: transform 140ms ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .dot-node:hover {
+      transform: scale(1.2);
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Inspector Panel */
+    .inspector-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .inspector-head {
+      border-bottom: 1px dashed var(--glass-border);
+      padding-bottom: 0.85rem;
+    }
+    .inspector-title {
+      font-size: 1.22rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+    .inspector-alt {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--accent-cyan);
+      margin-top: 0.2rem;
+    }
+    .inspector-meta {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-top: 0.3rem;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.6rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+    }
+    .kpi-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 9px;
+      padding: 0.6rem 0.7rem;
+      text-align: center;
+    }
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .kpi-lbl {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-top: 0.1rem;
+    }
+
+    .split-signals {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+    @media (max-width: 520px) {
+      .split-signals { grid-template-columns: 1fr; }
+    }
+    .sig-col-title {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+    }
+    .sig-bar-row {
+      margin-bottom: 0.48rem;
+    }
+    .sig-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.2rem;
+    }
+    .sig-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-secondary);
+      overflow: hidden;
+    }
+    .sig-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .strategy-box {
+      background: var(--bg-secondary);
+      border-left: 3px solid var(--accent-primary);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      font-size: 0.86rem;
+      color: var(--text-primary);
+      line-height: 1.45;
+    }
+    .lead-lag-line {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--accent-cyan);
+      margin-bottom: 0.35rem;
+    }
+
+    /* Regional Heatmap Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    .radar-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .radar-table th {
+      text-align: left;
+      padding: 0.65rem 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      border-bottom: 2px solid var(--glass-border);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .radar-table th:hover {
+      color: var(--accent-primary);
+    }
+    .radar-table td {
+      padding: 0.6rem;
+      border-bottom: 1px dashed var(--glass-border);
+      vertical-align: middle;
+    }
+    .radar-table tr {
+      cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+    .radar-table tbody tr:hover {
+      background: rgba(255, 85, 0, 0.06);
+    }
+    .radar-table tbody tr.selected-row {
+      background: rgba(230, 25, 0, 0.12);
+    }
+    .heat-cell {
+      display: inline-block;
+      min-width: 42px;
+      text-align: center;
+      padding: 0.2rem 0.45rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    /* Setlist Gap Grid */
+    .gap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .gap-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+    }
+    .gap-card h3 {
+      font-family: var(--font-headings);
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-cyan);
+      margin-bottom: 0.65rem;
+    }
+    .gap-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.45rem 0;
+      border-bottom: 1px dashed var(--glass-border);
+      cursor: pointer;
+    }
+    .gap-item:last-child { border-bottom: none; }
+    .gap-item:hover .gap-item-title { color: var(--accent-primary); }
+    .gap-item-title {
+      font-weight: 600;
+      font-size: 0.86rem;
+      color: var(--text-primary);
+    }
+    .gap-item-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .gap-scores {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Compact Unlisted Lab Top Bar (NOT linked from public site navigation) -->
+  <header class="radar-topbar">
+    <div class="container radar-topbar-inner">
+      <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
+        <a href="index.html" class="radar-brand" title="Return to !NVOLUTION Homepage">
+          <img src="logos/involution%20band%20logo%20bright.png" alt="!NVOLUTION" class="logo-img">
+        </a>
+        <span class="radar-pill accent">// UNLISTED_DIRECT_URL_LAB</span>
+        <span id="mode-status-pill" class="radar-pill warn">Loading snapshot...</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.9rem;">
+        <span id="last-sync-label" class="panel-meta">Sync: --</span>
+        <div class="theme-switcher" id="theme-switcher">
+          <button class="theme-btn" data-theme="dark" aria-label="Dark Theme" title="Dark Theme"></button>
+          <button class="theme-btn" data-theme="bright" aria-label="Bright Theme" title="Bright Theme"></button>
+          <button class="theme-btn" data-theme="pink" aria-label="Pink Theme" title="Pink Theme"></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="radar-main">
+    <div class="container">
+      <!-- Page Title -->
+      <div class="radar-header">
+        <div>
+          <h1>Anime Music &amp; Meme <span>Trend Radar</span></h1>
+          <p class="radar-sub">
+            Cross-border intelligence comparing <strong>China</strong> (NetEase ACG, Bilibili Music &amp; 鬼畜, Bangumi, Moegirl 梗) against
+            <strong>Overseas regions</strong> (AU, US, JP, TW/HK via YouTube, AniList, Reddit, Apple Music) — cross-referenced against
+            <code>songs.html</code>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Backend Endpoint & Per-Source Health Panel -->
+      <section class="radar-panel backend-bar">
+        <div class="backend-controls">
+          <div class="backend-input-group">
+            <label for="api-url-input" class="panel-meta" style="font-weight: 600;">BACKEND API:</label>
+            <input id="api-url-input" type="url" class="radar-input" style="flex: 1; min-width: 210px;"
+              placeholder="Optional: http://localhost:8000 or https://api.involution.band (blank = static snapshot)">
+            <input id="sync-token-input" type="password" class="radar-input" style="width: 155px;"
+              placeholder="Sync Token (opt)">
+            <button id="btn-connect-api" class="radar-btn primary" type="button">Connect</button>
+            <button id="btn-trigger-sync" class="radar-btn" type="button" title="Calls POST /api/sync on your live backend">Run Live Sync</button>
+            <button id="btn-use-static" class="radar-btn" type="button">Use Static JSON</button>
+          </div>
+        </div>
+        <div id="source-health-strip" class="source-health-strip">
+          <span class="panel-meta">Checking platform adapters...</span>
+        </div>
+      </section>
+
+      <!-- Global Controls & Filters -->
+      <section class="filter-toolbar">
+        <div class="seg-group" id="mode-tabs" role="tablist">
+          <button class="seg-tab active" data-mode="music" type="button">Music Trends</button>
+          <button class="seg-tab" data-mode="meme" type="button">Meme / 梗 Radar</button>
+          <button class="seg-tab" data-mode="crossover" type="button">Meme → Music Crossover</button>
+          <button class="seg-tab" data-mode="all" type="button">All</button>
+        </div>
+
+        <div class="filter-right">
+          <select id="sel-region" class="radar-select" aria-label="Overseas Region">
+            <option value="AU" selected>Overseas: AU (Sydney)</option>
+            <option value="US">Overseas: US / Western</option>
+            <option value="JP">Overseas: Japan (Leading)</option>
+            <option value="TWHK">Overseas: TW / HK / SEA</option>
+            <option value="GLOBAL">Overseas: All Blended</option>
+          </select>
+
+          <select id="sel-window" class="radar-select" aria-label="Time Window">
+            <option value="live" selected>Window: Live (7d)</option>
+            <option value="season">Window: Seasonal (90d)</option>
+            <option value="evergreen">Window: All-Time Evergreen</option>
+          </select>
+
+          <select id="sel-repertoire" class="radar-select" aria-label="Repertoire Filter">
+            <option value="all" selected>Setlist: All</option>
+            <option value="covered">In !NVOLUTION Setlist</option>
+            <option value="gap">Not Covered Yet (Gaps)</option>
+          </select>
+
+          <input id="search-input" type="search" class="radar-input" style="width: 195px;"
+            placeholder="Filter CN / JP / EN / artist...">
+        </div>
+      </section>
+
+      <!-- Main Stage: Quadrant Matrix + Deep-Dive Inspector -->
+      <section class="radar-stage">
+        <!-- Left: Quadrant Scatter Matrix -->
+        <div class="radar-panel">
+          <div class="panel-title-row">
+            <h2 class="panel-title" id="quadrant-heading">China vs. Overseas (AU) &mdash; Music Matrix</h2>
+            <span class="panel-meta" id="visible-count">0 items</span>
+          </div>
+
+          <div class="quadrant-box">
+            <svg id="quadrant-svg" viewBox="0 0 560 360" style="width: 100%; height: auto; display: block;"
+              aria-label="China vs Overseas Trend Quadrant"></svg>
+          </div>
+
+          <div class="legend-row">
+            <div class="legend-items">
+              <span class="legend-chip"><span class="swatch" style="background: #f59e0b;"></span> Universal ★</span>
+              <span class="legend-chip"><span class="swatch" style="background: #ef4444;"></span> CN-Led / 圈内爆款</span>
+              <span class="legend-chip"><span class="swatch" style="background: #38bdf8;"></span> Overseas-Led</span>
+              <span class="legend-chip"><span class="swatch" style="background: #94a3b8;"></span> Niche / Cult</span>
+              <span class="legend-chip"><span class="swatch" style="background: transparent; border: 2px solid #10b981;"></span> In Setlist</span>
+            </div>
+            <span class="panel-meta">Normalized 0&ndash;100 &bull; Click any dot</span>
+          </div>
+        </div>
+
+        <!-- Right: Selected Item Inspector -->
+        <div class="radar-panel inspector-card" id="inspector-panel">
+          <div>
+            <div class="inspector-head">
+              <div class="inspector-title" id="ins-title">Select a dot or row</div>
+              <div class="inspector-alt" id="ins-alt"></div>
+              <div class="inspector-meta" id="ins-meta"></div>
+              <div class="badge-row" id="ins-badges"></div>
+            </div>
+
+            <div class="kpi-grid" style="margin-top: 0.9rem;">
+              <div class="kpi-box">
+                <div class="kpi-val" id="ins-cn">--</div>
+                <div class="kpi-lbl">China Heat</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-val" id="ins-os">--</div>
+                <div class="kpi-lbl" id="ins-os-lbl">AU Heat</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-val" id="ins-vel">--</div>
+                <div class="kpi-lbl">7d Velocity</div>
+              </div>
+            </div>
+
+            <div class="split-signals" style="margin-top: 1rem;">
+              <div>
+                <div class="sig-col-title">China Platforms</div>
+                <div id="ins-bars-cn"></div>
+              </div>
+              <div>
+                <div class="sig-col-title" id="ins-os-col-title">Overseas (AU)</div>
+                <div id="ins-bars-os"></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem;">
+              <span class="panel-meta">Lifecycle: <strong id="ins-lifecycle" style="color: var(--text-primary);">--</strong></span>
+              <span class="panel-meta"><span style="color: #ef4444;">■ CN</span> &nbsp; <span style="color: #38bdf8;">■ OS</span></span>
+            </div>
+            <div class="quadrant-box" style="padding: 0.4rem 0.5rem; margin-bottom: 0.75rem;">
+              <svg id="ins-sparkline" viewBox="0 0 320 68" style="width: 100%; height: 64px; display: block;"></svg>
+            </div>
+            <div class="strategy-box">
+              <div class="lead-lag-line" id="ins-lead-lag">// LEAD_LAG: --</div>
+              <div id="ins-strategy">Click any song or meme on the radar to inspect regional breakdown and gig fit.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Regional Leading-Indicator Heatmap Table -->
+      <section class="radar-panel" style="margin-bottom: 1.5rem;">
+        <div class="panel-title-row">
+          <h2 class="panel-title">Regional Heat Matrix &amp; Lead-Lag Explorer</h2>
+          <span class="panel-meta">Click column headers to sort &bull; Spot JP / CN / TW trends before they peak in AU</span>
+        </div>
+        <div class="table-wrap">
+          <table class="radar-table" id="heatmap-table">
+            <thead>
+              <tr>
+                <th data-sort="title">Title / Anime</th>
+                <th data-sort="cn">CN</th>
+                <th data-sort="twhk">TW/HK</th>
+                <th data-sort="jp">JP</th>
+                <th data-sort="au">AU</th>
+                <th data-sort="us">US</th>
+                <th data-sort="vel">7d Vel</th>
+                <th data-sort="lifecycle">Lifecycle &amp; Lead-Lag</th>
+                <th data-sort="setlist">Setlist</th>
+              </tr>
+            </thead>
+            <tbody id="heatmap-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Setlist Gap & Repertoire Coverage Analyzer -->
+      <section class="radar-panel">
+        <div class="panel-title-row">
+          <h2 class="panel-title">!NVOLUTION Setlist Intelligence (Auto-Synced from songs.html)</h2>
+          <span class="panel-meta" id="rep-stats-label">Parsing repertoire...</span>
+        </div>
+        <div class="gap-grid" id="gap-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="radar.js"></script>
+</body>
+</html>

@@ -21,3 +21,10 @@ ehthumbs.db
 *.log
 tmp/
 temp/
+
+# Backend secrets & local state
+backend/.env
+backend/*.db
+backend/.venv/
+**/__pycache__/
+*.pyc

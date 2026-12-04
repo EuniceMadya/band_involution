@@ -97,7 +97,12 @@ def match_repertoire(
                 return True, f"{track.title} ({track.artist})"
             if alt_norm and len(alt_norm) >= 2 and cand == alt_norm:
                 return True, f"{track.title} ({track.artist})"
-            # Allow safe containment only for long titles (>= 8 normalized chars)
-            if t_norm and len(t_norm) >= 8 and len(cand) >= 8 and (t_norm in cand or cand in t_norm):
+            # Allow safe prefix containment only for long titles (>= 10 normalized chars)
+            if (
+                t_norm
+                and len(t_norm) >= 10
+                and len(cand) >= 10
+                and (cand.startswith(t_norm) or t_norm.startswith(cand))
+            ):
                 return True, f"{track.title} ({track.artist})"
     return False, None

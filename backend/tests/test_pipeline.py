@@ -172,6 +172,8 @@ class TrendRadarTests(unittest.TestCase):
         self.assertFalse(bad_match)
         haruhikage_match, _ = match_repertoire(["Haruhikage", "春日影"], tracks)
         self.assertFalse(haruhikage_match)
+        the_beginning_match, _ = match_repertoire(["The Beginning"], tracks)
+        self.assertFalse(the_beginning_match)
 
     def test_bilibili_wbi_signing(self) -> None:
         img_key = "7cd084941338484aae1ad9425b84077c"
@@ -316,6 +318,17 @@ class TrendRadarTests(unittest.TestCase):
         # Spot-check 2025-2026 Anime hits & Global ACG Gacha / RPG / Indie Game OSTs
         for expected in ("IRIS OUT", "lulu.", "AIZO", "Lumière", "Wildfire", "Polumnia Omnia", "Tetoris", "Silksong"):
             self.assertTrue(any(expected in t for t in titles), f"Missing expected entry: {expected}")
+
+        # Every non-Western track in songs.html MUST be represented in ANCHOR_CATALOG
+        tracks = parse_repertoire(DEFAULT_SONGS_HTML)
+        non_western = [t for t in tracks if t.artist not in ("Avril Lavigne", "Green Day")]
+        song_anchors = [a for a in ANCHOR_CATALOG if a["item_type"] == "song"]
+        for tr in non_western:
+            found = any(
+                match_repertoire([a["canonical_title"], a.get("title_cn", ""), a.get("title_jp", "")], [tr])[0]
+                for a in song_anchors
+            )
+            self.assertTrue(found, f"Non-Western songs.html track missing from catalog.py: {tr.title}")
 
     def test_vocadb_and_bangumi_games_ingestors(self) -> None:
         settings = Settings()

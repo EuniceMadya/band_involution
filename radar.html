@@ -360,6 +360,28 @@
     .related-status.open {
       display: block;
     }
+    .related-quick-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+    .quick-chip {
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 0.16rem 0.56rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .quick-chip:hover {
+      border-color: var(--accent-primary);
+      color: var(--text-primary);
+    }
 
     /* Right 4-Dimension Matrix Card */
     .matrix-chart-box {
@@ -998,6 +1020,14 @@
             <button id="btn-find-related" class="radar-btn primary" type="button">Find &amp; Rank / 实时查找并排序</button>
             <button id="btn-exit-related" class="radar-btn" type="button" style="display: none;">✕ Back to Chart / 返回总榜</button>
           </div>
+          <div class="related-quick-row">
+            <span class="panel-meta">Try / 快捷试试:</span>
+            <button type="button" class="quick-chip" data-rel-example="Idol">Idol</button>
+            <button type="button" class="quick-chip" data-rel-example="孤独摇滚">孤独摇滚 / Bocchi</button>
+            <button type="button" class="quick-chip" data-rel-example="Frieren">Frieren / 芙莉莲</button>
+            <button type="button" class="quick-chip" data-rel-example="Honkai: Star Rail">Star Rail / 星穹铁道</button>
+            <button type="button" class="quick-chip" data-rel-example="Mesmerizer">Mesmerizer</button>
+          </div>
         </div>
         <div id="related-status" class="related-status"></div>
       </section>
@@ -1006,7 +1036,7 @@
       <section class="workspace-grid">
 
         <!-- Left: Pure Song / Anime / Game Leaderboard -->
-        <div class="radar-panel">
+        <div class="radar-panel" id="leaderboard-panel">
           <div class="panel-header">
             <h2 class="panel-title" id="list-heading">7d Weekly / 近一周旬榜 &mdash; All Songs / 全部歌曲</h2>
             <span class="panel-meta">Tap / Click any row to compare / 点击任意条目查看 4 维矩阵</span>
@@ -1133,6 +1163,6 @@
     <button id="btn-mnav-matrix" class="mobile-nav-btn" type="button">📊 Matrix / 4维矩阵</button>
   </nav>
 
-  <script src="radar.js"></script>
+  <script src="radar.js?v=20261204-5"></script>
 </body>
 </html>

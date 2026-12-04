@@ -645,18 +645,64 @@
     renderAll();
   }
 
+  // Official Apple iTunes Search JSONP helper (avoids browser CORS blocks on static GitHub Pages)
+  function fetchItunesJsonp(term, limit = 12, timeoutMs = 6000) {
+    return new Promise((resolve) => {
+      const cbName = `__radarItunes_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+      const script = document.createElement('script');
+      let finished = false;
+      const cleanup = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (_e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const timer = setTimeout(() => {
+        cleanup();
+        resolve(null);
+      }, timeoutMs);
+      window[cbName] = (data) => {
+        cleanup();
+        resolve(data || null);
+      };
+      script.onerror = () => {
+        cleanup();
+        resolve(null);
+      };
+      script.src = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&country=jp&limit=${limit}&callback=${cbName}`;
+      document.head.appendChild(script);
+    });
+  }
+
   async function runRelatedSearch(rawQuery) {
-    const q = String(rawQuery || '').trim();
+    let q = String(rawQuery || '').trim();
+    const inputEl = document.getElementById('related-query-input');
     if (!q) {
-      exitRelatedMode();
+      const topSearch = (document.getElementById('search-input')?.value || document.getElementById('search-input-mobile')?.value || '').trim();
+      if (topSearch) q = topSearch;
+    }
+    if (!q) {
+      const relBar = document.getElementById('related-bar');
+      if (relBar) relBar.classList.add('mobile-open');
+      setRelatedStatus(
+        'Please type an anime song, show, or artist first (or tap one of the quick examples above). / 请先输入动漫曲、番剧或歌手名（或直接点击上方快捷示例）。'
+      );
+      if (inputEl) inputEl.focus();
       return;
     }
+
     const seq = ++state.relatedSeq;
     state.relatedMode = true;
     state.relatedQuery = q;
     state.relatedLoading = true;
 
-    const inputEl = document.getElementById('related-query-input');
+    const findBtn = document.getElementById('btn-find-related');
+    const origBtnText = 'Find & Rank / 实时查找并排序';
+    if (findBtn) {
+      findBtn.textContent = '⏳ Searching... / 检索中...';
+      findBtn.disabled = true;
+    }
     if (inputEl && inputEl.value !== q) inputEl.value = q;
     const exitBtn = document.getElementById('btn-exit-related');
     if (exitBtn) exitBtn.style.display = 'inline-flex';
@@ -666,271 +712,310 @@
     if (relToggle) relToggle.classList.add('active');
     if (state.mobileSheetOpen) closeMobileSheet();
 
-    // Step 1: Instant local snapshot matches for immediate feedback
-    const { matches: localMatches, bestSeed } = findRelatedLocal(q);
-    state.relatedItems = localMatches;
-    if (localMatches.length) {
-      state.selectedId = localMatches[0].entity_id;
-    }
-    setRelatedStatus(
-      `Searching Snapshot + AniList + Jikan + VocaDB + iTunes for "${q}"... / 正在为「${q}」实时检索曲库、AniList、Jikan、VocaDB 与 iTunes...`
-    );
-    renderAll();
+    try {
+      // Step 1: Instant local snapshot matches for immediate feedback
+      const { matches: localMatches, bestSeed } = findRelatedLocal(q);
+      state.relatedItems = localMatches;
+      if (localMatches.length) {
+        state.selectedId = localMatches[0].entity_id;
+      }
+      setRelatedStatus(
+        `Searching Snapshot + AniList + Jikan + iTunes JP for "${q}"... / 正在为「${q}」实时检索曲库、AniList、Jikan 与 iTunes...`
+      );
+      renderAll();
 
-    // Step 2: Prefer live FastAPI backend if connected
-    const baseApi = state.apiUrl.trim().replace(/\/+$/, '');
-    if (state.usingLiveApi && baseApi) {
-      try {
-        const url = `${baseApi}/api/related?q=${encodeURIComponent(q)}&region=${encodeURIComponent(state.region)}&window=${encodeURIComponent(state.window)}`;
-        const resp = await fetch(url, { cache: 'no-store' });
-        if (resp.ok) {
-          const data = await resp.json();
-          if (seq !== state.relatedSeq) return;
-          state.relatedItems = data.entities || localMatches;
-          state.relatedLoading = false;
-          setRelatedStatus(
-            `Live API found ${state.relatedItems.length} related songs for "${q}" — ranked identically to the main chart. / 后端实时找到 ${state.relatedItems.length} 首「${q}」相关曲，按当前榜单规则排序。`
-          );
-          renderAll();
-          return;
+      // Scroll leaderboard gently into view if below viewport
+      const lbPanel = document.getElementById('leaderboard-panel');
+      if (lbPanel && lbPanel.getBoundingClientRect().top > window.innerHeight * 0.65) {
+        lbPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      // Step 2: Prefer live FastAPI backend if connected
+      const baseApi = state.apiUrl.trim().replace(/\/+$/, '');
+      if (state.usingLiveApi && baseApi) {
+        try {
+          const url = `${baseApi}/api/related?q=${encodeURIComponent(q)}&region=${encodeURIComponent(state.region)}&window=${encodeURIComponent(state.window)}`;
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (seq !== state.relatedSeq) return;
+            state.relatedItems = data.entities || localMatches;
+            state.relatedLoading = false;
+            setRelatedStatus(
+              `Live API found ${state.relatedItems.length} related songs for "${q}" — ranked identically to the main chart. / 后端实时找到 ${state.relatedItems.length} 首「${q}」相关曲，按当前榜单规则排序。`
+            );
+            renderAll();
+            return;
+          }
+        } catch (err) {
+          console.warn('Backend /api/related failed, falling back to browser live APIs:', err);
         }
-      } catch (err) {
-        console.warn('Backend /api/related failed, falling back to browser live APIs:', err);
       }
-    }
 
-    // Step 3: Zero-server browser live discovery (works directly on GitHub Pages)
-    const snapSongsByNorm = new Map();
-    getEntities()
-      .filter((e) => e.item_type === 'song')
-      .forEach((s) => {
-        [s.canonical_title, s.title_cn, s.title_jp].forEach((k) => {
-          const nk = normFuzzyJS(k);
-          if (nk.length >= 2 && !snapSongsByNorm.has(nk)) snapSongsByNorm.set(nk, s);
+      // Step 3: Zero-server browser live discovery (works directly on GitHub Pages)
+      const snapSongsByNorm = new Map();
+      getEntities()
+        .filter((e) => e.item_type === 'song')
+        .forEach((s) => {
+          [s.canonical_title, s.title_cn, s.title_jp].forEach((k) => {
+            const nk = normFuzzyJS(k);
+            if (nk.length >= 2 && !snapSongsByNorm.has(nk)) snapSongsByNorm.set(nk, s);
+          });
         });
-      });
 
-    const combined = localMatches.slice();
-    const seenNorms = new Set(combined.map((e) => normFuzzyJS(e.canonical_title)));
+      const combined = localMatches.slice();
+      const seenNorms = new Set(combined.map((e) => normFuzzyJS(e.canonical_title)));
 
-    const addDiscovered = (item) => {
-      const nk = normFuzzyJS(item.canonical_title);
-      if (!nk || seenNorms.has(nk)) return;
-      seenNorms.add(nk);
-      const snapHit = snapSongsByNorm.get(nk);
-      if (snapHit) {
-        combined.push({ ...snapHit, relation_tag: item.relation_tag, relation_priority: item.relation_priority });
-      } else {
-        combined.push(item);
+      const addDiscovered = (item) => {
+        const nk = normFuzzyJS(item.canonical_title);
+        if (!nk || seenNorms.has(nk)) return;
+        seenNorms.add(nk);
+        const snapHit = snapSongsByNorm.get(nk);
+        if (snapHit) {
+          combined.push({ ...snapHit, relation_tag: item.relation_tag, relation_priority: item.relation_priority });
+        } else {
+          combined.push(item);
+        }
+      };
+
+      let seedAnimeQuery = q;
+      let seedArtistQuery = q;
+      if (bestSeed) {
+        if (bestSeed.item_type === 'anime') {
+          seedAnimeQuery = bestSeed.canonical_title;
+        } else if (bestSeed.tie_in_title && !/standalone|vocaloid|j-rock|artist track/i.test(bestSeed.tie_in_title)) {
+          seedAnimeQuery = bestSeed.tie_in_title;
+        }
+        if (bestSeed.item_type === 'song' && bestSeed.artist) {
+          seedArtistQuery = bestSeed.artist;
+        }
       }
-    };
 
-    let seedAnimeQuery = q;
-    let seedArtistQuery = q;
-    if (bestSeed) {
-      if (bestSeed.item_type === 'anime') {
-        seedAnimeQuery = bestSeed.canonical_title;
-      } else if (bestSeed.tie_in_title && !/standalone|vocaloid|j-rock|artist track/i.test(bestSeed.tie_in_title)) {
-        seedAnimeQuery = bestSeed.tie_in_title;
-      }
-      if (bestSeed.item_type === 'song' && bestSeed.artist) {
-        seedArtistQuery = bestSeed.artist;
-      }
-    }
+      const liveSourcesHit = [];
 
-    const liveSourcesHit = [];
-
-    // 3A. AniList GraphQL -> Jikan OP/ED themes for matched anime + top recommended anime
-    const fetchAniListAndJikan = async () => {
-      const gql = `
-        query ($search: String) {
-          Media(search: $search, type: ANIME, countryOfOrigin: JP) {
-            id idMal popularity trending averageScore seasonYear
-            title { romaji english native }
-            recommendations(page: 1, perPage: 3, sort: [RATING_DESC]) {
-              nodes {
-                mediaRecommendation {
-                  id idMal popularity trending averageScore seasonYear
-                  title { romaji english native }
+      // 3A. AniList GraphQL (with Jikan anime search fallback) -> Jikan OP/ED themes
+      const fetchAniListAndJikan = async () => {
+        const targets = [];
+        try {
+          const gql = `
+            query ($search: String) {
+              Media(search: $search, type: ANIME, countryOfOrigin: JP) {
+                id idMal popularity trending averageScore seasonYear
+                title { romaji english native }
+                recommendations(page: 1, perPage: 3, sort: [RATING_DESC]) {
+                  nodes {
+                    mediaRecommendation {
+                      id idMal popularity trending averageScore seasonYear
+                      title { romaji english native }
+                    }
+                  }
                 }
               }
             }
+          `;
+          const resp = await fetch('https://graphql.anilist.co', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ query: gql, variables: { search: seedAnimeQuery } }),
+          });
+          if (resp.ok) {
+            const media = (await resp.json())?.data?.Media;
+            if (media && media.idMal) {
+              targets.push({ m: media, tag: '📺 Same Anime OP/ED / 同番主题曲', prio: 3 });
+              ((media.recommendations && media.recommendations.nodes) || []).slice(0, 2).forEach((n) => {
+                if (n.mediaRecommendation && n.mediaRecommendation.idMal) {
+                  targets.push({ m: n.mediaRecommendation, tag: '✨ Related Anime / 相似番剧曲', prio: 2 });
+                }
+              });
+            }
+          }
+        } catch (_err) {
+          // Fall through to Jikan anime search
+        }
+
+        // Jikan v4 fallback search if AniList missed
+        if (!targets.length) {
+          try {
+            const jResp = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(seedAnimeQuery)}&limit=1`);
+            if (jResp.ok) {
+              const first = ((await jResp.json())?.data || [])[0];
+              if (first && first.mal_id) {
+                targets.push({
+                  m: {
+                    idMal: first.mal_id,
+                    title: { english: first.title_english || first.title, romaji: first.title },
+                    popularity: first.members || 80000,
+                    trending: 20,
+                    averageScore: (first.score || 7.6) * 10,
+                    seasonYear: first.year || '2020s',
+                  },
+                  tag: '📺 Same Anime OP/ED / 同番主题曲',
+                  prio: 3,
+                });
+              }
+            }
+          } catch (_err) {
+            // Skip Jikan fallback error
           }
         }
-      `;
-      const resp = await fetch('https://graphql.anilist.co', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query: gql, variables: { search: seedAnimeQuery } }),
-      });
-      if (!resp.ok) return;
-      const json = await resp.json();
-      const media = json?.data?.Media;
-      if (!media || !media.idMal) return;
-      liveSourcesHit.push('AniList+Jikan');
 
-      const targets = [{ m: media, tag: '📺 Same Anime OP/ED / 同番主题曲', prio: 3 }];
-      ((media.recommendations && media.recommendations.nodes) || []).slice(0, 2).forEach((n) => {
-        if (n.mediaRecommendation && n.mediaRecommendation.idMal) {
-          targets.push({ m: n.mediaRecommendation, tag: '✨ Related Anime / 相似番剧曲', prio: 2 });
-        }
-      });
+        if (!targets.length) return;
 
-      for (const { m, tag, prio } of targets) {
-        if (seq !== state.relatedSeq) return;
-        try {
-          const tResp = await fetch(`https://api.jikan.moe/v4/anime/${m.idMal}/themes`);
-          if (!tResp.ok) continue;
-          const tData = (await tResp.json())?.data || {};
-          const animeName = (m.title && (m.title.english || m.title.romaji)) || seedAnimeQuery;
-          const lines = [...(tData.openings || []).slice(0, 3), ...(tData.endings || []).slice(0, 2)];
-          lines.forEach((line) => {
-            const { title: rawT, artist: rawA } = parseJikanThemeLineJS(line);
-            const pure = cleanSongTitleJS(rawT, rawA) || rawT;
-            if (!pure || isBlockedNoiseJS(pure, rawA)) return;
-            addDiscovered(
-              scoreLiveSongJS({
-                title: pure,
-                artist: rawA || 'Anime Artist',
-                tieIn: animeName,
-                subCategory: 'anime',
-                popHint: Number(m.popularity || 25000),
-                trendHint: Number(m.trending || 12),
-                scoreHint: Number(m.averageScore || 76),
-                era: String(m.seasonYear || '2020s'),
-                relTag: tag,
-                prio,
-              })
-            );
-          });
-        } catch (_err) {
-          // Skip individual Jikan hiccup gracefully
-        }
-      }
-    };
-
-    // 3B. iTunes Japan Search for same-artist or direct song discovery
-    const fetchItunes = async () => {
-      const resp = await fetch(
-        `https://itunes.apple.com/search?term=${encodeURIComponent(seedArtistQuery)}&media=music&entity=song&country=jp&limit=12`
-      );
-      if (!resp.ok) return;
-      const data = await resp.json();
-      const rows = (data && data.results) || [];
-      if (!rows.length) return;
-      liveSourcesHit.push('iTunes');
-
-      let discoveredArtist = '';
-      rows.slice(0, 10).forEach((item, idx) => {
-        const rawT = item.trackName || '';
-        const art = item.artistName || '';
-        const pure = cleanSongTitleJS(rawT, art);
-        if (!pure || isBlockedNoiseJS(pure, art)) return;
-        if (!discoveredArtist && art) discoveredArtist = art;
-        const isDirect = normFuzzyJS(pure) === normFuzzyJS(q);
-        addDiscovered(
-          scoreLiveSongJS({
-            title: pure,
-            artist: art,
-            tieIn: item.collectionName || 'Artist Track',
-            subCategory: 'jrock',
-            popHint: Math.max(20000, (12 - idx) * 28000),
-            trendHint: Math.max(10, (12 - idx) * 5.5),
-            scoreHint: 78,
-            era: (item.releaseDate || '').slice(0, 4) || '2020s',
-            relTag: isDirect ? '🎯 Direct Match / 匹配曲' : '🎤 Same Artist / 同歌手热门',
-            prio: isDirect ? 4 : 2,
-          })
-        );
-      });
-
-      // If user typed a song title not in our snapshot, also pull top tracks by its discovered artist!
-      if (!bestSeed && discoveredArtist && normFuzzyJS(discoveredArtist) !== normFuzzyJS(seedArtistQuery)) {
-        try {
-          const resp2 = await fetch(
-            `https://itunes.apple.com/search?term=${encodeURIComponent(discoveredArtist)}&media=music&entity=song&country=jp&limit=8`
-          );
-          if (resp2.ok) {
-            const rows2 = ((await resp2.json())?.results) || [];
-            rows2.forEach((item, idx) => {
-              const pure = cleanSongTitleJS(item.trackName || '', item.artistName || '');
-              if (!pure || isBlockedNoiseJS(pure, item.artistName || '')) return;
+        let gotThemes = false;
+        for (const { m, tag, prio } of targets) {
+          if (seq !== state.relatedSeq) return;
+          try {
+            const tResp = await fetch(`https://api.jikan.moe/v4/anime/${m.idMal}/themes`);
+            if (!tResp.ok) continue;
+            const tData = (await tResp.json())?.data || {};
+            const animeName = (m.title && (m.title.english || m.title.romaji)) || seedAnimeQuery;
+            const lines = [...(tData.openings || []).slice(0, 3), ...(tData.endings || []).slice(0, 2)];
+            if (lines.length) gotThemes = true;
+            lines.forEach((line) => {
+              const { title: rawT, artist: rawA } = parseJikanThemeLineJS(line);
+              const pure = cleanSongTitleJS(rawT, rawA) || rawT;
+              if (!pure || isBlockedNoiseJS(pure, rawA)) return;
               addDiscovered(
                 scoreLiveSongJS({
                   title: pure,
-                  artist: item.artistName || discoveredArtist,
-                  tieIn: item.collectionName || 'Artist Track',
-                  subCategory: 'jrock',
-                  popHint: Math.max(18000, (10 - idx) * 24000),
-                  trendHint: Math.max(8, (10 - idx) * 5),
-                  scoreHint: 76,
-                  era: (item.releaseDate || '').slice(0, 4) || '2020s',
-                  relTag: '🎤 Same Artist / 同歌手热门',
-                  prio: 2,
+                  artist: rawA || 'Anime Artist',
+                  tieIn: animeName,
+                  subCategory: 'anime',
+                  popHint: Number(m.popularity || 25000),
+                  trendHint: Number(m.trending || 12),
+                  scoreHint: Number(m.averageScore || 76),
+                  era: String(m.seasonYear || '2020s'),
+                  relTag: tag,
+                  prio,
                 })
               );
             });
+          } catch (_err) {
+            // Skip individual Jikan hiccup gracefully
           }
-        } catch (_err) {
-          // Optional second pass
+        }
+        if (gotThemes) liveSourcesHit.push('AniList+Jikan');
+      };
+
+      // 3B. iTunes Japan JSONP Search (CORS-free on GitHub Pages!) for any song or artist
+      const fetchItunes = async () => {
+        const data = await fetchItunesJsonp(seedArtistQuery, 12);
+        const rows = (data && data.results) || [];
+        if (!rows.length) return;
+        liveSourcesHit.push('iTunes JP');
+
+        let discoveredArtist = '';
+        rows.slice(0, 10).forEach((item, idx) => {
+          const rawT = item.trackName || '';
+          const art = item.artistName || '';
+          const pure = cleanSongTitleJS(rawT, art);
+          if (!pure || isBlockedNoiseJS(pure, art)) return;
+          if (!discoveredArtist && art) discoveredArtist = art;
+          const isDirect = normFuzzyJS(pure) === normFuzzyJS(q);
+          addDiscovered(
+            scoreLiveSongJS({
+              title: pure,
+              artist: art,
+              tieIn: item.collectionName || 'Artist Track',
+              subCategory: 'jrock',
+              popHint: Math.max(20000, (12 - idx) * 28000),
+              trendHint: Math.max(10, (12 - idx) * 5.5),
+              scoreHint: 78,
+              era: (item.releaseDate || '').slice(0, 4) || '2020s',
+              relTag: isDirect ? '🎯 Direct Match / 匹配曲' : '🎤 Same Artist / 同歌手热门',
+              prio: isDirect ? 4 : 2,
+            })
+          );
+        });
+
+        // If user typed a song title not in our snapshot, also pull top tracks by its discovered artist!
+        if (!bestSeed && discoveredArtist && normFuzzyJS(discoveredArtist) !== normFuzzyJS(seedArtistQuery)) {
+          const data2 = await fetchItunesJsonp(discoveredArtist, 8);
+          const rows2 = (data2 && data2.results) || [];
+          rows2.forEach((item, idx) => {
+            const pure = cleanSongTitleJS(item.trackName || '', item.artistName || '');
+            if (!pure || isBlockedNoiseJS(pure, item.artistName || '')) return;
+            addDiscovered(
+              scoreLiveSongJS({
+                title: pure,
+                artist: item.artistName || discoveredArtist,
+                tieIn: item.collectionName || 'Artist Track',
+                subCategory: 'jrock',
+                popHint: Math.max(18000, (10 - idx) * 24000),
+                trendHint: Math.max(8, (10 - idx) * 5),
+                scoreHint: 76,
+                era: (item.releaseDate || '').slice(0, 4) || '2020s',
+                relTag: '🎤 Same Artist / 同歌手热门',
+                prio: 2,
+              })
+            );
+          });
+        }
+      };
+
+      // 3C. VocaDB Live Search (best-effort; silently ignored if browser blocks CORS)
+      const fetchVocaDB = async () => {
+        const isVoc =
+          (bestSeed && bestSeed.sub_category === 'vocaloid') ||
+          /(miku|ミク|teto|テト|vocaloid|synthv|deco|pinocchiop|kanaria|wowaka|vflower|kafu|gumi|初音|重音)/i.test(q);
+        if (!isVoc && combined.length >= 6) return;
+        const resp = await fetch(
+          `https://vocadb.net/api/songs?query=${encodeURIComponent(isVoc && bestSeed ? bestSeed.artist : q)}&maxResults=8&sort=RatingScore&fields=Artists&lang=Default`
+        );
+        if (!resp.ok) return;
+        const rows = ((await resp.json())?.items) || [];
+        if (!rows.length) return;
+        liveSourcesHit.push('VocaDB');
+        rows.forEach((item) => {
+          const rawT = item.defaultName || item.name || '';
+          const art = item.artistString || 'Vocaloid Producer';
+          const pure = cleanSongTitleJS(rawT, art) || rawT;
+          if (!pure || isBlockedNoiseJS(pure, art)) return;
+          const rating = Number(item.ratingScore || 120);
+          addDiscovered(
+            scoreLiveSongJS({
+              title: pure,
+              artist: art,
+              tieIn: 'Vocaloid / SynthV',
+              subCategory: 'vocaloid',
+              popHint: Math.min(420000, rating * 180),
+              trendHint: Math.min(45, rating * 0.04 + 12),
+              scoreHint: 80,
+              era: (item.publishDate || '').slice(0, 4) || '2020s',
+              relTag: '💠 Vocaloid Match / 相关 Vocaloid',
+              prio: 2,
+            })
+          );
+        });
+      };
+
+      await Promise.allSettled([fetchAniListAndJikan(), fetchItunes(), fetchVocaDB()]);
+      if (seq !== state.relatedSeq) return;
+
+      state.relatedItems = combined.slice(0, 30);
+      state.relatedLoading = false;
+      const srcNote = liveSourcesHit.length
+        ? `Snapshot + ${liveSourcesHit.join(' + ')}`
+        : 'Local Snapshot / 本地曲库';
+      setRelatedStatus(
+        `Found ${state.relatedItems.length} related songs for "${q}" via ${srcNote} — switch 7d/3m/6m/Classic or Region above to re-rank live. / 已通过 ${srcNote} 为「${q}」找到 ${state.relatedItems.length} 首相关曲，切换上方榜单或地区即可实时重排。`
+      );
+      renderAll();
+    } finally {
+      if (seq === state.relatedSeq) {
+        state.relatedLoading = false;
+        if (findBtn) {
+          findBtn.textContent = origBtnText;
+          findBtn.disabled = false;
         }
       }
-    };
-
-    // 3C. VocaDB Live Search for Vocaloid / SynthV queries
-    const fetchVocaDB = async () => {
-      const isVoc =
-        (bestSeed && bestSeed.sub_category === 'vocaloid') ||
-        /(miku|ミク|teto|テト|vocaloid|synthv|deco|pinocchiop|kanaria|wowaka|vflower|kafu|gumi|初音|重音)/i.test(q);
-      if (!isVoc && combined.length >= 6) return;
-      const resp = await fetch(
-        `https://vocadb.net/api/songs?query=${encodeURIComponent(isVoc && bestSeed ? bestSeed.artist : q)}&maxResults=8&sort=RatingScore&fields=Artists&lang=Default`
-      );
-      if (!resp.ok) return;
-      const rows = ((await resp.json())?.items) || [];
-      if (!rows.length) return;
-      liveSourcesHit.push('VocaDB');
-      rows.forEach((item) => {
-        const rawT = item.defaultName || item.name || '';
-        const art = item.artistString || 'Vocaloid Producer';
-        const pure = cleanSongTitleJS(rawT, art) || rawT;
-        if (!pure || isBlockedNoiseJS(pure, art)) return;
-        const rating = Number(item.ratingScore || 120);
-        addDiscovered(
-          scoreLiveSongJS({
-            title: pure,
-            artist: art,
-            tieIn: 'Vocaloid / SynthV',
-            subCategory: 'vocaloid',
-            popHint: Math.min(420000, rating * 180),
-            trendHint: Math.min(45, rating * 0.04 + 12),
-            scoreHint: 80,
-            era: (item.publishDate || '').slice(0, 4) || '2020s',
-            relTag: '💠 Vocaloid Match / 相关 Vocaloid',
-            prio: 2,
-          })
-        );
-      });
-    };
-
-    await Promise.allSettled([fetchAniListAndJikan(), fetchItunes(), fetchVocaDB()]);
-    if (seq !== state.relatedSeq) return;
-
-    state.relatedItems = combined.slice(0, 30);
-    state.relatedLoading = false;
-    const srcNote = liveSourcesHit.length
-      ? `Snapshot + ${liveSourcesHit.join(' + ')}`
-      : 'Local Snapshot / 本地曲库';
-    setRelatedStatus(
-      `Found ${state.relatedItems.length} related songs for "${q}" via ${srcNote} — switch 7d/3m/6m/Classic or Region above to re-rank live. / 已通过 ${srcNote} 为「${q}」找到 ${state.relatedItems.length} 首相关曲，切换上方榜单或地区即可实时重排。`
-    );
-    renderAll();
+    }
   }
 
   // --- Rendering ---
   function renderAll() {
-    if (!state.snapshot) return;
-    renderSourceHealth();
+    if (!state.snapshot && !state.relatedMode) return;
+    if (state.snapshot) renderSourceHealth();
 
     // Show/hide song-only dropdowns cleanly
     const isSong = state.relatedMode || state.itemType === 'song';
@@ -988,7 +1073,12 @@
   function renderRankList(items) {
     const list = document.getElementById('rank-list');
     if (!items.length) {
-      list.innerHTML = '<div class="panel-meta" style="padding: 1rem 0;">No matching results / 当前筛选条件下暂无结果。</div>';
+      if (state.relatedMode && state.relatedLoading) {
+        list.innerHTML =
+          `<div class="panel-meta" style="padding: 1rem 0; color: var(--accent-cyan);">⏳ Searching live sources for "${escapeHtml(state.relatedQuery)}"... / 正在实时检索「${escapeHtml(state.relatedQuery)}」相关曲目...</div>`;
+      } else {
+        list.innerHTML = '<div class="panel-meta" style="padding: 1rem 0;">No matching results / 当前筛选条件下暂无结果。</div>';
+      }
       return;
     }
 
@@ -1442,22 +1532,39 @@
 
     // Real-Time Related Song Finder events
     const relInput = document.getElementById('related-query-input');
-    document.getElementById('btn-find-related').addEventListener('click', () => {
-      runRelatedSearch(relInput.value);
-    });
-    relInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        runRelatedSearch(relInput.value);
-      }
-    });
-    document.getElementById('btn-exit-related').addEventListener('click', () => {
-      relInput.value = '';
-      exitRelatedMode();
-    });
-    document.getElementById('btn-det-related').addEventListener('click', () => {
-      const sel = findEntityById(state.selectedId);
-      if (sel) runRelatedSearch(sel.canonical_title);
+    const findRelBtn = document.getElementById('btn-find-related');
+    const exitRelBtn = document.getElementById('btn-exit-related');
+    const detRelBtn = document.getElementById('btn-det-related');
+    if (findRelBtn) {
+      findRelBtn.addEventListener('click', () => {
+        runRelatedSearch(relInput ? relInput.value : '');
+      });
+    }
+    if (relInput) {
+      relInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runRelatedSearch(relInput.value);
+        }
+      });
+    }
+    if (exitRelBtn) {
+      exitRelBtn.addEventListener('click', () => {
+        if (relInput) relInput.value = '';
+        exitRelatedMode();
+      });
+    }
+    if (detRelBtn) {
+      detRelBtn.addEventListener('click', () => {
+        const sel = findEntityById(state.selectedId);
+        if (sel) runRelatedSearch(sel.canonical_title);
+      });
+    }
+    document.querySelectorAll('.quick-chip[data-rel-example]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const ex = chip.getAttribute('data-rel-example');
+        if (ex) runRelatedSearch(ex);
+      });
     });
 
     document.querySelectorAll('#matrix-view-tabs .seg-tab').forEach((btn) => {
@@ -1505,9 +1612,15 @@
     document.getElementById('btn-trigger-sync').addEventListener('click', triggerBackendSync);
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  function boot() {
     initThemeSwitcher();
     bindEvents();
     loadSnapshot();
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
 })();

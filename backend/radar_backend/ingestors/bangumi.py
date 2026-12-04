@@ -73,23 +73,36 @@ class BangumiIngestor(BaseIngestor):
                         )
                     )
 
-        # 2. Top-ranked anime via v0 search (evergreen & seasonal CN favorites)
-        payload = {
-            "keyword": "",
-            "sort": "heat",
-            "filter": {"type": [2]},  # type 2 = Anime
-        }
-        try:
-            search_resp = self._post_json(
-                f"{BGM_SUBJECTS_SEARCH_URL}?limit=25&offset=0",
-                payload,
-                headers=self._headers(),
-            )
+        # 2. Top-ranked Anime (type=2), Games (type=4), and ACG Music (type=3) via v0 search
+        subject_queries = [
+            (2, "anime", 30),
+            (4, "game", 25),
+            (3, "song", 25),
+        ]
+        for subject_type, domain, limit in subject_queries:
+            payload = {
+                "keyword": "",
+                "sort": "heat",
+                "filter": {"type": [subject_type]},
+            }
+            try:
+                search_resp = self._post_json(
+                    f"{BGM_SUBJECTS_SEARCH_URL}?limit={limit}&offset=0",
+                    payload,
+                    headers=self._headers(),
+                )
+            except Exception:
+                continue
+
             for item in search_resp.get("data", []):
                 cn_name = item.get("name_cn") or ""
                 jp_name = item.get("name") or ""
                 title = cn_name or jp_name
-                if not title or not _is_likely_jp_anime(jp_name, cn_name):
+                if not title:
+                    continue
+                if subject_type in (2, 3) and not _is_likely_jp_anime(jp_name, cn_name):
+                    continue
+                if is_chinese_song_related(jp_name, extra_text=cn_name):
                     continue
                 coll = item.get("collection") or {}
                 score = float((item.get("rating") or {}).get("score") or 0)
@@ -100,13 +113,14 @@ class BangumiIngestor(BaseIngestor):
                         source_id=self.source_id,
                         market="CN",
                         region="CN",
-                        domain="music",
-                        entity_hint=title,
+                        domain=domain,
+                        entity_hint=jp_name if subject_type == 3 else title,
                         anime_hint=title,
                         raw_score=doing * 1.2 + total * 0.35 + score * 50.0,
                         url=f"https://bgm.tv/subject/{item.get('id')}",
                         extra={
                             "bangumi_id": item.get("id"),
+                            "bangumi_type": subject_type,
                             "name_cn": cn_name,
                             "name_jp": jp_name,
                             "bucket": "heat",
@@ -114,8 +128,5 @@ class BangumiIngestor(BaseIngestor):
                         },
                     )
                 )
-        except Exception:
-            # Calendar alone is already sufficient if search endpoint throttles
-            pass
 
         return signals

@@ -100,7 +100,7 @@ class CanonicalEntity:
     # Trend state & benchmark metadata
     velocity_7d_pct: float = 0.0
     trend_status: str = "steady"  # 'rising_fast', 'rising', 'evergreen', 'cooling', 'steady'
-    trend_label: str = "稳步流行"
+    trend_label: str = "⚡ Steady / 稳步流行"
     benchmark_role: str = ""  # Non-empty for representative songs pinned as Matrix benchmarks
 
     # Platform breakdown & history

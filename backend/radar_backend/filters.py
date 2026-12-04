@@ -88,24 +88,37 @@ _FOREIGN_NON_JP_GENRES = {
 
 _VOCALOID_RE = re.compile(
     r"(?:\b(?:vocaloid|hatsune\s+miku|kasane\s+teto|kagamine\s+rin|kagamine\s+len|megurine\s+luka|"
-    r"kafu|vflower|synthesizer\s+v|utaite|inabakumori|kanaria|deco\*?27|32ki|pinocchiop|wowaka|"
+    r"kafu|vflower|synthesizer\s+v|utaite|inabakumori|kanaria|deco\*?27|32ki|satsuki|pinocchiop|wowaka|"
     r"doriko|ryo\s*\(?supercell\)?|kairiki\s+bear|syudou|ayase|sasakure|maretu|kikuo|harumaki|"
-    r"mesmerizer|lagtrain|world\s+is\s+mine|senbonzakura|tetoris|monitoring|god-?ish|aishite|"
-    r"romeo\s+and\s+cinderella)\b|"
+    r"yoshida\s+yasei|hallo\s+cel|jamiep|jamie\s+paige|jon-?yakitory|siinamota|iyowa|neru|kz|"
+    r"mesmerizer|lagtrain|world\s+is\s+mine|senbonzakura|tetoris|monitoring|rabbit\s+hole|override|"
+    r"konton\s+boogie|young\s+girl\s+a|rolling\s+girl|ghost\s+rule|hibana|kyu-?kurarin|birdbrain|"
+    r"teto\s+the\s+31st|god-?ish|aishite|romeo\s+and\s+cinderella)\b|"
     r"ボカロ|初音ミク|重音テト|鏡音リン|鏡音レン|术力口|稲葉曇|稻叶昙|メズマライザー|ラグトレイン|"
-    r"千本桜|神っぽいな|テトリス|モニタリング|ワールドイズマイン)",
+    r"千本桜|神っぽいな|テトリス|モニタリング|ワールドイズマイン|オーバーライド|ラビットホール|"
+    r"混沌ブギ|少女A|ローリンガール|ゴーストルール|ヒバナ|きゅうくらりん|ジェスチャ)",
     re.I,
 )
 
 _GAME_TIED_RE = re.compile(
-    r"(?:\b(?:touhou|bad\s+apple|persona\s*[345]|last\s+surprise|beneath\s+the\s+mask|river\s+in\s+the\s+desert|"
-    r"nier:?automata|weight\s+of\s+the\s+world|blue\s+archive|unwelcome\s+school|uma\s+musume|umapyoi|"
-    r"project\s+sekai|proseka|prsk|undertale|megalovania|final\s+fantasy|devil\s+may\s+cry|bury\s+the\s+light|"
-    r"kingdom\s+hearts|zelda|pokemon|pokémon|splatoon|monster\s+hunter|sonic\s+frontiers|arknights|"
-    r"azur\s+lane|fate/grand\s+order|fgo|bandori|bang\s+dream|lovelive\s+sif|idolmaster|imas|hatsuboshi|mili|"
-    r"limbus\s+company|hollow\s+knight|celeste|deltarune)\b|"
+    r"(?:\b(?:touhou|bad\s+apple|night\s+of\s+nights|persona\s*[345]|last\s+surprise|life\s+will\s+change|"
+    r"it'?s\s+going\s+down\s+now|beneath\s+the\s+mask|river\s+in\s+the\s+desert|"
+    r"nier:?automata|weight\s+of\s+the\s+world|song\s+of\s+the\s+ancients|blue\s+archive|unwelcome\s+school|"
+    r"constant\s+moderato|uma\s+musume|umapyoi|project\s+sekai|proseka|prsk|gunjou\s+sanka|"
+    r"undertale|megalovania|hopes\s+and\s+dreams|final\s+fantasy|one-?winged\s+angel|to\s+zanarkand|"
+    r"devil\s+may\s+cry|bury\s+the\s+light|devil\s+trigger|guilty\s+gear|smell\s+of\s+the\s+game|"
+    r"town\s+inside\s+me|kingdom\s+hearts|simple\s+and\s+clean|zelda|pokemon|pokémon|splatoon|"
+    r"monster\s+hunter|proof\s+of\s+a\s+hero|sonic\s+frontiers|undefeatable|"
+    r"clair\s+obscur|expedition\s+33|lorien\s+testard|lumiere|lumière|une\s+vie|"
+    r"hollow\s+knight|silksong|christopher\s+larkin|mantis\s+lords|celeste|deltarune|"
+    r"limbus\s+company|mili|through\s+patches\s+of\s+violet|arcaea|phigros|maimai|freedom\s+dive|"
+    r"hoyoverse|hoyo-?mix|honkai|star\s+rail|wildfire|hope\s+is\s+the\s+thing\s+with\s+feathers|"
+    r"white\s+night|genshin\s+impact|polumnia\s+omnia|rex\s+incognito|zenless\s+zone\s+zero|zzz|"
+    r"burning\s+desires|come\s+alive|arknights|monster\s+siren|operation\s+pyrite|speed\s+of\s+light|"
+    r"wuthering\s+waves|saving\s+light|azur\s+lane|fate/grand\s+order|fgo|bandori|bang\s+dream|"
+    r"idolmaster|imas|hatsuboshi|fighting\s+my\s+way|fire\s+bird)\b|"
     r"東方|东方|ブルーアーカイブ|蔚蓝档案|ウマ娘|赛马娘|プロセカ|世界计划|ペルソナ|ニーア|ファイナルファンタジー|"
-    r"初星学園|学園アイドルマスター|学マス|哈基米|音游|节奏游戏)",
+    r"初星学園|学園アイドルマスター|学マス|哈基米|音游|节奏游戏|星穹铁道|原神|绝区零|明日方舟|鸣潮|边狱巴士|33号远征队|空洞骑士|丝之歌)",
     re.I,
 )
 
@@ -118,16 +131,21 @@ _ANIME_RE = re.compile(
     r"kana-?boon|man\s+with\s+a\s+mission|spyair|blue\s+encount|ling\s+tosite\s+sigure|tk\s+from|"
     r"burnout\s+syndromes|myth\s*&\s*roid|oxt|unison\s+square\s+garden|bump\s+of\s+chicken|"
     r"creepy\s+nuts|otonoke|bling-?bang-?bang-?born|kick\s+back|specialz|gurenge|homura|unravel|"
+    r"iris\s+out|jane\s+doe|lulu\.|aizo|lilac|plazma|reawaker|hashire\s+sakamoto|wrong\s+world|"
+    r"be\s+a\s+flower|fatal|togenashi\s+togeari|girls\s+band\s+cry|apothecary\s+diaries|"
     r"cruel\s+angel|tamashii\s+no\s+refrain|tori\s+no\s+uta|renai\s+circulation|snow\s+halation|"
     r"fuwa\s+fuwa\s+time|haruhikage|mayoiuta|fukashigi\s+no\s+carte|mixed\s+nuts|kaikai\s+kitan|"
     r"shinzo\s+wo\s+sasageyo|guren\s+no\s+yumiya|catch\s+you\s+catch\s+me|moonlight\s+densetsu|"
+    r"blue\s+bird|silhouette|butter-?fly|crossing\s+field|only\s+my\s+railgun|god\s+knows|"
+    r"zenzenzense|sparkle|bauklötze|call\s+of\s+silence|to\s+the\s+beginning|magia|"
     r"crucifix\s+x|purupuru\s+pururin|shikanoko|demon\s+slayer|frieren|dandadan|dan\s+da\s+dan|"
     r"oshi\s+no\s+ko|jujutsu\s+kaisen|chainsaw\s+man|attack\s+on\s+titan|code\s+geass|evangelion|"
     r"spy\s*x\s*family|solo\s+leveling|sakamoto\s+days|cardcaptor\s+sakura|sailor\s+moon|one\s+piece|"
-    r"madoka\s+magica|fate/zero|angel\s+beats|bakemonogatari|k-?on!?|love\s+live|beastars)\b|"
+    r"madoka\s+magica|fate/zero|angel\s+beats|bakemonogatari|k-?on!?|love\s+live|beastars|gundam|digimon|naruto|bleach)\b|"
     r"アニメ|主題歌|結束バンド|泽野弘之|澤野弘之|花泽香菜|花澤香菜|番剧|新番|日漫|孤独摇滚|葬送的芙莉莲|"
     r"胆大党|我推的孩子|咒术回战|电锯人|鬼灭之刃|间谍过家家|进击的巨人|反叛的鲁路修|新世纪福音战士|"
-    r"百变小樱|魔卡少女樱|美少女战士|海贼王|航海王|春日影|鸟之诗|鳥の詩|魂のルフラン|恋爱循环)",
+    r"百变小樱|魔卡少女樱|美少女战士|海贼王|航海王|春日影|鸟之诗|鳥の詩|魂のルフラン|恋爱循环|"
+    r"ライラック|雑踏、僕らの街|花になって|残酷な天使のテーゼ|紅蓮の弓矢|前前前世|药屋少女|少女乐队的呐喊)",
     re.I,
 )
 

@@ -15,10 +15,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from .artist_fame import estimate_artist_fame
+from .catalog import ANCHOR_CATALOG
 from .config import OVERSEAS_GLOBAL_WEIGHTS
 from .models import CanonicalEntity, PlatformSignal, RepertoireTrack
 from .repertoire import match_repertoire
-from .resolver import ANCHOR_CATALOG
 from .song_cleaner import normalize_for_fuzzy
 
 ALL_REGIONS = ("CN", "AU", "JP", "TWHK", "US")
@@ -56,16 +56,16 @@ def normalize_signals(signals: List[PlatformSignal]) -> List[PlatformSignal]:
 
 
 def classify_trend_status(trendy: float, vel: float, classic_score: float) -> Tuple[str, str]:
-    """Return (status_code, readable Chinese/English trend badge)."""
+    """Return (status_code, bilingual English/Chinese trend badge)."""
     if vel >= 20.0 or trendy >= 88.0:
-        return "rising_fast", "🔥 急速上升"
+        return "rising_fast", "🔥 Rising Fast / 急速上升"
     if vel >= 8.0 or trendy >= 74.0:
-        return "rising", "📈 热度走高"
+        return "rising", "📈 Trending Up / 热度走高"
     if vel <= -8.0:
-        return "cooling", "📉 峰值回落"
+        return "cooling", "📉 Cooling / 峰值回落"
     if classic_score >= 85.0 and trendy < 60.0:
-        return "evergreen", "⭐ 经典常青"
-    return "steady", "⚡ 稳步流行"
+        return "evergreen", "⭐ Evergreen / 经典常青"
+    return "steady", "⚡ Steady / 稳步流行"
 
 
 def build_strategy_note(entity: CanonicalEntity) -> str:
@@ -73,33 +73,70 @@ def build_strategy_note(entity: CanonicalEntity) -> str:
     sf, tb, af, tr = m["song_fame"], m["tie_in_buzz"], m["artist_fame"], m["trendy"]
     cn7 = entity.region_scores.get("CN", {}).get("7d", 0.0)
     au7 = entity.region_scores.get("AU", {}).get("7d", 0.0)
-    prefix = "✓ 已在乐队歌单中。" if entity.in_repertoire else ""
+    en_prefix = "In !NVOLUTION setlist. " if entity.in_repertoire else ""
+    cn_prefix = "✓ 已在乐队歌单中。" if entity.in_repertoire else ""
 
     if entity.item_type in ("anime", "game"):
         if tr >= 85:
-            return f"{prefix}当前讨论度正处于高爆发期 (Trendy {int(tr)})，适合优先关注该作品的 OP/ED。"
+            return (
+                f"{en_prefix}Surging discussion right now (Trendy {int(tr)}) — prioritize its OP/ED tracks. / "
+                f"{cn_prefix}当前讨论度正处于高爆发期 (Trendy {int(tr)})，建议优先关注其 OP/ED。"
+            )
         if cn7 - au7 >= 25:
-            return f"{prefix}中区热度明显高于海外 (CN {int(cn7)} vs AU {int(au7)})，华语二次元专场反响极强。"
+            return (
+                f"{en_prefix}Much hotter in China than AU (CN {int(cn7)} vs AU {int(au7)}) — huge for Chinese ACG crowds. / "
+                f"{cn_prefix}中区热度显著高于澳洲 (CN {int(cn7)} vs AU {int(au7)})，华语二次元专场反响极强。"
+            )
         if au7 - cn7 >= 20:
-            return f"{prefix}海外/澳洲讨论度领跑 (AU {int(au7)} vs CN {int(cn7)})，适合本地漫展演出。"
-        return f"{prefix}中海外讨论度均衡，属于稳健高认知作品。"
+            return (
+                f"{en_prefix}Stronger in Australia/West (AU {int(au7)} vs CN {int(cn7)}) — great fit for local Sydney cons. / "
+                f"{cn_prefix}澳洲/海外讨论度领跑 (AU {int(au7)} vs CN {int(cn7)})，适合本地漫展演出。"
+            )
+        return (
+            f"{en_prefix}Balanced popularity across China and overseas — reliable crowd recognition. / "
+            f"{cn_prefix}中海外讨论度均衡，属于稳健高认知作品。"
+        )
 
-    # Song guidance based on 4-dimension Matrix shape
+    # Song guidance based on 4-dimension Matrix shape (bilingual EN / CN)
     if sf >= 85 and tb >= 82 and tr >= 75:
-        return f"{prefix}四维全能热门曲（歌红+番火+趋势高），悉尼混合观众场闭眼稳赢。"
+        return (
+            f"{en_prefix}All-rounder hit (famous song + hyped anime + strong trend) — safe win for mixed Sydney crowds. / "
+            f"{cn_prefix}四维全能热门曲（歌红+番火+趋势高），悉尼混合观众场闭眼稳赢。"
+        )
     if tr >= 85 and tb >= 80:
-        return f"{prefix}新番/高讨论度驱动的急速上升曲 (Trendy {int(tr)})，建议趁热度排进近期歌单。"
+        return (
+            f"{en_prefix}Fast-rising seasonal hit driven by show hype (Trendy {int(tr)}) — great near-term addition. / "
+            f"{cn_prefix}新番/高讨论度驱动的急速上升曲 (Trendy {int(tr)})，建议趁热度排进近期歌单。"
+        )
     if sf >= 82 and tb <= 35:
-        return f"{prefix}不靠动漫联动、纯靠歌曲本身出圈 (歌曲知名度 {int(sf)} / 联动 {int(tb)})，泛J-Pop/Vocaloid受众通吃。"
+        return (
+            f"{en_prefix}Stands on its own without an anime tie-in (Song Fame {int(sf)} / Tie-In {int(tb)}) — broad J-Pop/Vocaloid appeal. / "
+            f"{cn_prefix}不靠动漫联动、纯靠歌曲本身出圈 (歌曲知名度 {int(sf)} / 联动 {int(tb)})，泛J-Pop/Vocaloid受众通吃。"
+        )
     if cn7 - au7 >= 25:
-        return f"{prefix}中区/港台热度极高 (CN {int(cn7)} vs AU {int(au7)})，华语二次元场大杀器，纯西人漫展需搭配大众曲。"
+        return (
+            f"{en_prefix}Huge in China/TW (CN {int(cn7)} vs AU {int(au7)}) — killer for Chinese-heavy gigs; pair with mainstream hits at Western cons. / "
+            f"{cn_prefix}中区/港台热度极高 (CN {int(cn7)} vs AU {int(au7)})，华语二次元场大杀器，纯西人漫展需搭配大众曲。"
+        )
     if au7 - cn7 >= 20:
-        return f"{prefix}澳洲/欧美热度更高 (AU {int(au7)} vs CN {int(cn7)})，非常适合 Oz Comic-Con / SMASH! 等本地漫展。"
+        return (
+            f"{en_prefix}Hotter in Australia/US (AU {int(au7)} vs CN {int(cn7)}) — ideal for Oz Comic-Con / SMASH!. / "
+            f"{cn_prefix}澳洲/欧美热度更高 (AU {int(au7)} vs CN {int(cn7)})，非常适合 Oz Comic-Con / SMASH! 等本地漫展。"
+        )
     if sf >= 84 and tr < 58:
-        return f"{prefix}高知名经典常青曲 (歌曲知名度 {int(sf)})，不追短期热点、任何时候演都不会冷场。"
+        return (
+            f"{en_prefix}Evergreen classic (Song Fame {int(sf)}) — timeless sing-along regardless of seasonal hype. / "
+            f"{cn_prefix}高知名经典常青曲 (歌曲知名度 {int(sf)})，不追短期热点、任何时候演都不会冷场。"
+        )
     if af >= 90:
-        return f"{prefix}顶流歌手加持 (歌手知名度 {int(af)})，乐队现场极易带动熟悉该歌手的观众。"
-    return f"{prefix}表现均衡的候选曲目，可结合演出地区观众结构搭配使用。"
+        return (
+            f"{en_prefix}Backed by a marquee artist (Artist Fame {int(af)}) — strong live crowd pull. / "
+            f"{cn_prefix}顶流歌手加持 (歌手知名度 {int(af)})，乐队现场极易带动熟悉该歌手的观众。"
+        )
+    return (
+        f"{en_prefix}Balanced candidate — match to your venue's CN/AU audience split. / "
+        f"{cn_prefix}表现均衡的候选曲目，可结合演出地区观众结构搭配使用。"
+    )
 
 
 def score_entities(

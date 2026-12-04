@@ -9,12 +9,14 @@ from .bilibili import BilibiliIngestor, derive_mixin_key, sign_wbi_params
 from .moegirl import MoegirlIngestor
 from .netease import NetEaseSidecarIngestor
 from .reddit import RedditIngestor
+from .vocadb import VocaDBIngestor
 from .youtube import YouTubeRegionalIngestor
 
 ALL_INGESTORS = [
     AniListIngestor,
     BangumiIngestor,
     AnimeThemesIngestor,
+    VocaDBIngestor,
     YouTubeRegionalIngestor,
     RedditIngestor,
     AppleMusicRSSIngestor,
@@ -29,6 +31,7 @@ __all__ = [
     "AniListIngestor",
     "BangumiIngestor",
     "AnimeThemesIngestor",
+    "VocaDBIngestor",
     "YouTubeRegionalIngestor",
     "RedditIngestor",
     "AppleMusicRSSIngestor",

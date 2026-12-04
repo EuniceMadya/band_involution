@@ -9,6 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import load_settings
 from .pipeline import REGIONS_META, TrendRadarPipeline
+from .related import fetch_live_related_songs
+from .repertoire import parse_repertoire
 
 settings = load_settings()
 pipeline = TrendRadarPipeline(settings=settings)
@@ -92,6 +94,24 @@ def get_trends(
         "count": len(items),
         "entities": items,
     }
+
+
+@app.get("/api/related")
+def get_related_songs(
+    q: str = Query(..., min_length=1, max_length=80),
+    region: str = Query("ALL", pattern="^(ALL|CN|AU|JP|TWHK|US)$"),
+    window: str = Query("7d", pattern="^(7d|3m|6m|classic)$"),
+) -> Dict[str, Any]:
+    """Real-time Related Song Finder: discover & rank songs related to user input with the same 4D Matrix."""
+    snap = pipeline.get_latest_or_seed()
+    repertoire = parse_repertoire(settings.songs_html_path)
+    return fetch_live_related_songs(
+        query=q,
+        existing_entities=snap["entities"],
+        repertoire=repertoire,
+        region=region,
+        window=window,
+    )
 
 
 @app.get("/api/snapshot")

@@ -60,22 +60,33 @@ class YouTubeRegionalIngestor(BaseIngestor):
             except Exception:
                 pass
 
-            # 2. Targeted regional ACG/Anime/Vocaloid search (100 quota units per region = 400/day total)
-            try:
-                search_data = self._get_json(
-                    YT_SEARCH_URL,
-                    params={
-                        "part": "snippet",
-                        "type": "video",
-                        "videoCategoryId": "10",
-                        "regionCode": yt_region,
-                        "order": "viewCount",
-                        "publishedAfter": published_after,
-                        "q": "anime opening OR vocaloid OR anisong OR THE FIRST TAKE",
-                        "maxResults": 12,
-                        "key": self.settings.youtube_api_key,
-                    },
-                )
+            # 2. Dedicated category searches across anime / game OST / vocaloid / j-rock
+            #    (4 queries × 4 regions × 100 units = 1,600 units/day out of 10,000 free quota)
+            category_queries = [
+                ("anime opening OR anisong OR anime OP", "anime"),
+                ("video game OST OR Persona OST OR Honkai Star Rail OST OR NieR OST OR Expedition 33 OST", "game"),
+                ("vocaloid OR hatsune miku OR kasane teto OR DECO*27", "vocaloid"),
+                ("THE FIRST TAKE OR YOASOBI OR Kenshi Yonezu OR Mrs GREEN APPLE OR Ado OR Vaundy", "jrock"),
+            ]
+            for query_str, hint_cat in category_queries:
+                try:
+                    search_data = self._get_json(
+                        YT_SEARCH_URL,
+                        params={
+                            "part": "snippet",
+                            "type": "video",
+                            "videoCategoryId": "10",
+                            "regionCode": yt_region,
+                            "order": "viewCount",
+                            "publishedAfter": published_after,
+                            "q": query_str,
+                            "maxResults": 15,
+                            "key": self.settings.youtube_api_key,
+                        },
+                    )
+                except Exception:
+                    continue
+
                 for idx, item in enumerate(search_data.get("items", [])):
                     snippet = item.get("snippet") or {}
                     title = (snippet.get("title") or "").strip()
@@ -90,28 +101,25 @@ class YouTubeRegionalIngestor(BaseIngestor):
                     cat = classify_music_category(title, artist=channel)
                     if not cat:
                         continue
-                    is_meme = bool(_MEME_WORD_RE.search(title))
                     signals.append(
                         PlatformSignal(
                             source_id=self.source_id,
                             market="OVERSEAS",
                             region=reg_code,
-                            domain="meme" if is_meme else "music",
+                            domain="song",
                             entity_hint=title,
                             artist_hint=channel,
-                            raw_score=float(max(1, 15 - idx)) * 25000.0,
+                            raw_score=float(max(1, 18 - idx)) * 25000.0,
                             url=f"https://www.youtube.com/watch?v={vid}",
                             extra={
                                 "region_code": yt_region,
                                 "rank": idx + 1,
-                                "via": "search",
+                                "via": f"search:{hint_cat}",
                                 "category": cat,
-                                "allow_dynamic_spawn": False,  # Search titles are often noisy MV strings; score verified songs
+                                "allow_dynamic_spawn": True,  # Pure song title extracted cleanly by song_cleaner
                             },
                         )
                     )
-            except Exception:
-                pass
 
         return signals
 

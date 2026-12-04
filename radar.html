@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow, noarchive">
   <title>Trend Radar | !NVOLUTION</title>
   <link rel="shortcut icon" type="image/png" href="logos/involution%20band%20logo%20dark.png">
@@ -329,6 +329,37 @@
     .sub-jrock { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
     .sub-game { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
     .sub-vocaloid { background: rgba(6, 182, 212, 0.16); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.38); }
+    .rel-badge {
+      display: inline-block;
+      padding: 0.08rem 0.44rem;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      white-space: nowrap;
+    }
+
+    /* Real-Time Related Song Finder Bar */
+    .related-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      padding-top: 0.75rem;
+      border-top: 1px dashed var(--glass-border);
+    }
+    .related-status {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent-cyan);
+      display: none;
+    }
+    .related-status.open {
+      display: block;
+    }
 
     /* Right 4-Dimension Matrix Card */
     .matrix-chart-box {
@@ -475,6 +506,373 @@
       color: var(--text-primary);
       line-height: 1.45;
     }
+
+    /* Mobile-only UI chrome (hidden cleanly on desktop) */
+    .mobile-action-row,
+    .mobile-sheet-header,
+    .mobile-sheet-backdrop,
+    .mobile-bottom-nav,
+    .mobile-only-input,
+    .rank-chevron {
+      display: none;
+    }
+    .related-bar-actions {
+      display: inline-flex;
+      gap: 0.45rem;
+    }
+    .tab-btn-inner {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+    }
+
+    /* Responsive Mobile-App Adaptation (<= 900px) */
+    @media (max-width: 900px) {
+      .radar-topbar .container,
+      .radar-main .container {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+      }
+      .desktop-only {
+        display: none !important;
+      }
+      .radar-topbar {
+        padding: 0.48rem 0;
+      }
+      .radar-topbar-inner {
+        flex-wrap: nowrap;
+        gap: 0.45rem;
+      }
+      .radar-brand img {
+        height: 22px;
+      }
+      .radar-pill {
+        font-size: 0.65rem;
+        padding: 0.16rem 0.48rem;
+      }
+      .radar-main {
+        padding: 0.75rem 0 calc(5.2rem + env(safe-area-inset-bottom, 0px));
+      }
+      .radar-panel {
+        padding: 0.85rem 0.85rem;
+        border-radius: 12px;
+      }
+      .controls-card {
+        gap: 0.6rem;
+        margin-bottom: 0.85rem;
+      }
+
+      /* 4 equal-width 2-line tabs fit cleanly on a single row */
+      #window-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        width: 100%;
+        gap: 0.2rem;
+      }
+      #window-tabs .seg-tab {
+        padding: 0.4rem 0.18rem;
+        font-size: 0.72rem;
+        line-height: 1.2;
+        text-align: center;
+        white-space: normal;
+      }
+      #window-tabs .tab-btn-inner {
+        flex-direction: column;
+        gap: 0.06rem;
+      }
+      #window-tabs .tab-sep {
+        display: none;
+      }
+      #window-tabs .tab-cn {
+        font-size: 0.66rem;
+        opacity: 0.88;
+      }
+
+      /* Compact 1-tap toggle pills so #1-#5 songs show immediately above the fold */
+      .mobile-action-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+        width: 100%;
+      }
+      .mobile-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        padding: 0.5rem 0.6rem;
+        border-radius: 9px;
+        border: 1px solid var(--glass-border);
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mobile-toggle-btn.active {
+        border-color: var(--accent-primary);
+        color: var(--accent-primary);
+        background: rgba(230, 25, 0, 0.1);
+      }
+
+      /* Collapsible Filters & Search Section on Mobile */
+      .mobile-filters-drawer {
+        display: none;
+        flex-direction: column;
+        gap: 0.55rem;
+        padding-top: 0.55rem;
+        border-top: 1px dashed var(--glass-border);
+      }
+      .mobile-filters-drawer.mobile-open {
+        display: flex;
+      }
+      .mobile-only-input {
+        display: block;
+      }
+      .mobile-filters-drawer .dropdown-bar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+        width: 100%;
+      }
+      .mobile-filters-drawer .ctrl-label {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.22rem;
+        font-size: 0.68rem;
+        width: 100%;
+      }
+      .radar-select, .radar-input {
+        width: 100% !important;
+        min-width: 0 !important;
+        font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+        padding: 0.48rem 0.6rem;
+      }
+
+      /* Collapsible Related Finder on Mobile */
+      .related-bar {
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+        padding-top: 0.6rem;
+      }
+      .related-bar.mobile-open {
+        display: flex;
+      }
+      .related-bar-actions {
+        display: flex;
+        gap: 0.45rem;
+      }
+      .related-bar-actions .radar-btn {
+        flex: 1;
+        justify-content: center;
+      }
+
+      /* Full-height native scrolling leaderboard (no cramped nested scrollbox) */
+      .workspace-grid {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+      }
+      .rank-list {
+        max-height: none;
+        overflow-y: visible;
+        padding-right: 0;
+        gap: 0.55rem;
+      }
+      .rank-item {
+        grid-template-columns: 28px minmax(0, 1fr) auto;
+        gap: 0.55rem;
+        padding: 0.78rem 0.72rem;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .rank-item:hover {
+        transform: none;
+      }
+      .rank-title {
+        font-size: 0.94rem;
+      }
+      .rank-sub {
+        font-size: 0.75rem;
+      }
+      .rank-score {
+        font-size: 0.98rem;
+      }
+      .trend-chip {
+        font-size: 0.64rem;
+        padding: 0.1rem 0.36rem;
+      }
+      .rank-chevron {
+        display: inline-block;
+        color: var(--text-secondary);
+        font-size: 0.72rem;
+        opacity: 0.7;
+      }
+
+      /* Native Slide-Up Bottom Sheet for 4D Matrix on Mobile */
+      .mobile-sheet-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 110;
+        background: rgba(0, 0, 0, 0.62);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 220ms ease;
+      }
+      .mobile-sheet-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      #matrix-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 120;
+        max-height: 90dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 18px 18px 0 0;
+        padding: 0 0.9rem calc(1.3rem + env(safe-area-inset-bottom, 0px));
+        background: var(--bg-primary);
+        border: 1px solid var(--glass-border);
+        border-bottom: none;
+        box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+        transform: translateY(105%);
+        transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #matrix-panel.mobile-sheet-open {
+        transform: translateY(0);
+      }
+      .mobile-sheet-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--bg-primary);
+        padding: 0.55rem 0 0.6rem;
+        margin: 0 -0.9rem 0.65rem;
+        padding-left: 0.9rem;
+        padding-right: 0.9rem;
+        border-bottom: 1px solid var(--glass-border);
+        touch-action: none;
+      }
+      .sheet-grab-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--text-secondary);
+        opacity: 0.45;
+        margin-bottom: 0.45rem;
+      }
+      .sheet-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 0.5rem;
+      }
+      .sheet-song-preview {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+
+      /* Horizontal swipeable benchmark chips on mobile */
+      .benchmark-strip {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 0.25rem;
+      }
+      .benchmark-strip::-webkit-scrollbar {
+        display: none;
+      }
+      .bench-chip {
+        flex: 0 0 auto;
+        white-space: nowrap;
+      }
+      .matrix-chart-box {
+        padding: 0.45rem;
+      }
+      .axis-picker-row {
+        display: none;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+      }
+      .axis-picker-row.open {
+        display: grid;
+      }
+      .axis-picker-row .ctrl-label {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.2rem;
+      }
+      .axis-picker-row .panel-meta {
+        grid-column: 1 / -1;
+      }
+      .region-mini-strip {
+        gap: 0.3rem;
+      }
+      .region-mini-val {
+        font-size: 0.86rem;
+      }
+
+      /* Sticky Mobile Bottom Navigation Bar */
+      .mobile-bottom-nav {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 0.45rem;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 95;
+        background: var(--glass-bg);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-top: 1px solid var(--glass-border);
+        padding: 0.48rem 0.75rem calc(0.48rem + env(safe-area-inset-bottom, 0px));
+      }
+      .mobile-nav-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        padding: 0.56rem 0.65rem;
+        border-radius: 10px;
+        border: 1px solid var(--glass-border);
+        background: var(--bg-secondary);
+        color: var(--text-secondary);
+        font-family: var(--font-body);
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mobile-nav-btn.active {
+        background: var(--accent-gradient);
+        color: #ffffff;
+        border-color: transparent;
+      }
+    }
   </style>
 </head>
 <body>
@@ -482,16 +880,16 @@
   <!-- Unlisted Top Bar (no links from homepage or public nav) -->
   <header class="radar-topbar">
     <div class="container radar-topbar-inner">
-      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: nowrap; min-width: 0;">
         <a href="index.html" class="radar-brand" title="Back to !NVOLUTION">
           <img src="logos/involution%20band%20logo%20bright.png" alt="!NVOLUTION" class="logo-img">
         </a>
-        <span class="radar-pill accent">// UNLISTED_RADAR</span>
+        <span class="radar-pill accent desktop-only">// UNLISTED_RADAR</span>
         <span id="mode-status-pill" class="radar-pill warn">Loading...</span>
       </div>
-      <div style="display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap;">
-        <span id="last-sync-label" class="panel-meta">Sync: --</span>
-        <button id="btn-toggle-backend" class="radar-btn" type="button">⚙ 数据源</button>
+      <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: nowrap;">
+        <span id="last-sync-label" class="panel-meta desktop-only">Sync: --</span>
+        <button id="btn-toggle-backend" class="radar-btn" type="button" title="Sources / 数据源">⚙ <span class="desktop-only">Sources / 数据源</span></button>
         <div class="theme-switcher" id="theme-switcher">
           <button class="theme-btn" data-theme="dark" aria-label="Dark Theme" title="Dark Theme"></button>
           <button class="theme-btn" data-theme="bright" aria-label="Bright Theme" title="Bright Theme"></button>
@@ -523,63 +921,85 @@
         <div class="controls-row">
           <!-- 1. 4 Time-Window Leaderboards -->
           <div class="seg-group" id="window-tabs" role="tablist" aria-label="Leaderboard Time Window">
-            <button class="seg-tab active" data-window="7d" type="button">近一周旬榜</button>
-            <button class="seg-tab" data-window="3m" type="button">近三月榜</button>
-            <button class="seg-tab" data-window="6m" type="button">近半年旬榜</button>
-            <button class="seg-tab" data-window="classic" type="button">经典榜</button>
+            <button class="seg-tab active" data-window="7d" type="button"><span class="tab-btn-inner"><span class="tab-en">7d Weekly</span><span class="tab-sep">/</span><span class="tab-cn">近一周</span></span></button>
+            <button class="seg-tab" data-window="3m" type="button"><span class="tab-btn-inner"><span class="tab-en">3m Quarter</span><span class="tab-sep">/</span><span class="tab-cn">近三月</span></span></button>
+            <button class="seg-tab" data-window="6m" type="button"><span class="tab-btn-inner"><span class="tab-en">6m Half</span><span class="tab-sep">/</span><span class="tab-cn">近半年</span></span></button>
+            <button class="seg-tab" data-window="classic" type="button"><span class="tab-btn-inner"><span class="tab-en">Classic</span><span class="tab-sep">/</span><span class="tab-cn">经典榜</span></span></button>
           </div>
 
-          <input id="search-input" type="search" class="radar-input" style="width: 210px;"
-            placeholder="搜索歌名 / 动漫 / 歌手...">
+          <input id="search-input" type="search" class="radar-input desktop-only" style="width: 245px;"
+            placeholder="Search song / anime / artist (搜索)...">
         </div>
 
-        <div class="controls-row">
+        <!-- Mobile-only 1-tap toggle pills (keeps chart visible above the fold on phones) -->
+        <div class="mobile-action-row">
+          <button id="btn-mobile-filters" class="mobile-toggle-btn" type="button">🎛 Filters / 筛选 <span id="mobile-filter-summary" style="opacity:0.75;">(ALL)</span></button>
+          <button id="btn-mobile-related" class="mobile-toggle-btn" type="button">🔍 Related / 实时找相关曲</button>
+        </div>
+
+        <div class="controls-row mobile-filters-drawer" id="mobile-filters-drawer">
+          <!-- Mobile search input inside filters drawer -->
+          <input id="search-input-mobile" type="search" class="radar-input mobile-only-input"
+            placeholder="Quick filter in list / 列表内关键词筛选...">
+
           <!-- 2. Clean Dropdowns: Category (+ Song Sub-Category) + Region -->
           <div class="dropdown-bar">
             <label class="ctrl-label">
-              分类:
+              Category / 分类:
               <select id="sel-type" class="radar-select" aria-label="Main Category">
-                <option value="song" selected>歌曲 (Songs)</option>
-                <option value="anime">动漫 (Anime)</option>
-                <option value="game">游戏 (Games)</option>
+                <option value="song" selected>Songs / 歌曲</option>
+                <option value="anime">Anime / 动漫</option>
+                <option value="game">Games / 游戏</option>
               </select>
             </label>
 
             <label class="ctrl-label" id="subcat-wrap">
-              歌曲子类:
+              Sub-type / 子类:
               <select id="sel-subcat" class="radar-select" aria-label="Song Subcategory">
-                <option value="all" selected>全部歌曲 (统一排序)</option>
-                <option value="anime">动漫曲</option>
+                <option value="all" selected>All Songs / 全部歌曲</option>
+                <option value="anime">Anime Songs / 动漫曲</option>
                 <option value="jrock">J-Rock / J-Pop</option>
-                <option value="game">游戏曲</option>
+                <option value="game">Game Songs / 游戏曲</option>
                 <option value="vocaloid">Vocaloid</option>
               </select>
             </label>
 
             <label class="ctrl-label">
-              地区:
+              Region / 地区:
               <select id="sel-region" class="radar-select" aria-label="Region">
-                <option value="ALL" selected>全部地区 (All)</option>
-                <option value="CN">中国 (CN)</option>
-                <option value="AU">澳洲 (AU / Sydney)</option>
-                <option value="JP">日本 (JP)</option>
-                <option value="TWHK">港台 / 东南亚 (TW/HK)</option>
-                <option value="US">欧美 (US)</option>
+                <option value="ALL" selected>All Regions / 全部地区</option>
+                <option value="CN">China / 中国 (CN)</option>
+                <option value="AU">Australia / 澳洲 (AU)</option>
+                <option value="JP">Japan / 日本 (JP)</option>
+                <option value="TWHK">TW &amp; HK / 港台东南亚</option>
+                <option value="US">US &amp; West / 欧美 (US)</option>
               </select>
             </label>
 
             <label class="ctrl-label" id="rep-filter-wrap">
-              乐队歌单:
+              Setlist / 歌单:
               <select id="sel-repertoire" class="radar-select" aria-label="Setlist Filter">
-                <option value="all" selected>全部</option>
-                <option value="gap">仅看未翻唱</option>
-                <option value="covered">仅看已收录</option>
+                <option value="all" selected>All / 全部</option>
+                <option value="gap">Uncovered / 仅看未翻唱</option>
+                <option value="covered">In Setlist / 仅看已收录</option>
               </select>
             </label>
           </div>
 
-          <span id="list-summary-meta" class="panel-meta">0 items</span>
+          <span id="list-summary-meta" class="panel-meta">0 items / 共 0 条</span>
         </div>
+
+        <!-- 3. Real-Time Related Song Finder -->
+        <div class="related-bar" id="related-bar">
+          <span class="ctrl-label desktop-only" style="font-weight: 700; color: var(--text-primary);">🔍 Related Finder / 实时相关曲排序:</span>
+          <input id="related-query-input" type="search" class="radar-input" style="flex: 1; min-width: 250px;"
+            placeholder="Type any anime song, show, or artist (输入任意动漫曲/番剧/歌手，如 Idol / 孤独摇滚 / YOASOBI)...">
+          <div class="related-bar-actions">
+            <button id="btn-find-related" class="radar-btn primary" type="button">Find &amp; Rank / 实时查找并排序</button>
+            <button id="btn-exit-related" class="radar-btn" type="button" style="display: none;">✕ Back to Chart / 返回总榜</button>
+          </div>
+        </div>
+        <div id="related-status" class="related-status"></div>
       </section>
 
       <!-- Main 2-Column Stage: Left Clean Leaderboard | Right 4-Dimension Evaluation Matrix -->
@@ -588,19 +1008,29 @@
         <!-- Left: Pure Song / Anime / Game Leaderboard -->
         <div class="radar-panel">
           <div class="panel-header">
-            <h2 class="panel-title" id="list-heading">近一周旬榜 &mdash; 全部歌曲</h2>
-            <span class="panel-meta">点击任意条目在右侧 Matrix 对比</span>
+            <h2 class="panel-title" id="list-heading">7d Weekly / 近一周旬榜 &mdash; All Songs / 全部歌曲</h2>
+            <span class="panel-meta">Tap / Click any row to compare / 点击任意条目查看 4 维矩阵</span>
           </div>
           <div class="rank-list" id="rank-list"></div>
         </div>
 
-        <!-- Right: 4-Dimension Matrix (Song Fame / Tie-In Buzz / Artist Fame / Trendy) -->
+        <!-- Mobile Backdrop for Slide-Up Matrix Sheet -->
+        <div id="mobile-sheet-backdrop" class="mobile-sheet-backdrop"></div>
+
+        <!-- Right (Desktop) / Slide-Up Bottom Sheet (Mobile): 4-Dimension Matrix -->
         <div class="radar-panel" id="matrix-panel">
+          <div class="mobile-sheet-header" id="mobile-sheet-header">
+            <div class="sheet-grab-handle"></div>
+            <div class="sheet-header-row">
+              <span id="sheet-song-preview" class="sheet-song-preview">4D Matrix / 4维评估矩阵</span>
+              <button id="btn-close-sheet" class="radar-btn" type="button">✕ Close / 返回榜单</button>
+            </div>
+          </div>
           <div class="panel-header">
-            <h2 class="panel-title">4维评估 Matrix</h2>
+            <h2 class="panel-title">4D Evaluation Matrix / 4维评估矩阵</h2>
             <div class="seg-group" id="matrix-view-tabs">
-              <button class="seg-tab active" data-mview="radar" type="button" style="padding: 0.28rem 0.65rem; font-size: 0.74rem;">4维雷达图</button>
-              <button class="seg-tab" data-mview="scatter" type="button" style="padding: 0.28rem 0.65rem; font-size: 0.74rem;">2D 矩阵对比</button>
+              <button class="seg-tab active" data-mview="radar" type="button" style="padding: 0.28rem 0.65rem; font-size: 0.74rem;">4D Radar / 4维雷达图</button>
+              <button class="seg-tab" data-mview="scatter" type="button" style="padding: 0.28rem 0.65rem; font-size: 0.74rem;">2D Scatter / 2D 矩阵</button>
             </div>
           </div>
 
@@ -610,29 +1040,29 @@
           <!-- Custom Axis Selector (shown in 2D Scatter view) -->
           <div class="axis-picker-row" id="axis-picker-row">
             <label class="ctrl-label">
-              X 轴:
+              X Axis / X轴:
               <select id="sel-x-axis" class="radar-select" style="padding: 0.3rem 0.55rem; font-size: 0.78rem;">
-                <option value="song_fame" selected>歌曲本身有名程度</option>
-                <option value="tie_in_buzz">联动动漫/游戏讨论度</option>
-                <option value="artist_fame">歌手知名度</option>
-                <option value="trendy">Trendy 程度</option>
+                <option value="song_fame" selected>Song Fame / 歌曲本身有名程度</option>
+                <option value="tie_in_buzz">Tie-In Buzz / 联动动漫游戏讨论度</option>
+                <option value="artist_fame">Artist Fame / 歌手知名度</option>
+                <option value="trendy">Trendy / 趋势上升度</option>
               </select>
             </label>
             <label class="ctrl-label">
-              Y 轴:
+              Y Axis / Y轴:
               <select id="sel-y-axis" class="radar-select" style="padding: 0.3rem 0.55rem; font-size: 0.78rem;">
-                <option value="trendy" selected>Trendy 程度 (上升趋势)</option>
-                <option value="tie_in_buzz">联动动漫/游戏讨论度</option>
-                <option value="song_fame">歌曲本身有名程度</option>
-                <option value="artist_fame">歌手知名度</option>
+                <option value="trendy" selected>Trendy / 趋势上升度</option>
+                <option value="tie_in_buzz">Tie-In Buzz / 联动动漫游戏讨论度</option>
+                <option value="song_fame">Song Fame / 歌曲本身有名程度</option>
+                <option value="artist_fame">Artist Fame / 歌手知名度</option>
               </select>
             </label>
-            <span class="panel-meta">点大小 = 歌手知名度</span>
+            <span class="panel-meta">Dot size = Artist Fame / 点大小 = 歌手知名度</span>
           </div>
 
           <!-- SVG Chart Container -->
           <div class="matrix-chart-box">
-            <svg id="matrix-svg" viewBox="0 0 480 315" style="width: 100%; height: auto; display: block;"
+            <svg id="matrix-svg" viewBox="0 0 520 330" style="width: 100%; height: auto; display: block;"
               aria-label="4-Dimension Song Evaluation Matrix"></svg>
           </div>
 
@@ -641,41 +1071,44 @@
             <div class="detail-head">
               <div>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                  <span class="detail-title" id="det-title">请选择一首歌</span>
+                  <span class="detail-title" id="det-title">Select a song / 请选择一首歌</span>
                   <span id="det-trend-badge" class="trend-chip trend-steady">--</span>
-                  <span id="det-rep-badge" class="radar-pill ok" style="display: none;">✓ 乐队已收录</span>
+                  <span id="det-rep-badge" class="radar-pill ok" style="display: none;">✓ In Setlist / 已收录</span>
                 </div>
                 <div class="detail-sub" id="det-sub"></div>
               </div>
-              <span class="panel-meta" id="det-vel">7d 趋势: --</span>
+              <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+                <span class="panel-meta" id="det-vel">Trend / 趋势: --</span>
+                <button id="btn-det-related" class="radar-btn" type="button" style="padding: 0.26rem 0.6rem; font-size: 0.72rem;">🔍 Find Related / 找相关曲</button>
+              </div>
             </div>
 
             <!-- 4 Exact Matrix Metric Bars -->
             <div class="metric-bars">
               <div>
                 <div class="metric-row-top">
-                  <span>歌曲本身有名程度</span>
+                  <span>Song Fame / 歌曲本身有名程度</span>
                   <strong id="m-song-fame">--</strong>
                 </div>
                 <div class="metric-track"><div id="bar-song-fame" class="metric-fill" style="width:0%; background:#f59e0b;"></div></div>
               </div>
               <div>
                 <div class="metric-row-top">
-                  <span>联动动漫/游戏讨论度</span>
+                  <span>Tie-In Buzz / 联动动漫游戏讨论度</span>
                   <strong id="m-tie-in">--</strong>
                 </div>
                 <div class="metric-track"><div id="bar-tie-in" class="metric-fill" style="width:0%; background:#38bdf8;"></div></div>
               </div>
               <div>
                 <div class="metric-row-top">
-                  <span>歌手知名度</span>
+                  <span>Artist Fame / 歌手知名度</span>
                   <strong id="m-artist-fame">--</strong>
                 </div>
                 <div class="metric-track"><div id="bar-artist-fame" class="metric-fill" style="width:0%; background:#c084fc;"></div></div>
               </div>
               <div>
                 <div class="metric-row-top">
-                  <span>Trendy 程度 (上升趋势)</span>
+                  <span>Trendy / 热度上升趋势</span>
                   <strong id="m-trendy">--</strong>
                 </div>
                 <div class="metric-track"><div id="bar-trendy" class="metric-fill" style="width:0%; background:#ef4444;"></div></div>
@@ -686,13 +1119,19 @@
             <div class="region-mini-strip" id="region-mini-strip"></div>
 
             <!-- Band Takeaway -->
-            <div class="strategy-box" id="det-strategy">点击左侧榜单任意歌曲，即可在上方 4 维 Matrix 中与代表性标杆歌曲直接对比。</div>
+            <div class="strategy-box" id="det-strategy">Click any song on the leaderboard to compare it against benchmark tracks in the 4D Matrix. / 点击左侧榜单任意歌曲，在上方 4 维 Matrix 中与代表性标杆曲对比。</div>
           </div>
         </div>
 
       </section>
     </div>
   </main>
+
+  <!-- Mobile-Only Sticky Bottom Nav Bar (Chart <-> 4D Matrix Sheet) -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile View Switcher">
+    <button id="btn-mnav-chart" class="mobile-nav-btn active" type="button">🏆 Chart / 榜单</button>
+    <button id="btn-mnav-matrix" class="mobile-nav-btn" type="button">📊 Matrix / 4维矩阵</button>
+  </nav>
 
   <script src="radar.js"></script>
 </body>

@@ -13,6 +13,7 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
+from radar_backend.catalog import ANCHOR_CATALOG
 from radar_backend.config import DEFAULT_SONGS_HTML, Settings
 from radar_backend.filters import (
     classify_music_category,
@@ -22,10 +23,13 @@ from radar_backend.filters import (
 )
 from radar_backend.ingestors import BaseIngestor, derive_mixin_key, sign_wbi_params
 from radar_backend.ingestors.animethemes import parse_jikan_theme_line
+from radar_backend.ingestors.bangumi import BangumiIngestor
 from radar_backend.ingestors.netease import NetEaseSidecarIngestor
 from radar_backend.ingestors.reddit import parse_reddit_atom_rss
+from radar_backend.ingestors.vocadb import VocaDBIngestor
 from radar_backend.models import PlatformSignal
 from radar_backend.pipeline import TrendRadarPipeline
+from radar_backend.related import fetch_live_related_songs, find_related_in_snapshot
 from radar_backend.repertoire import match_repertoire, parse_repertoire
 from radar_backend.resolver import EntityResolver
 from radar_backend.scoring import normalize_signals
@@ -288,6 +292,163 @@ class TrendRadarTests(unittest.TestCase):
         title, artist = parse_jikan_theme_line('1: "Otonoke (オトノケ)" by Creepy Nuts (eps 1-12)')
         self.assertEqual(title, "Otonoke (オトノケ)")
         self.assertEqual(artist, "Creepy Nuts")
+
+    def test_expanded_catalog_coverage_and_integrity(self) -> None:
+        ids = [a["entity_id"] for a in ANCHOR_CATALOG]
+        self.assertEqual(len(ids), len(set(ids)), "Duplicate entity_id in ANCHOR_CATALOG")
+
+        counts: Dict[tuple, int] = {}
+        titles = set()
+        for a in ANCHOR_CATALOG:
+            key = (a["item_type"], a["sub_category"])
+            counts[key] = counts.get(key, 0) + 1
+            titles.add(a["canonical_title"])
+            self.assertEqual(set(a["seed_regions"].keys()), {"CN", "AU", "JP", "TWHK", "US"})
+            self.assertEqual(set(a["seed_matrix"].keys()), {"song_fame", "tie_in_buzz", "artist_fame", "trendy"})
+
+        self.assertGreaterEqual(counts.get(("song", "anime"), 0), 40)
+        self.assertGreaterEqual(counts.get(("song", "game"), 0), 20)
+        self.assertGreaterEqual(counts.get(("song", "vocaloid"), 0), 15)
+        self.assertGreaterEqual(counts.get(("song", "jrock"), 0), 12)
+        self.assertGreaterEqual(counts.get(("anime", "anime"), 0), 15)
+        self.assertGreaterEqual(counts.get(("game", "game"), 0), 15)
+
+        # Spot-check 2025-2026 Anime hits & Global ACG Gacha / RPG / Indie Game OSTs
+        for expected in ("IRIS OUT", "lulu.", "AIZO", "Lumière", "Wildfire", "Polumnia Omnia", "Tetoris", "Silksong"):
+            self.assertTrue(any(expected in t for t in titles), f"Missing expected entry: {expected}")
+
+    def test_vocadb_and_bangumi_games_ingestors(self) -> None:
+        settings = Settings()
+        voc = VocaDBIngestor(settings)
+
+        def fake_voc_get(url: str, params: Dict | None = None, headers: Dict | None = None):
+            if "top-rated" in url:
+                return [
+                    {
+                        "id": 999001,
+                        "defaultName": "New SynthV Banger",
+                        "artistString": "DECO*27 feat. Hatsune Miku",
+                        "ratingScore": 350,
+                        "favoritedTimes": 180,
+                        "publishDate": "2026-03-01T00:00:00Z",
+                    }
+                ]
+            return {"items": []}
+
+        voc._get_json = fake_voc_get  # type: ignore[method-assign]
+        voc_sigs = voc.fetch_signals()
+        self.assertGreaterEqual(len(voc_sigs), 1)
+
+        bgm = BangumiIngestor(settings)
+        bgm._get_json = lambda url, params=None, headers=None: []  # type: ignore[method-assign]
+
+        def fake_bgm_post(url: str, payload: Dict, headers: Dict | None = None):
+            stype = payload["filter"]["type"][0]
+            if stype == 4:
+                return {
+                    "data": [
+                        {
+                            "id": 444444,
+                            "name": "Metaphor: ReFantazio",
+                            "name_cn": "暗喻幻想：ReFantazio",
+                            "collection": {"doing": 8500},
+                            "rating": {"score": 8.2, "total": 12000},
+                        }
+                    ]
+                }
+            return {"data": []}
+
+        bgm._post_json = fake_bgm_post  # type: ignore[method-assign]
+        bgm_sigs = bgm.fetch_signals()
+        self.assertEqual(len(bgm_sigs), 1)
+        self.assertEqual(bgm_sigs[0].domain, "game")
+
+        resolver = EntityResolver()
+        entities, _ = resolver.build_entities_from_signals(voc_sigs + bgm_sigs, include_seed_anchors=False)
+        self.assertIn("dyn-song-new-synthv-banger", entities)
+        self.assertEqual(entities["dyn-song-new-synthv-banger"].sub_category, "vocaloid")
+        self.assertIn("dyn-game-暗喻幻想-refantazio", entities)
+        self.assertEqual(entities["dyn-game-暗喻幻想-refantazio"].item_type, "game")
+
+    def test_related_song_finder_local_and_live_scoring(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            settings = Settings(
+                db_path=tmp_path / "rel.db",
+                songs_html_path=DEFAULT_SONGS_HTML,
+                snapshot_output_path=tmp_path / "snap.json",
+            )
+            pipe = TrendRadarPipeline(settings=settings)
+            snap = pipe.run_sync(seed_only=True)
+
+            # Local related search for Idol should pull Idol + same artist YOASOBI + same franchise
+            local_rel = find_related_in_snapshot("Idol", snap["entities"])
+            rel_titles = {e["canonical_title"] for e in local_rel}
+            self.assertIn("Idol", rel_titles)
+            self.assertIn("Yoru ni Kakeru", rel_titles)
+            self.assertIn("Yuusha", rel_titles)
+            self.assertTrue(all(e.get("relation_tag") for e in local_rel))
+
+            # Verify live discovery with mocked requests produces identical 4-window + 4-axis Matrix schema
+            from unittest.mock import patch
+
+            class _MockResp:
+                def __init__(self, payload: Dict, ok: bool = True):
+                    self._payload = payload
+                    self.ok = ok
+
+                def json(self) -> Dict:
+                    return self._payload
+
+            def fake_post(self_sess, url, json=None, timeout=10):
+                return _MockResp(
+                    {
+                        "data": {
+                            "Media": {
+                                "id": 150672,
+                                "idMal": 52034,
+                                "title": {"english": "Oshi no Ko", "romaji": "Oshi no Ko"},
+                                "popularity": 380000,
+                                "trending": 45,
+                                "averageScore": 86,
+                                "seasonYear": 2023,
+                                "recommendations": {"nodes": []},
+                            }
+                        }
+                    }
+                )
+
+            def fake_get(self_sess, url, params=None, timeout=10):
+                if "jikan.moe" in url:
+                    return _MockResp(
+                        {
+                            "data": {
+                                "openings": ['1: "Idol" by YOASOBI'],
+                                "endings": ['1: "Mephisto" by QUEEN BEE'],
+                            }
+                        }
+                    )
+                if "itunes.apple.com" in url:
+                    return _MockResp({"results": []})
+                return _MockResp({"items": []})
+
+            repertoire = parse_repertoire(DEFAULT_SONGS_HTML)
+            with patch("requests.Session.post", fake_post), patch("requests.Session.get", fake_get):
+                live_res = fetch_live_related_songs(
+                    "Idol",
+                    snap["entities"],
+                    repertoire,
+                    region="AU",
+                    window="7d",
+                )
+
+            self.assertGreaterEqual(live_res["count"], 3)
+            mephisto = next((e for e in live_res["entities"] if e["canonical_title"] == "Mephisto"), None)
+            self.assertIsNotNone(mephisto)
+            assert mephisto is not None
+            self.assertEqual(set(mephisto["matrix"].keys()), {"song_fame", "tie_in_buzz", "artist_fame", "trendy"})
+            self.assertEqual(set(mephisto["region_scores"]["ALL"].keys()), {"7d", "3m", "6m", "classic"})
+            self.assertIn(" / ", mephisto["strategy_note"])
 
 
 if __name__ == "__main__":

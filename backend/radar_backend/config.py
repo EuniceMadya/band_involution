@@ -138,10 +138,17 @@ SOURCES_META: Dict[str, Dict[str, str]] = {
     },
     "animethemes": {
         "id": "animethemes",
-        "name": "AnimeThemes",
+        "name": "AnimeThemes / Jikan",
         "market": "BOTH",
         "signal_type": "metadata",
         "notes": "Maps anime franchises to canonical OP/ED song titles & artists",
+    },
+    "vocadb": {
+        "id": "vocadb",
+        "name": "VocaDB",
+        "market": "OVERSEAS",
+        "signal_type": "music",
+        "notes": "Free public VocaDB REST API — live 7d/3m/classic Vocaloid & SynthV charts",
     },
 }
 

@@ -1,4 +1,4 @@
-"""Core data models for canonical entities, raw signals, and scored radar snapshots."""
+"""Core data models for the simplified !NVOLUTION Trend Radar (Songs / Anime / Games + 4-Metric Matrix)."""
 
 from __future__ import annotations
 
@@ -8,17 +8,17 @@ from typing import Any, Dict, List, Optional
 
 @dataclass
 class PlatformSignal:
-    """Single normalized or raw observation from one platform/region."""
+    """Single observation from one platform/region."""
 
-    source_id: str  # e.g., 'anilist', 'bangumi', 'youtube', 'reddit', 'netease', 'bilibili_kichiku', 'moegirl'
-    market: str  # 'CN' or 'OVERSEAS'
+    source_id: str
+    market: str  # 'CN' or 'OVERSEAS' or 'BOTH'
     region: str  # 'CN', 'AU', 'US', 'JP', 'TWHK', 'GLOBAL'
-    domain: str  # 'music' or 'meme'
-    entity_hint: str  # Raw title / song / meme phrase returned by the source
+    domain: str  # 'song', 'anime', 'game', 'meme'
+    entity_hint: str
     anime_hint: str = ""
     artist_hint: str = ""
-    raw_score: float = 0.0  # Platform-native metric (views, karma, rank weight, edit burst)
-    normalized_score: float = 0.0  # Computed 0-100 percentile/log-scaled score
+    raw_score: float = 0.0
+    normalized_score: float = 0.0
     url: str = ""
     extra: Dict[str, Any] = field(default_factory=dict)
 
@@ -51,7 +51,7 @@ class RepertoireTrack:
     jp_or_alt: str
     origin: str
     artist: str
-    category: str  # 'anime', 'vocaloid', 'other'
+    category: str
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -59,42 +59,53 @@ class RepertoireTrack:
 
 @dataclass
 class CanonicalEntity:
-    """Unified bilingual Anime Song or Meme entity linking China & Overseas signals."""
+    """Clean song, anime, or game entity with 4 time windows, regional scores, and 4-axis matrix metrics."""
 
     entity_id: str
-    kind: str  # 'music' or 'meme'
-    canonical_title: str
-    category: str = "anime"  # 'anime', 'vocaloid', 'game', 'jmusic', 'meme'
+    item_type: str  # 'song', 'anime', 'game'
+    sub_category: str  # For songs: 'anime', 'jrock', 'game', 'vocaloid'; for anime/game: 'anime'/'game'
+    canonical_title: str  # Strictly pure song name (or pure anime/game name) — never raw MV clutter
     title_cn: str = ""
     title_jp: str = ""
-    anime_title: str = ""
-    anime_title_cn: str = ""
+    tie_in_title: str = ""  # Linked anime or game title (for songs)
+    tie_in_title_cn: str = ""
     artist: str = ""
-    era: str = ""  # e.g. '1990s', '2000s', '2010s', '2020s', '2025-2026'
+    era: str = ""
     tags: List[str] = field(default_factory=list)
     aliases: List[str] = field(default_factory=list)
-    external_ids: Dict[str, Any] = field(default_factory=dict)  # anilist_id, bangumi_id, mal_id, bilibili_id
+    external_ids: Dict[str, Any] = field(default_factory=dict)
 
     # Cross-reference with !NVOLUTION's songs.html
     in_repertoire: bool = False
     repertoire_match: Optional[str] = None
-    is_crossover: bool = False  # True when a track trends via BOTH music & meme signals
 
-    # Aggregated heat scores per time window: {'live': float, 'season': float, 'evergreen': float}
-    china_heat: Dict[str, float] = field(default_factory=lambda: {"live": 0.0, "season": 0.0, "evergreen": 0.0})
-    # Per-region overseas heat: {'AU': {'live': ..., 'season': ..., 'evergreen': ...}, ...}
-    overseas_heat: Dict[str, Dict[str, float]] = field(default_factory=dict)
+    # Regional scores per window:
+    # region in {'ALL', 'CN', 'AU', 'JP', 'TWHK', 'US'} -> {'7d': float, '3m': float, '6m': float, 'classic': float}
+    region_scores: Dict[str, Dict[str, float]] = field(default_factory=dict)
 
-    # Platform breakdowns (0-100 per source) for deep-dive inspector
-    platform_scores_cn: Dict[str, float] = field(default_factory=dict)
-    platform_scores_overseas: Dict[str, Dict[str, float]] = field(default_factory=dict)  # region -> {source: score}
+    # 4-Dimension Evaluation Matrix (0-100 each):
+    #   song_fame:   歌曲本身有名程度
+    #   tie_in_buzz: 联动动漫/游戏讨论度
+    #   artist_fame: 歌手知名度
+    #   trendy:      Trendy 程度 (热度上升/当前趋势)
+    matrix: Dict[str, float] = field(
+        default_factory=lambda: {
+            "song_fame": 0.0,
+            "tie_in_buzz": 0.0,
+            "artist_fame": 0.0,
+            "trendy": 0.0,
+        }
+    )
 
-    # Trend dynamics & history
+    # Trend state & benchmark metadata
     velocity_7d_pct: float = 0.0
-    lead_lag_note: str = ""  # e.g., "JP/CN leading AU by +28 pts"
-    lifecycle_type: str = "Emerging Signal"
-    history_points: List[Dict[str, Any]] = field(default_factory=list)  # [{'date': 'YYYY-MM-DD', 'cn': x, 'os': y}]
-    quadrant_au: str = "niche"
+    trend_status: str = "steady"  # 'rising_fast', 'rising', 'evergreen', 'cooling', 'steady'
+    trend_label: str = "稳步流行"
+    benchmark_role: str = ""  # Non-empty for representative songs pinned as Matrix benchmarks
+
+    # Platform breakdown & history
+    platform_scores: Dict[str, float] = field(default_factory=dict)
+    history_points: List[Dict[str, Any]] = field(default_factory=list)
     strategy_note: str = ""
     sample_links: List[Dict[str, str]] = field(default_factory=list)
 

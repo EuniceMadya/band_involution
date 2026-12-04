@@ -1,4 +1,4 @@
-"""SQLite snapshot store for tracking historical anime music & meme trends over time."""
+"""SQLite snapshot store for tracking daily historical scores across songs, anime, and games."""
 
 from __future__ import annotations
 
@@ -22,14 +22,11 @@ CREATE TABLE IF NOT EXISTS sync_runs (
 CREATE TABLE IF NOT EXISTS daily_entity_snapshots (
     snapshot_date TEXT NOT NULL,
     entity_id TEXT NOT NULL,
-    kind TEXT NOT NULL,
+    item_type TEXT NOT NULL,
     canonical_title TEXT NOT NULL,
-    china_live REAL NOT NULL,
-    overseas_au_live REAL NOT NULL,
-    overseas_us_live REAL NOT NULL,
-    overseas_jp_live REAL NOT NULL,
-    overseas_twhk_live REAL NOT NULL,
-    overseas_global_live REAL NOT NULL,
+    score_all_7d REAL NOT NULL,
+    score_cn_7d REAL NOT NULL,
+    score_au_7d REAL NOT NULL,
     payload_json TEXT NOT NULL,
     PRIMARY KEY (snapshot_date, entity_id)
 );
@@ -77,37 +74,29 @@ class RadarStorage:
                 (now_iso, mode, json.dumps(sources, ensure_ascii=False), len(entities)),
             )
             for entity in entities:
-                os_heat = entity.get("overseas_heat", {})
+                reg = entity.get("region_scores") or {}
                 conn.execute(
                     """
                     INSERT INTO daily_entity_snapshots (
-                        snapshot_date, entity_id, kind, canonical_title,
-                        china_live, overseas_au_live, overseas_us_live,
-                        overseas_jp_live, overseas_twhk_live, overseas_global_live,
-                        payload_json
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        snapshot_date, entity_id, item_type, canonical_title,
+                        score_all_7d, score_cn_7d, score_au_7d, payload_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(snapshot_date, entity_id) DO UPDATE SET
-                        kind = excluded.kind,
+                        item_type = excluded.item_type,
                         canonical_title = excluded.canonical_title,
-                        china_live = excluded.china_live,
-                        overseas_au_live = excluded.overseas_au_live,
-                        overseas_us_live = excluded.overseas_us_live,
-                        overseas_jp_live = excluded.overseas_jp_live,
-                        overseas_twhk_live = excluded.overseas_twhk_live,
-                        overseas_global_live = excluded.overseas_global_live,
+                        score_all_7d = excluded.score_all_7d,
+                        score_cn_7d = excluded.score_cn_7d,
+                        score_au_7d = excluded.score_au_7d,
                         payload_json = excluded.payload_json
                     """,
                     (
                         day,
                         entity["entity_id"],
-                        entity["kind"],
+                        entity.get("item_type", "song"),
                         entity["canonical_title"],
-                        float(entity.get("china_heat", {}).get("live", 0.0)),
-                        float(os_heat.get("AU", {}).get("live", 0.0)),
-                        float(os_heat.get("US", {}).get("live", 0.0)),
-                        float(os_heat.get("JP", {}).get("live", 0.0)),
-                        float(os_heat.get("TWHK", {}).get("live", 0.0)),
-                        float(os_heat.get("GLOBAL", {}).get("live", 0.0)),
+                        float((reg.get("ALL") or {}).get("7d", 0.0)),
+                        float((reg.get("CN") or {}).get("7d", 0.0)),
+                        float((reg.get("AU") or {}).get("7d", 0.0)),
                         json.dumps(entity, ensure_ascii=False),
                     ),
                 )
@@ -118,8 +107,7 @@ class RadarStorage:
         with self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT snapshot_date, china_live, overseas_au_live, overseas_us_live,
-                       overseas_jp_live, overseas_twhk_live, overseas_global_live
+                SELECT snapshot_date, score_all_7d, score_cn_7d, score_au_7d
                 FROM daily_entity_snapshots
                 WHERE entity_id = ?
                 ORDER BY snapshot_date DESC
@@ -128,19 +116,15 @@ class RadarStorage:
                 (entity_id, limit),
             ).fetchall()
 
-        points = [
+        return [
             {
                 "date": r["snapshot_date"],
-                "cn": round(float(r["china_live"]), 1),
-                "os": round(float(r["overseas_global_live"]), 1),
-                "au": round(float(r["overseas_au_live"]), 1),
-                "us": round(float(r["overseas_us_live"]), 1),
-                "jp": round(float(r["overseas_jp_live"]), 1),
-                "twhk": round(float(r["overseas_twhk_live"]), 1),
+                "score": round(float(r["score_all_7d"]), 1),
+                "cn": round(float(r["score_cn_7d"]), 1),
+                "au": round(float(r["score_au_7d"]), 1),
             }
             for r in reversed(rows)
         ]
-        return points
 
     def get_latest_snapshot(self) -> Optional[Dict[str, Any]]:
         """Load the most recent full snapshot from SQLite."""

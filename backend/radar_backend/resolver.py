@@ -1,1141 +1,604 @@
-"""Cross-language entity resolver linking CN, JP, and EN titles across platforms."""
+"""Canonical catalog + fuzzy song/anime/game entity resolver.
+
+Ensures ONLY pure song names (extracted via song_cleaner + fuzzy matching) appear on song lists,
+while anime & game signals power both their own leaderboards AND songs' `tie_in_buzz` matrix axis.
+"""
 
 from __future__ import annotations
 
 import re
 from typing import Dict, List, Optional, Tuple
 
-from .filters import classify_music_category, is_chinese_song_related, is_western_or_kpop_mainstream
+from .filters import (
+    classify_music_category,
+    is_chatter_or_noise_title,
+    is_chinese_song_related,
+    is_western_or_kpop_mainstream,
+)
 from .models import CanonicalEntity, PlatformSignal
+from .song_cleaner import (
+    clean_artist_name,
+    extract_clean_song_title,
+    fuzzy_match_best,
+    is_non_acg_idol_or_tour_noise,
+    normalize_for_fuzzy,
+)
 
-# Only structured song sources may spawn brand-new music entities.
-# Noisy video/forum/wiki sources (Bilibili, Reddit, Moegirl, AniList, Bangumi) ONLY score
-# verified canonical songs and verified anime memes — never spawning raw video/post titles.
 DYNAMIC_SONG_SPAWN_SOURCES = {"animethemes", "apple_music", "apple_music_cn", "youtube", "netease"}
+DYNAMIC_ANIME_SPAWN_SOURCES = {"anilist", "bangumi"}
 
-# Curated bilingual anchor catalog mapping CN / JP / EN titles, OP/EDs, and viral memes.
-# Used both to resolve cross-language signals onto canonical nodes AND to supply an explicit
-# baseline snapshot before live API keys / cron syncs are enabled.
+# Maps filter category -> simplified song sub_category ('anime' | 'jrock' | 'game' | 'vocaloid')
+_FILTER_TO_SUBCAT = {
+    "anime": "anime",
+    "vocaloid": "vocaloid",
+    "game": "game",
+    "jmusic": "jrock",
+}
+
+
+def _song(
+    eid: str,
+    title: str,
+    sub: str,
+    artist: str,
+    tie_in: str,
+    era: str,
+    aliases: List[str],
+    *,
+    title_cn: str = "",
+    title_jp: str = "",
+    tie_in_cn: str = "",
+    scores_cn: Tuple[float, float, float, float] = (70, 75, 78, 82),  # (7d, 3m, 6m, classic)
+    scores_au: Tuple[float, float, float, float] = (70, 75, 78, 82),
+    scores_jp: Tuple[float, float, float, float] = (75, 78, 80, 84),
+    scores_tw: Tuple[float, float, float, float] = (75, 78, 80, 84),
+    scores_us: Tuple[float, float, float, float] = (70, 75, 78, 82),
+    matrix: Tuple[float, float, float, float] = (80, 75, 80, 70),  # (song_fame, tie_in_buzz, artist_fame, trendy)
+    vel: float = 5.0,
+    benchmark_role: str = "",
+    tags: Optional[List[str]] = None,
+) -> Dict:
+    return {
+        "entity_id": eid,
+        "item_type": "song",
+        "sub_category": sub,
+        "canonical_title": title,
+        "title_cn": title_cn,
+        "title_jp": title_jp,
+        "tie_in_title": tie_in,
+        "tie_in_title_cn": tie_in_cn,
+        "artist": artist,
+        "era": era,
+        "aliases": aliases,
+        "tags": tags or [sub],
+        "benchmark_role": benchmark_role,
+        "seed_regions": {
+            "CN": {"7d": scores_cn[0], "3m": scores_cn[1], "6m": scores_cn[2], "classic": scores_cn[3]},
+            "AU": {"7d": scores_au[0], "3m": scores_au[1], "6m": scores_au[2], "classic": scores_au[3]},
+            "JP": {"7d": scores_jp[0], "3m": scores_jp[1], "6m": scores_jp[2], "classic": scores_jp[3]},
+            "TWHK": {"7d": scores_tw[0], "3m": scores_tw[1], "6m": scores_tw[2], "classic": scores_tw[3]},
+            "US": {"7d": scores_us[0], "3m": scores_us[1], "6m": scores_us[2], "classic": scores_us[3]},
+        },
+        "seed_matrix": {
+            "song_fame": matrix[0],
+            "tie_in_buzz": matrix[1],
+            "artist_fame": matrix[2],
+            "trendy": matrix[3],
+        },
+        "seed_vel": vel,
+    }
+
+
+def _media(
+    eid: str,
+    item_type: str,  # 'anime' or 'game'
+    title: str,
+    era: str,
+    aliases: List[str],
+    *,
+    title_cn: str = "",
+    title_jp: str = "",
+    creator: str = "",
+    scores_cn: Tuple[float, float, float, float] = (75, 78, 80, 85),
+    scores_au: Tuple[float, float, float, float] = (75, 78, 80, 85),
+    scores_jp: Tuple[float, float, float, float] = (80, 82, 84, 88),
+    scores_tw: Tuple[float, float, float, float] = (78, 80, 82, 86),
+    scores_us: Tuple[float, float, float, float] = (75, 78, 80, 85),
+    matrix: Tuple[float, float, float, float] = (85, 90, 82, 76),
+    vel: float = 8.0,
+    tags: Optional[List[str]] = None,
+) -> Dict:
+    return {
+        "entity_id": eid,
+        "item_type": item_type,
+        "sub_category": item_type,
+        "canonical_title": title,
+        "title_cn": title_cn,
+        "title_jp": title_jp,
+        "tie_in_title": title,
+        "tie_in_title_cn": title_cn,
+        "artist": creator,
+        "era": era,
+        "aliases": aliases,
+        "tags": tags or [item_type],
+        "benchmark_role": "",
+        "seed_regions": {
+            "CN": {"7d": scores_cn[0], "3m": scores_cn[1], "6m": scores_cn[2], "classic": scores_cn[3]},
+            "AU": {"7d": scores_au[0], "3m": scores_au[1], "6m": scores_au[2], "classic": scores_au[3]},
+            "JP": {"7d": scores_jp[0], "3m": scores_jp[1], "6m": scores_jp[2], "classic": scores_jp[3]},
+            "TWHK": {"7d": scores_tw[0], "3m": scores_tw[1], "6m": scores_tw[2], "classic": scores_tw[3]},
+            "US": {"7d": scores_us[0], "3m": scores_us[1], "6m": scores_us[2], "classic": scores_us[3]},
+        },
+        "seed_matrix": {
+            "song_fame": matrix[0],
+            "tie_in_buzz": matrix[1],
+            "artist_fame": matrix[2],
+            "trendy": matrix[3],
+        },
+        "seed_vel": vel,
+    }
+
+
 ANCHOR_CATALOG: List[Dict] = [
-    # --- MUSIC (and Music↔Meme Crossovers) ---
-    {
-        "entity_id": "music-idol-yoasobi",
-        "kind": "music",
-        "canonical_title": "Idol",
-        "title_cn": "偶像 (Idol)",
-        "title_jp": "アイドル",
-        "anime_title": "Oshi no Ko",
-        "anime_title_cn": "我推的孩子",
-        "artist": "YOASOBI",
-        "era": "2020s",
-        "is_crossover": True,
-        "tags": ["OP", "J-Pop", "Viral", "Universal"],
-        "aliases": ["idol", "アイドル", "oshi no ko", "我推的孩子", "yoasobi idol", "星野爱"],
-        "seed_cn": {"live": 76, "season": 84, "evergreen": 96},
-        "seed_os": {
-            "AU": {"live": 82, "season": 87, "evergreen": 95},
-            "US": {"live": 79, "season": 85, "evergreen": 94},
-            "JP": {"live": 86, "season": 91, "evergreen": 98},
-            "TWHK": {"live": 85, "season": 90, "evergreen": 97},
-        },
-        "seed_platforms_cn": {"netease": 84, "bilibili_music": 81, "bangumi": 79, "apple_music_cn": 74},
-        "seed_platforms_os": {
-            "AU": {"youtube": 90, "anilist": 84, "apple_music": 78, "reddit": 71},
-            "US": {"youtube": 88, "anilist": 84, "apple_music": 74, "reddit": 72},
-            "JP": {"youtube": 94, "anilist": 84, "apple_music": 92, "reddit": 68},
-            "TWHK": {"youtube": 92, "anilist": 84, "apple_music": 88, "reddit": 65},
-        },
-        "seed_vel": 14.0,
-        "seed_lifecycle": "Evergreen Mega-Hit",
-        "seed_spark": [35, 98, 95, 88, 82, 79, 81],
-    },
-    {
-        "entity_id": "music-otonoke-dandadan",
-        "kind": "music",
-        "canonical_title": "Otonoke",
-        "title_cn": "オトノケ (Otonoke)",
-        "title_jp": "オトノケ",
-        "anime_title": "DAN DA DAN",
-        "anime_title_cn": "胆大党 / 超自然武装当哒当",
-        "artist": "Creepy Nuts",
-        "era": "2024-2026",
-        "is_crossover": True,
-        "tags": ["OP", "Hip-Hop Rock", "Seasonal Rocket"],
-        "aliases": ["otonoke", "オトノケ", "dandadan", "dan da dan", "胆大党", "当哒当", "creepy nuts"],
-        "seed_cn": {"live": 73, "season": 83, "evergreen": 72},
-        "seed_os": {
-            "AU": {"live": 91, "season": 94, "evergreen": 83},
-            "US": {"live": 95, "season": 96, "evergreen": 86},
-            "JP": {"live": 89, "season": 93, "evergreen": 81},
-            "TWHK": {"live": 82, "season": 86, "evergreen": 76},
-        },
-        "seed_platforms_cn": {"netease": 76, "bilibili_music": 79, "bangumi": 74, "apple_music_cn": 64},
-        "seed_platforms_os": {
-            "AU": {"youtube": 95, "anilist": 93, "apple_music": 88, "reddit": 91},
-            "US": {"youtube": 97, "anilist": 93, "apple_music": 91, "reddit": 96},
-            "JP": {"youtube": 92, "anilist": 93, "apple_music": 90, "reddit": 82},
-            "TWHK": {"youtube": 86, "anilist": 93, "apple_music": 81, "reddit": 74},
-        },
-        "seed_vel": 38.0,
-        "seed_lifecycle": "Seasonal Rocket",
-        "seed_spark": [12, 34, 68, 91, 96, 93, 91],
-    },
-    {
-        "entity_id": "music-haruhikage-mygo",
-        "kind": "music",
-        "canonical_title": "Haruhikage",
-        "title_cn": "春日影",
-        "title_jp": "春日影",
-        "anime_title": "BanG Dream! It's MyGO!!!!!",
-        "anime_title_cn": "迷途之子!!!!! (MyGO!!!!!)",
-        "artist": "MyGO!!!!!",
-        "era": "2020s",
-        "is_crossover": True,
-        "tags": ["Insert Song", "Band Anime", "CN Cult", "Meme Crossover"],
-        "aliases": ["haruhikage", "春日影", "mygo", "迷途之子", "crychic"],
-        "seed_cn": {"live": 95, "season": 96, "evergreen": 92},
-        "seed_os": {
-            "AU": {"live": 35, "season": 39, "evergreen": 34},
-            "US": {"live": 22, "season": 25, "evergreen": 20},
-            "JP": {"live": 64, "season": 68, "evergreen": 61},
-            "TWHK": {"live": 89, "season": 91, "evergreen": 86},
-        },
-        "seed_platforms_cn": {"netease": 96, "bilibili_music": 98, "bangumi": 95, "apple_music_cn": 78},
-        "seed_platforms_os": {
-            "AU": {"youtube": 40, "anilist": 31, "apple_music": 34, "reddit": 22},
-            "US": {"youtube": 24, "anilist": 31, "apple_music": 16, "reddit": 18},
-            "JP": {"youtube": 68, "anilist": 31, "apple_music": 72, "reddit": 35},
-            "TWHK": {"youtube": 92, "anilist": 31, "apple_music": 88, "reddit": 40},
-        },
-        "seed_vel": 29.0,
-        "seed_lifecycle": "CN Cult Ecosystem",
-        "seed_spark": [18, 52, 84, 93, 91, 96, 95],
-    },
-    {
-        "entity_id": "music-avemujica-alterego",
-        "kind": "music",
-        "canonical_title": "Alter Ego / Ave Mujica",
-        "title_cn": "颜 (Alter Ego) / Ave Mujica",
-        "title_jp": "顔 / Ave Mujica",
-        "anime_title": "BanG Dream! Ave Mujica",
-        "anime_title_cn": "颂乐人偶 (Ave Mujica)",
-        "artist": "Ave Mujica",
-        "era": "2025-2026",
-        "is_crossover": True,
-        "tags": ["Symphonic Metal", "Band Anime", "CN Hot"],
-        "aliases": ["ave mujica", "alter ego", "crucifix x", "颂乐人偶", "母鸡卡", "颜"],
-        "seed_cn": {"live": 89, "season": 92, "evergreen": 78},
-        "seed_os": {
-            "AU": {"live": 38, "season": 42, "evergreen": 35},
-            "US": {"live": 26, "season": 30, "evergreen": 24},
-            "JP": {"live": 67, "season": 71, "evergreen": 60},
-            "TWHK": {"live": 85, "season": 88, "evergreen": 76},
-        },
-        "seed_platforms_cn": {"netease": 91, "bilibili_music": 94, "bangumi": 88, "apple_music_cn": 71},
-        "seed_platforms_os": {
-            "AU": {"youtube": 44, "anilist": 36, "apple_music": 35, "reddit": 26},
-            "US": {"youtube": 29, "anilist": 36, "apple_music": 18, "reddit": 22},
-            "JP": {"youtube": 71, "anilist": 36, "apple_music": 74, "reddit": 35},
-            "TWHK": {"youtube": 89, "anilist": 36, "apple_music": 84, "reddit": 42},
-        },
-        "seed_vel": 24.0,
-        "seed_lifecycle": "CN Cult Ecosystem",
-        "seed_spark": [20, 48, 86, 94, 88, 90, 89],
-    },
-    {
-        "entity_id": "music-bocchi-constellation",
-        "kind": "music",
-        "canonical_title": "If I Could Be a Constellation",
-        "title_cn": "若能化作星座 (孤独摇滚)",
-        "title_jp": "星座になれたら",
-        "anime_title": "Bocchi the Rock!",
-        "anime_title_cn": "孤独摇滚！",
-        "artist": "Kessoku Band",
-        "era": "2020s",
-        "is_crossover": False,
-        "tags": ["Band Anime", "J-Rock", "Guitar Showcase"],
-        "aliases": [
-            "if i could be a constellation",
-            "seiza ni naretara",
-            "星座になれたら",
-            "若能化作星座",
-            "bocchi the rock",
-            "孤独摇滚",
-            "kessoku band",
-            "seishun complex",
-            "青春コンプレックス",
-        ],
-        "seed_cn": {"live": 84, "season": 88, "evergreen": 93},
-        "seed_os": {
-            "AU": {"live": 75, "season": 80, "evergreen": 87},
-            "US": {"live": 72, "season": 77, "evergreen": 85},
-            "JP": {"live": 86, "season": 90, "evergreen": 94},
-            "TWHK": {"live": 89, "season": 91, "evergreen": 94},
-        },
-        "seed_platforms_cn": {"netease": 88, "bilibili_music": 90, "bangumi": 92, "apple_music_cn": 74},
-        "seed_platforms_os": {
-            "AU": {"youtube": 81, "anilist": 86, "apple_music": 72, "reddit": 74},
-            "US": {"youtube": 78, "anilist": 86, "apple_music": 68, "reddit": 76},
-            "JP": {"youtube": 90, "anilist": 86, "apple_music": 88, "reddit": 70},
-            "TWHK": {"youtube": 92, "anilist": 86, "apple_music": 89, "reddit": 70},
-        },
-        "seed_vel": 11.0,
-        "seed_lifecycle": "Evergreen Modern Classic",
-        "seed_spark": [22, 82, 95, 89, 86, 84, 84],
-    },
-    {
-        "entity_id": "music-specialz-jjk",
-        "kind": "music",
-        "canonical_title": "SPECIALZ",
-        "title_cn": "SPECIALZ (咒术回战)",
-        "title_jp": "SPECIALZ",
-        "anime_title": "Jujutsu Kaisen",
-        "anime_title_cn": "咒术回战",
-        "artist": "King Gnu",
-        "era": "2020s",
-        "is_crossover": True,
-        "tags": ["OP", "Shonen", "Overseas Anchor"],
-        "aliases": ["specialz", "king gnu", "jujutsu kaisen", "咒术回战", "where our blue is", "青のすみか"],
-        "seed_cn": {"live": 51, "season": 58, "evergreen": 74},
-        "seed_os": {
-            "AU": {"live": 84, "season": 88, "evergreen": 91},
-            "US": {"live": 89, "season": 92, "evergreen": 93},
-            "JP": {"live": 81, "season": 85, "evergreen": 89},
-            "TWHK": {"live": 67, "season": 72, "evergreen": 79},
-        },
-        "seed_platforms_cn": {"netease": 62, "bilibili_music": 58, "bangumi": 51, "apple_music_cn": 55},
-        "seed_platforms_os": {
-            "AU": {"youtube": 90, "anilist": 85, "apple_music": 82, "reddit": 86},
-            "US": {"youtube": 93, "anilist": 85, "apple_music": 88, "reddit": 91},
-            "JP": {"youtube": 85, "anilist": 85, "apple_music": 84, "reddit": 76},
-            "TWHK": {"youtube": 72, "anilist": 85, "apple_music": 66, "reddit": 60},
-        },
-        "seed_vel": 9.0,
-        "seed_lifecycle": "Evergreen Modern Classic",
-        "seed_spark": [20, 91, 93, 86, 82, 80, 84],
-    },
-    {
-        "entity_id": "music-frieren-yuusha",
-        "kind": "music",
-        "canonical_title": "Yuusha / Haru",
-        "title_cn": "勇者 / 晴る (葬送的芙莉莲)",
-        "title_jp": "勇者 / 晴る",
-        "anime_title": "Frieren: Beyond Journey's End",
-        "anime_title_cn": "葬送的芙莉莲",
-        "artist": "YOASOBI / Yorushika",
-        "era": "2020s",
-        "is_crossover": False,
-        "tags": ["OP", "Fantasy", "High Rating", "Universal"],
-        "aliases": ["yuusha", "勇者", "晴る", "haru", "frieren", "葬送的芙莉莲", "芙莉莲", "yorushika"],
-        "seed_cn": {"live": 82, "season": 86, "evergreen": 90},
-        "seed_os": {
-            "AU": {"live": 84, "season": 88, "evergreen": 92},
-            "US": {"live": 86, "season": 90, "evergreen": 93},
-            "JP": {"live": 87, "season": 90, "evergreen": 92},
-            "TWHK": {"live": 86, "season": 89, "evergreen": 91},
-        },
-        "seed_platforms_cn": {"netease": 84, "bilibili_music": 82, "bangumi": 94, "apple_music_cn": 76},
-        "seed_platforms_os": {
-            "AU": {"youtube": 85, "anilist": 96, "apple_music": 79, "reddit": 88},
-            "US": {"youtube": 87, "anilist": 96, "apple_music": 80, "reddit": 91},
-            "JP": {"youtube": 89, "anilist": 96, "apple_music": 89, "reddit": 80},
-            "TWHK": {"youtube": 88, "anilist": 96, "apple_music": 86, "reddit": 78},
-        },
-        "seed_vel": 17.0,
-        "seed_lifecycle": "Evergreen Modern Classic",
-        "seed_spark": [30, 74, 88, 91, 86, 84, 86],
-    },
-    {
-        "entity_id": "music-kickback-csm",
-        "kind": "music",
-        "canonical_title": "KICK BACK",
-        "title_cn": "KICK BACK (电锯人)",
-        "title_jp": "KICK BACK",
-        "anime_title": "Chainsaw Man",
-        "anime_title_cn": "链锯人 / 电锯人",
-        "artist": "Kenshi Yonezu",
-        "era": "2020s",
-        "is_crossover": False,
-        "tags": ["OP", "High-Energy Rock", "Universal"],
-        "aliases": ["kick back", "kenshi yonezu", "米津玄师", "chainsaw man", "电锯人", "链锯人"],
-        "seed_cn": {"live": 74, "season": 78, "evergreen": 89},
-        "seed_os": {
-            "AU": {"live": 80, "season": 84, "evergreen": 92},
-            "US": {"live": 84, "season": 87, "evergreen": 94},
-            "JP": {"live": 82, "season": 86, "evergreen": 93},
-            "TWHK": {"live": 79, "season": 83, "evergreen": 90},
-        },
-        "seed_platforms_cn": {"netease": 81, "bilibili_music": 76, "bangumi": 72, "apple_music_cn": 71},
-        "seed_platforms_os": {
-            "AU": {"youtube": 86, "anilist": 84, "apple_music": 79, "reddit": 82},
-            "US": {"youtube": 90, "anilist": 84, "apple_music": 82, "reddit": 87},
-            "JP": {"youtube": 88, "anilist": 84, "apple_music": 86, "reddit": 76},
-            "TWHK": {"youtube": 83, "anilist": 84, "apple_music": 80, "reddit": 72},
-        },
-        "seed_vel": 12.0,
-        "seed_lifecycle": "Evergreen Modern Classic",
-        "seed_spark": [25, 95, 90, 84, 80, 79, 81],
-    },
-    {
-        "entity_id": "music-bling-bang-mashle",
-        "kind": "music",
-        "canonical_title": "Bling-Bang-Bang-Born",
-        "title_cn": "Bling-Bang-Bang-Born (物理魔法使马修)",
-        "title_jp": "Bling-Bang-Bang-Born",
-        "anime_title": "MASHLE",
-        "anime_title_cn": "物理魔法使马修",
-        "artist": "Creepy Nuts",
-        "era": "2024-2026",
-        "is_crossover": True,
-        "tags": ["OP", "Dance Meme", "Viral"],
-        "aliases": ["bling-bang-bang-born", "bling bang bang born", "mashle", "马修", "bbbb"],
-        "seed_cn": {"live": 67, "season": 78, "evergreen": 79},
-        "seed_os": {
-            "AU": {"live": 76, "season": 84, "evergreen": 83},
-            "US": {"live": 78, "season": 86, "evergreen": 85},
-            "JP": {"live": 74, "season": 82, "evergreen": 84},
-            "TWHK": {"live": 75, "season": 83, "evergreen": 82},
-        },
-        "seed_platforms_cn": {"netease": 72, "bilibili_music": 76, "bangumi": 58, "apple_music_cn": 66},
-        "seed_platforms_os": {
-            "AU": {"youtube": 85, "anilist": 74, "apple_music": 77, "reddit": 72},
-            "US": {"youtube": 87, "anilist": 74, "apple_music": 80, "reddit": 74},
-            "JP": {"youtube": 82, "anilist": 74, "apple_music": 79, "reddit": 66},
-            "TWHK": {"youtube": 83, "anilist": 74, "apple_music": 78, "reddit": 65},
-        },
-        "seed_vel": -6.0,
-        "seed_lifecycle": "Post-Peak Viral",
-        "seed_spark": [10, 99, 96, 85, 76, 72, 69],
-    },
-    {
-        "entity_id": "music-night-dancer-imase",
-        "kind": "music",
-        "canonical_title": "NIGHT DANCER",
-        "title_cn": "NIGHT DANCER",
-        "title_jp": "NIGHT DANCER",
-        "anime_title": "J-Pop Viral (imase)",
-        "anime_title_cn": "J-Pop 爆红曲",
-        "artist": "imase",
-        "era": "2020s",
-        "is_crossover": True,
-        "tags": ["J-Pop", "TikTok/Shorts", "Groove"],
-        "aliases": ["night dancer", "imase"],
-        "seed_cn": {"live": 72, "season": 76, "evergreen": 84},
-        "seed_os": {
-            "AU": {"live": 71, "season": 75, "evergreen": 82},
-            "US": {"live": 68, "season": 72, "evergreen": 79},
-            "JP": {"live": 74, "season": 78, "evergreen": 85},
-            "TWHK": {"live": 79, "season": 82, "evergreen": 87},
-        },
-        "seed_platforms_cn": {"netease": 80, "bilibili_music": 74, "bangumi": 45, "apple_music_cn": 76},
-        "seed_platforms_os": {
-            "AU": {"youtube": 78, "anilist": 50, "apple_music": 76, "reddit": 62},
-            "US": {"youtube": 75, "anilist": 50, "apple_music": 71, "reddit": 60},
-            "JP": {"youtube": 80, "anilist": 50, "apple_music": 81, "reddit": 60},
-            "TWHK": {"youtube": 84, "anilist": 50, "apple_music": 83, "reddit": 62},
-        },
-        "seed_vel": 3.0,
-        "seed_lifecycle": "Evergreen Modern Classic",
-        "seed_spark": [40, 92, 86, 80, 76, 74, 73],
-    },
-    {
-        "entity_id": "music-colors-codegeass",
-        "kind": "music",
-        "canonical_title": "COLORS",
-        "title_cn": "COLORS (反叛的鲁路修)",
-        "title_jp": "COLORS",
-        "anime_title": "Code Geass",
-        "anime_title_cn": "反叛的鲁路修",
-        "artist": "FLOW",
-        "era": "2000s",
-        "is_crossover": False,
-        "tags": ["OP", "2000s Classic", "J-Rock"],
-        "aliases": ["colors", "flow colors", "code geass", "反叛的鲁路修", "鲁路修", "コードギアス"],
-        "seed_cn": {"live": 58, "season": 62, "evergreen": 89},
-        "seed_os": {
-            "AU": {"live": 54, "season": 58, "evergreen": 87},
-            "US": {"live": 56, "season": 60, "evergreen": 89},
-            "JP": {"live": 50, "season": 54, "evergreen": 83},
-            "TWHK": {"live": 57, "season": 61, "evergreen": 86},
-        },
-        "seed_platforms_cn": {"netease": 68, "bilibili_music": 63, "bangumi": 86, "apple_music_cn": 52},
-        "seed_platforms_os": {
-            "AU": {"youtube": 66, "anilist": 83, "apple_music": 46, "reddit": 58},
-            "US": {"youtube": 68, "anilist": 83, "apple_music": 48, "reddit": 61},
-            "JP": {"youtube": 58, "anilist": 83, "apple_music": 45, "reddit": 52},
-            "TWHK": {"youtube": 65, "anilist": 83, "apple_music": 52, "reddit": 54},
-        },
-        "seed_vel": 4.0,
-        "seed_lifecycle": "Evergreen Classic",
-        "seed_spark": [84, 83, 81, 80, 82, 81, 82],
-    },
-    {
-        "entity_id": "music-tamashii-eva",
-        "kind": "music",
-        "canonical_title": "Tamashii no Refrain",
-        "title_cn": "魂之轮回 (EVA)",
-        "title_jp": "魂のルフラン",
-        "anime_title": "Neon Genesis Evangelion",
-        "anime_title_cn": "新世纪福音战士",
-        "artist": "Yoko Takahashi",
-        "era": "1990s",
-        "is_crossover": False,
-        "tags": ["1990s Classic", "Millennium", "Sing-Along"],
-        "aliases": ["tamashii no refrain", "魂のルフラン", "魂之轮回", "evangelion", "新世纪福音战士", "eva"],
-        "seed_cn": {"live": 62, "season": 65, "evergreen": 91},
-        "seed_os": {
-            "AU": {"live": 45, "season": 49, "evergreen": 79},
-            "US": {"live": 43, "season": 47, "evergreen": 77},
-            "JP": {"live": 72, "season": 75, "evergreen": 95},
-            "TWHK": {"live": 69, "season": 72, "evergreen": 90},
-        },
-        "seed_platforms_cn": {"netease": 73, "bilibili_music": 68, "bangumi": 89, "apple_music_cn": 56},
-        "seed_platforms_os": {
-            "AU": {"youtube": 52, "anilist": 73, "apple_music": 42, "reddit": 46},
-            "US": {"youtube": 50, "anilist": 73, "apple_music": 40, "reddit": 45},
-            "JP": {"youtube": 76, "anilist": 73, "apple_music": 78, "reddit": 60},
-            "TWHK": {"youtube": 74, "anilist": 73, "apple_music": 72, "reddit": 55},
-        },
-        "seed_vel": 2.0,
-        "seed_lifecycle": "Evergreen Classic",
-        "seed_spark": [88, 86, 85, 85, 86, 84, 85],
-    },
-    {
-        "entity_id": "music-tori-no-uta-air",
-        "kind": "music",
-        "canonical_title": "Tori no Uta",
-        "title_cn": "鸟之诗 (AIR)",
-        "title_jp": "鳥の詩",
-        "anime_title": "AIR",
-        "anime_title_cn": "AIR (国歌)",
-        "artist": "Lia",
-        "era": "2000s",
-        "is_crossover": False,
-        "tags": ["2000s Classic", "Key", "CN Otaku Anthem"],
-        "aliases": ["tori no uta", "鳥の詩", "鸟之诗", "lia", "air op"],
-        "seed_cn": {"live": 66, "season": 69, "evergreen": 93},
-        "seed_os": {
-            "AU": {"live": 31, "season": 34, "evergreen": 58},
-            "US": {"live": 29, "season": 32, "evergreen": 56},
-            "JP": {"live": 63, "season": 66, "evergreen": 91},
-            "TWHK": {"live": 72, "season": 75, "evergreen": 92},
-        },
-        "seed_platforms_cn": {"netease": 78, "bilibili_music": 74, "bangumi": 90, "apple_music_cn": 48},
-        "seed_platforms_os": {
-            "AU": {"youtube": 36, "anilist": 52, "apple_music": 24, "reddit": 28},
-            "US": {"youtube": 34, "anilist": 52, "apple_music": 22, "reddit": 26},
-            "JP": {"youtube": 69, "anilist": 52, "apple_music": 64, "reddit": 46},
-            "TWHK": {"youtube": 76, "anilist": 52, "apple_music": 70, "reddit": 50},
-        },
-        "seed_vel": 1.0,
-        "seed_lifecycle": "CN/JP Veteran Classic",
-        "seed_spark": [85, 84, 83, 82, 83, 82, 82],
-    },
-    {
-        "entity_id": "music-renai-circulation",
-        "kind": "music",
-        "canonical_title": "Renai Circulation",
-        "title_cn": "恋爱循环",
-        "title_jp": "恋愛サーキュレーション",
-        "anime_title": "Bakemonogatari",
-        "anime_title_cn": "化物语",
-        "artist": "Kana Hanazawa",
-        "era": "2010s",
-        "is_crossover": True,
-        "tags": ["OP", "Meme Classic", "Universal"],
-        "aliases": ["renai circulation", "恋爱循环", "恋愛サーキュレーション", "恋爱サーキュレーション", "bakemonogatari", "化物语"],
-        "seed_cn": {"live": 68, "season": 72, "evergreen": 95},
-        "seed_os": {
-            "AU": {"live": 64, "season": 68, "evergreen": 93},
-            "US": {"live": 66, "season": 70, "evergreen": 94},
-            "JP": {"live": 65, "season": 69, "evergreen": 92},
-            "TWHK": {"live": 71, "season": 74, "evergreen": 95},
-        },
-        "seed_platforms_cn": {"netease": 79, "bilibili_music": 82, "bangumi": 88, "apple_music_cn": 62},
-        "seed_platforms_os": {
-            "AU": {"youtube": 76, "anilist": 84, "apple_music": 58, "reddit": 70},
-            "US": {"youtube": 78, "anilist": 84, "apple_music": 60, "reddit": 72},
-            "JP": {"youtube": 74, "anilist": 84, "apple_music": 62, "reddit": 64},
-            "TWHK": {"youtube": 80, "anilist": 84, "apple_music": 68, "reddit": 66},
-        },
-        "seed_vel": 3.0,
-        "seed_lifecycle": "Evergreen Classic",
-        "seed_spark": [90, 89, 88, 87, 88, 87, 88],
-    },
-    {
-        "entity_id": "music-lagtrain-vocaloid",
-        "kind": "music",
-        "canonical_title": "Lagtrain",
-        "title_cn": "稻叶昙 - 滞后列车 (Lagtrain)",
-        "title_jp": "ラグトレイン",
-        "anime_title": "Vocaloid",
-        "anime_title_cn": "Vocaloid / 术力口",
-        "artist": "inabakumori",
-        "era": "2020s",
-        "is_crossover": True,
-        "tags": ["Vocaloid", "Animation Meme", "Universal"],
-        "aliases": ["lagtrain", "ラグトレイン", "inabakumori", "稻叶昙", "滞后列车"],
-        "seed_cn": {"live": 71, "season": 74, "evergreen": 86},
-        "seed_os": {
-            "AU": {"live": 68, "season": 72, "evergreen": 85},
-            "US": {"live": 71, "season": 74, "evergreen": 86},
-            "JP": {"live": 75, "season": 78, "evergreen": 88},
-            "TWHK": {"live": 74, "season": 77, "evergreen": 87},
-        },
-        "seed_platforms_cn": {"netease": 78, "bilibili_music": 84, "bangumi": 60, "apple_music_cn": 62},
-        "seed_platforms_os": {
-            "AU": {"youtube": 82, "anilist": 55, "apple_music": 64, "reddit": 68},
-            "US": {"youtube": 85, "anilist": 55, "apple_music": 66, "reddit": 71},
-            "JP": {"youtube": 86, "anilist": 55, "apple_music": 72, "reddit": 66},
-            "TWHK": {"youtube": 84, "anilist": 55, "apple_music": 70, "reddit": 64},
-        },
-        "seed_vel": 6.0,
-        "seed_lifecycle": "Evergreen Modern Classic",
-        "seed_spark": [45, 76, 84, 82, 78, 76, 77],
-    },
-    {
-        "entity_id": "music-mesmerizer-vocaloid",
-        "kind": "music",
-        "canonical_title": "Mesmerizer",
-        "title_cn": "催眠者 (Mesmerizer)",
-        "title_jp": "メズマライザー",
-        "anime_title": "Vocaloid",
-        "anime_title_cn": "Vocaloid / 术力口",
-        "artist": "32ki (feat. Miku & Teto)",
-        "era": "2024-2026",
-        "is_crossover": True,
-        "tags": ["Vocaloid", "High-BPM", "Meme Crossover"],
-        "aliases": ["mesmerizer", "メズマライザー", "32ki", "催眠者", "miku teto"],
-        "seed_cn": {"live": 83, "season": 87, "evergreen": 82},
-        "seed_os": {
-            "AU": {"live": 81, "season": 85, "evergreen": 80},
-            "US": {"live": 85, "season": 88, "evergreen": 83},
-            "JP": {"live": 88, "season": 91, "evergreen": 86},
-            "TWHK": {"live": 86, "season": 89, "evergreen": 84},
-        },
-        "seed_platforms_cn": {"netease": 86, "bilibili_music": 91, "bangumi": 64, "apple_music_cn": 70},
-        "seed_platforms_os": {
-            "AU": {"youtube": 89, "anilist": 58, "apple_music": 74, "reddit": 79},
-            "US": {"youtube": 92, "anilist": 58, "apple_music": 77, "reddit": 83},
-            "JP": {"youtube": 94, "anilist": 58, "apple_music": 86, "reddit": 76},
-            "TWHK": {"youtube": 91, "anilist": 58, "apple_music": 82, "reddit": 74},
-        },
-        "seed_vel": 21.0,
-        "seed_lifecycle": "Seasonal Rocket",
-        "seed_spark": [15, 62, 92, 90, 86, 85, 86],
-    },
-    # --- MEME / 梗 RADAR ---
-    {
-        "entity_id": "meme-mygo-lifetime-band",
-        "kind": "meme",
-        "canonical_title": "Why Did You Play Haruhikage?! / 一辈子乐队",
-        "title_cn": "你为什么要演奏春日影 / 一辈子乐队",
-        "title_jp": "なんで春日影やったの！？",
-        "anime_title": "BanG Dream! It's MyGO!!!!!",
-        "anime_title_cn": "迷途之子!!!!!",
-        "artist": "CN ACG / Bilibili 二创",
-        "era": "2020s",
-        "is_crossover": True,
-        "tags": ["鬼畜", "扭曲文学", "Moegirl 梗", "Band Meme"],
-        "aliases": ["为什么要演奏春日影", "一辈子乐队", "重力场", "假药", "mygo meme", "soy", "长崎爽世"],
-        "seed_cn": {"live": 97, "season": 98, "evergreen": 95},
-        "seed_os": {
-            "AU": {"live": 29, "season": 31, "evergreen": 25},
-            "US": {"live": 18, "season": 20, "evergreen": 16},
-            "JP": {"live": 60, "season": 65, "evergreen": 56},
-            "TWHK": {"live": 93, "season": 95, "evergreen": 91},
-        },
-        "seed_platforms_cn": {"bilibili_kichiku": 98, "moegirl": 96, "bangumi": 94, "netease": 92},
-        "seed_platforms_os": {
-            "AU": {"reddit": 20, "youtube": 34, "anilist": 28},
-            "US": {"reddit": 15, "youtube": 21, "anilist": 28},
-            "JP": {"reddit": 35, "youtube": 66, "anilist": 45},
-            "TWHK": {"reddit": 48, "youtube": 92, "anilist": 60},
-        },
-        "seed_vel": 26.0,
-        "seed_lifecycle": "CN Cult Ecosystem",
-        "seed_spark": [15, 65, 95, 98, 95, 97, 97],
-    },
-    {
-        "entity_id": "meme-shikanoko",
-        "kind": "meme",
-        "canonical_title": "Shikanoko Nokonoko Koshitantan",
-        "title_cn": "鹿乃子乃子乃子虎视眈眈",
-        "title_jp": "しかのこのこのここしたんたん",
-        "anime_title": "My Deer Friend Nokotan",
-        "anime_title_cn": "鹿乃子乃子乃子虎视眈眈",
-        "artist": "Shika-bu",
-        "era": "2024-2026",
-        "is_crossover": True,
-        "tags": ["Brainrot OP", "鬼畜", "Shorts", "Medley Gag"],
-        "aliases": ["shikanoko", "nokotan", "鹿乃子", "しかのこ", "deer friend"],
-        "seed_cn": {"live": 58, "season": 86, "evergreen": 60},
-        "seed_os": {
-            "AU": {"live": 62, "season": 91, "evergreen": 63},
-            "US": {"live": 66, "season": 94, "evergreen": 65},
-            "JP": {"live": 61, "season": 89, "evergreen": 62},
-            "TWHK": {"live": 64, "season": 90, "evergreen": 63},
-        },
-        "seed_platforms_cn": {"bilibili_kichiku": 68, "moegirl": 64, "bangumi": 52, "netease": 58},
-        "seed_platforms_os": {
-            "AU": {"reddit": 68, "youtube": 76, "anilist": 54},
-            "US": {"reddit": 73, "youtube": 80, "anilist": 54},
-            "JP": {"reddit": 60, "youtube": 72, "anilist": 54},
-            "TWHK": {"reddit": 58, "youtube": 75, "anilist": 54},
-        },
-        "seed_vel": -19.0,
-        "seed_lifecycle": "Viral Spike → Fast Decay",
-        "seed_spark": [8, 99, 94, 72, 58, 52, 46],
-    },
-    {
-        "entity_id": "meme-lobotomy-kaisen",
-        "kind": "meme",
-        "canonical_title": "Nah, I'd Win / Lobotomy Kaisen",
-        "title_cn": "会赢的 / 2.5条悟",
-        "title_jp": "勝つさ",
-        "anime_title": "Jujutsu Kaisen",
-        "anime_title_cn": "咒术回战",
-        "artist": "Manga / Anime Community",
-        "era": "2020s",
-        "is_crossover": False,
-        "tags": ["Cross-Border Meme", "Reddit", "Moegirl 梗"],
-        "aliases": ["nah id win", "nah, i'd win", "会赢的", "lobotomy kaisen", "2.5条悟", "五条悟"],
-        "seed_cn": {"live": 74, "season": 80, "evergreen": 88},
-        "seed_os": {
-            "AU": {"live": 86, "season": 90, "evergreen": 94},
-            "US": {"live": 91, "season": 94, "evergreen": 96},
-            "JP": {"live": 76, "season": 80, "evergreen": 85},
-            "TWHK": {"live": 79, "season": 84, "evergreen": 89},
-        },
-        "seed_platforms_cn": {"bilibili_kichiku": 81, "moegirl": 85, "bangumi": 66, "netease": 50},
-        "seed_platforms_os": {
-            "AU": {"reddit": 92, "youtube": 86, "anilist": 80},
-            "US": {"reddit": 96, "youtube": 91, "anilist": 80},
-            "JP": {"reddit": 74, "youtube": 80, "anilist": 80},
-            "TWHK": {"reddit": 76, "youtube": 82, "anilist": 80},
-        },
-        "seed_vel": 7.0,
-        "seed_lifecycle": "Hall-of-Fame Meme",
-        "seed_spark": [14, 95, 96, 90, 86, 84, 85],
-    },
-    {
-        "entity_id": "meme-frieren-smug",
-        "kind": "meme",
-        "canonical_title": "Frieren Smug / Aura KYS / Low-Angle",
-        "title_cn": "芙莉莲屑表情 / 阿乌拉自尽吧",
-        "title_jp": "アウラ、自害しろ",
-        "anime_title": "Frieren: Beyond Journey's End",
-        "anime_title_cn": "葬送的芙莉莲",
-        "artist": "Cross-Border Formats",
-        "era": "2020s",
-        "is_crossover": False,
-        "tags": ["Template Meme", "Universal", "High Longevity"],
-        "aliases": ["frieren meme", "aura", "阿乌拉", "芙莉莲", "zoltraak", "mimic"],
-        "seed_cn": {"live": 79, "season": 83, "evergreen": 85},
-        "seed_os": {
-            "AU": {"live": 85, "season": 87, "evergreen": 89},
-            "US": {"live": 88, "season": 90, "evergreen": 91},
-            "JP": {"live": 82, "season": 84, "evergreen": 86},
-            "TWHK": {"live": 81, "season": 84, "evergreen": 86},
-        },
-        "seed_platforms_cn": {"bilibili_kichiku": 77, "moegirl": 82, "bangumi": 88, "netease": 62},
-        "seed_platforms_os": {
-            "AU": {"reddit": 90, "youtube": 83, "anilist": 94},
-            "US": {"reddit": 93, "youtube": 86, "anilist": 94},
-            "JP": {"reddit": 78, "youtube": 85, "anilist": 94},
-            "TWHK": {"reddit": 78, "youtube": 84, "anilist": 94},
-        },
-        "seed_vel": 18.0,
-        "seed_lifecycle": "Steady Evergreen Format",
-        "seed_spark": [22, 66, 79, 83, 81, 84, 86],
-    },
-    {
-        "entity_id": "meme-jojo-tbc",
-        "kind": "meme",
-        "canonical_title": "To Be Continued / Giorno Piano",
-        "title_cn": "未完待续 (Roundabout) / 乔鲁诺处刑曲",
-        "title_jp": "処刑用BGM / To Be Continued",
-        "anime_title": "JoJo's Bizarre Adventure",
-        "anime_title_cn": "JOJO的奇妙冒险",
-        "artist": "Yes / Yugo Kanno",
-        "era": "2010s",
-        "is_crossover": True,
-        "tags": ["Audio Meme", "Instant Riff", "Immortal"],
-        "aliases": ["to be continued", "roundabout", "giorno theme", "il vento d'oro", "jojo", "处刑曲"],
-        "seed_cn": {"live": 70, "season": 74, "evergreen": 93},
-        "seed_os": {
-            "AU": {"live": 82, "season": 85, "evergreen": 95},
-            "US": {"live": 85, "season": 88, "evergreen": 96},
-            "JP": {"live": 74, "season": 78, "evergreen": 90},
-            "TWHK": {"live": 76, "season": 80, "evergreen": 91},
-        },
-        "seed_platforms_cn": {"bilibili_kichiku": 84, "moegirl": 88, "bangumi": 80, "netease": 76},
-        "seed_platforms_os": {
-            "AU": {"reddit": 88, "youtube": 91, "anilist": 84},
-            "US": {"reddit": 90, "youtube": 93, "anilist": 84},
-            "JP": {"reddit": 76, "youtube": 82, "anilist": 84},
-            "TWHK": {"reddit": 78, "youtube": 84, "anilist": 84},
-        },
-        "seed_vel": 3.0,
-        "seed_lifecycle": "Immortal Audio Meme",
-        "seed_spark": [90, 91, 90, 89, 89, 88, 89],
-    },
-    {
-        "entity_id": "meme-pururin",
-        "kind": "meme",
-        "canonical_title": "Purupuru Pururin",
-        "title_cn": "ぷるぷるんシャルム (欢迎加入NHK)",
-        "title_jp": "ぷるぷるんシャルム",
-        "anime_title": "Welcome to the N.H.K.",
-        "anime_title_cn": "欢迎加入NHK！",
-        "artist": "Rina Satou",
-        "era": "2000s",
-        "is_crossover": True,
-        "tags": ["Retro Audio Meme", "Deep Cut", "Otaku Laugh"],
-        "aliases": ["purupuru pururin", "puru puru pururin", "pururin", "ぷるぷるんシャルム", "欢迎加入nhk"],
-        "seed_cn": {"live": 47, "season": 51, "evergreen": 69},
-        "seed_os": {
-            "AU": {"live": 36, "season": 40, "evergreen": 58},
-            "US": {"live": 42, "season": 46, "evergreen": 64},
-            "JP": {"live": 44, "season": 48, "evergreen": 66},
-            "TWHK": {"live": 46, "season": 50, "evergreen": 65},
-        },
-        "seed_platforms_cn": {"bilibili_kichiku": 56, "moegirl": 64, "bangumi": 72, "netease": 54},
-        "seed_platforms_os": {
-            "AU": {"reddit": 38, "youtube": 44, "anilist": 55},
-            "US": {"reddit": 44, "youtube": 48, "anilist": 55},
-            "JP": {"reddit": 42, "youtube": 48, "anilist": 55},
-            "TWHK": {"reddit": 45, "youtube": 50, "anilist": 55},
-        },
-        "seed_vel": 5.0,
-        "seed_lifecycle": "Deep-Cut Cult Meme",
-        "seed_spark": [62, 60, 58, 59, 61, 60, 62],
-    },
-    # --- ADDITIONAL CATEGORIZED ANIME, VOCALOID, GAME-TIED, AND MEME ANCHORS ---
-    {
-        "entity_id": "music-gurenge-demonslayer",
-        "kind": "music",
-        "category": "anime",
-        "canonical_title": "Gurenge",
-        "title_cn": "红莲华 (鬼灭之刃)",
-        "title_jp": "紅蓮華",
-        "anime_title": "Demon Slayer",
-        "anime_title_cn": "鬼灭之刃",
-        "artist": "LiSA",
-        "era": "2010s",
-        "is_crossover": False,
-        "tags": ["OP", "Anime", "Universal"],
-        "aliases": ["gurenge", "紅蓮華", "红莲华", "demon slayer", "kimetsu no yaiba", "鬼灭之刃", "鬼滅の刃"],
-        "seed_cn": {"live": 74, "season": 79, "evergreen": 95},
-        "seed_os": {
-            "AU": {"live": 78, "season": 82, "evergreen": 95},
-            "US": {"live": 81, "season": 85, "evergreen": 96},
-            "JP": {"live": 80, "season": 84, "evergreen": 97},
-            "TWHK": {"live": 82, "season": 86, "evergreen": 96},
-        },
-        "seed_platforms_cn": {"netease": 80, "bilibili_music": 84, "bangumi": 78, "apple_music_cn": 70},
-        "seed_platforms_os": {
-            "AU": {"youtube": 84, "anilist": 82, "apple_music": 72, "reddit": 74},
-            "US": {"youtube": 87, "anilist": 82, "apple_music": 75, "reddit": 78},
-            "JP": {"youtube": 86, "anilist": 82, "apple_music": 84, "reddit": 70},
-            "TWHK": {"youtube": 88, "anilist": 82, "apple_music": 82, "reddit": 68},
-        },
-        "seed_vel": 8.0,
-        "seed_lifecycle": "Evergreen Mega-Hit",
-        "seed_spark": [82, 86, 84, 80, 79, 77, 78],
-    },
-    {
-        "entity_id": "music-mixed-nuts-spyxfamily",
-        "kind": "music",
-        "category": "anime",
-        "canonical_title": "Mixed Nuts",
-        "title_cn": "Mixed Nuts (间谍过家家)",
-        "title_jp": "ミックスナッツ",
-        "anime_title": "SPY x FAMILY",
-        "anime_title_cn": "间谍过家家",
-        "artist": "Official HIGE DANDism",
-        "era": "2020s",
-        "is_crossover": False,
-        "tags": ["OP", "Anime", "Jazz Rock"],
-        "aliases": ["mixed nuts", "ミックスナッツ", "spy x family", "spyxfamily", "间谍过家家", "間諜家家酒"],
-        "seed_cn": {"live": 72, "season": 78, "evergreen": 88},
-        "seed_os": {
-            "AU": {"live": 73, "season": 78, "evergreen": 87},
-            "US": {"live": 74, "season": 79, "evergreen": 88},
-            "JP": {"live": 81, "season": 85, "evergreen": 92},
-            "TWHK": {"live": 80, "season": 84, "evergreen": 90},
-        },
-        "seed_platforms_cn": {"netease": 76, "bilibili_music": 80, "bangumi": 77, "apple_music_cn": 68},
-        "seed_platforms_os": {
-            "AU": {"youtube": 78, "anilist": 81, "apple_music": 68, "reddit": 71},
-            "US": {"youtube": 79, "anilist": 81, "apple_music": 69, "reddit": 73},
-            "JP": {"youtube": 86, "anilist": 81, "apple_music": 84, "reddit": 68},
-            "TWHK": {"youtube": 85, "anilist": 81, "apple_music": 81, "reddit": 66},
-        },
-        "seed_vel": 9.0,
-        "seed_lifecycle": "Evergreen Modern Classic",
-        "seed_spark": [70, 84, 82, 78, 76, 74, 75],
-    },
-    {
-        "entity_id": "music-catch-you-sakura",
-        "kind": "music",
-        "category": "anime",
-        "canonical_title": "Catch You Catch Me",
-        "title_cn": "Catch You Catch Me (魔卡少女樱)",
-        "title_jp": "Catch You Catch Me",
-        "anime_title": "Cardcaptor Sakura",
-        "anime_title_cn": "百变小樱 / 魔卡少女樱",
-        "artist": "Gumi",
-        "era": "1990s",
-        "is_crossover": False,
-        "tags": ["OP", "1990s Classic", "Anime"],
-        "aliases": ["catch you catch me", "cardcaptor sakura", "百变小樱", "魔卡少女樱", "カードキャプターさくら"],
-        "seed_cn": {"live": 64, "season": 68, "evergreen": 90},
-        "seed_os": {
-            "AU": {"live": 48, "season": 52, "evergreen": 78},
-            "US": {"live": 46, "season": 50, "evergreen": 77},
-            "JP": {"live": 60, "season": 64, "evergreen": 86},
-            "TWHK": {"live": 68, "season": 72, "evergreen": 91},
-        },
-        "seed_platforms_cn": {"netease": 70, "bilibili_music": 76, "bangumi": 84, "apple_music_cn": 50},
-        "seed_platforms_os": {
-            "AU": {"youtube": 52, "anilist": 72, "apple_music": 38, "reddit": 44},
-            "US": {"youtube": 50, "anilist": 72, "apple_music": 36, "reddit": 42},
-            "JP": {"youtube": 64, "anilist": 72, "apple_music": 58, "reddit": 48},
-            "TWHK": {"youtube": 72, "anilist": 72, "apple_music": 66, "reddit": 52},
-        },
-        "seed_vel": 3.0,
-        "seed_lifecycle": "Evergreen Classic",
-        "seed_spark": [80, 79, 78, 77, 78, 77, 78],
-    },
-    {
-        "entity_id": "music-memories-onepiece",
-        "kind": "music",
-        "category": "anime",
-        "canonical_title": "Memories",
-        "title_cn": "Memories (海贼王)",
-        "title_jp": "memories",
-        "anime_title": "One Piece",
-        "anime_title_cn": "航海王 / 海贼王",
-        "artist": "Maki Otsuki",
-        "era": "1990s",
-        "is_crossover": False,
-        "tags": ["ED", "1990s Classic", "Anime"],
-        "aliases": ["memories one piece", "one piece", "航海王", "海贼王", "ワンピース", "maki otsuki"],
-        "seed_cn": {"live": 68, "season": 72, "evergreen": 90},
-        "seed_os": {
-            "AU": {"live": 66, "season": 70, "evergreen": 88},
-            "US": {"live": 69, "season": 73, "evergreen": 89},
-            "JP": {"live": 72, "season": 75, "evergreen": 92},
-            "TWHK": {"live": 71, "season": 74, "evergreen": 90},
-        },
-        "seed_platforms_cn": {"netease": 72, "bilibili_music": 74, "bangumi": 86, "apple_music_cn": 58},
-        "seed_platforms_os": {
-            "AU": {"youtube": 72, "anilist": 84, "apple_music": 54, "reddit": 68},
-            "US": {"youtube": 75, "anilist": 84, "apple_music": 56, "reddit": 71},
-            "JP": {"youtube": 78, "anilist": 84, "apple_music": 70, "reddit": 62},
-            "TWHK": {"youtube": 76, "anilist": 84, "apple_music": 68, "reddit": 60},
-        },
-        "seed_vel": 4.0,
-        "seed_lifecycle": "Evergreen Classic",
-        "seed_spark": [82, 81, 80, 81, 82, 80, 81],
-    },
-    {
-        "entity_id": "music-tetoris-vocaloid",
-        "kind": "music",
-        "category": "vocaloid",
-        "canonical_title": "Tetoris",
-        "title_cn": "俄罗斯方块 (テトリス / 重音Teto)",
-        "title_jp": "テトリス",
-        "anime_title": "Vocaloid / SynthV",
-        "anime_title_cn": "Vocaloid / 重音Teto",
-        "artist": "Hiiragi Magnetite (feat. Kasane Teto)",
-        "era": "2024-2026",
-        "is_crossover": True,
-        "tags": ["Vocaloid", "Kasane Teto", "High-BPM"],
-        "aliases": ["tetoris", "テトリス", "hiiragi magnetite", "kasane teto", "重音teto", "重音テト"],
-        "seed_cn": {"live": 81, "season": 85, "evergreen": 78},
-        "seed_os": {
-            "AU": {"live": 77, "season": 81, "evergreen": 74},
-            "US": {"live": 80, "season": 84, "evergreen": 76},
-            "JP": {"live": 88, "season": 91, "evergreen": 84},
-            "TWHK": {"live": 84, "season": 87, "evergreen": 80},
-        },
-        "seed_platforms_cn": {"netease": 84, "bilibili_music": 89, "bangumi": 58, "apple_music_cn": 62},
-        "seed_platforms_os": {
-            "AU": {"youtube": 84, "anilist": 50, "apple_music": 68, "reddit": 72},
-            "US": {"youtube": 87, "anilist": 50, "apple_music": 71, "reddit": 76},
-            "JP": {"youtube": 93, "anilist": 50, "apple_music": 86, "reddit": 72},
-            "TWHK": {"youtube": 89, "anilist": 50, "apple_music": 80, "reddit": 68},
-        },
-        "seed_vel": 24.0,
-        "seed_lifecycle": "Seasonal Rocket",
-        "seed_spark": [18, 52, 82, 88, 86, 84, 85],
-    },
-    {
-        "entity_id": "music-world-is-mine-vocaloid",
-        "kind": "music",
-        "category": "vocaloid",
-        "canonical_title": "World is Mine",
-        "title_cn": "世界第一公主殿下 (World is Mine)",
-        "title_jp": "ワールドイズマイン",
-        "anime_title": "Vocaloid",
-        "anime_title_cn": "Vocaloid / 初音未来",
-        "artist": "ryo (supercell)",
-        "era": "2000s",
-        "is_crossover": False,
-        "tags": ["Vocaloid", "Classic Anthem", "Miku"],
-        "aliases": ["world is mine", "ワールドイズマイン", "世界第一公主殿下", "supercell", "hatsune miku"],
-        "seed_cn": {"live": 64, "season": 68, "evergreen": 93},
-        "seed_os": {
-            "AU": {"live": 65, "season": 69, "evergreen": 92},
-            "US": {"live": 67, "season": 71, "evergreen": 93},
-            "JP": {"live": 68, "season": 72, "evergreen": 95},
-            "TWHK": {"live": 69, "season": 73, "evergreen": 93},
-        },
-        "seed_platforms_cn": {"netease": 76, "bilibili_music": 78, "bangumi": 72, "apple_music_cn": 55},
-        "seed_platforms_os": {
-            "AU": {"youtube": 76, "anilist": 58, "apple_music": 54, "reddit": 64},
-            "US": {"youtube": 78, "anilist": 58, "apple_music": 56, "reddit": 67},
-            "JP": {"youtube": 80, "anilist": 58, "apple_music": 66, "reddit": 60},
-            "TWHK": {"youtube": 79, "anilist": 58, "apple_music": 64, "reddit": 60},
-        },
-        "seed_vel": 2.0,
-        "seed_lifecycle": "Evergreen Classic",
-        "seed_spark": [86, 85, 84, 84, 85, 84, 84],
-    },
-    {
-        "entity_id": "music-bad-apple-touhou",
-        "kind": "music",
-        "category": "game",
-        "canonical_title": "Bad Apple!!",
-        "title_cn": "Bad Apple!! (东方Project)",
-        "title_jp": "Bad Apple!! feat. nomico",
-        "anime_title": "Touhou Project",
-        "anime_title_cn": "东方Project",
-        "artist": "Alstroemeria Records / nomico",
-        "era": "2000s",
-        "is_crossover": True,
-        "tags": ["Game-Tied", "Touhou", "Audio Meme", "Universal"],
-        "aliases": ["bad apple", "touhou", "东方project", "東方project", "alstroemeria records", "nomico"],
-        "seed_cn": {"live": 73, "season": 76, "evergreen": 95},
-        "seed_os": {
-            "AU": {"live": 74, "season": 77, "evergreen": 94},
-            "US": {"live": 77, "season": 80, "evergreen": 95},
-            "JP": {"live": 76, "season": 79, "evergreen": 96},
-            "TWHK": {"live": 78, "season": 81, "evergreen": 95},
-        },
-        "seed_platforms_cn": {"netease": 82, "bilibili_music": 88, "bangumi": 80, "apple_music_cn": 58},
-        "seed_platforms_os": {
-            "AU": {"youtube": 86, "anilist": 60, "apple_music": 62, "reddit": 82},
-            "US": {"youtube": 89, "anilist": 60, "apple_music": 64, "reddit": 85},
-            "JP": {"youtube": 85, "anilist": 60, "apple_music": 70, "reddit": 76},
-            "TWHK": {"youtube": 86, "anilist": 60, "apple_music": 68, "reddit": 76},
-        },
-        "seed_vel": 6.0,
-        "seed_lifecycle": "Evergreen Classic",
-        "seed_spark": [88, 87, 86, 88, 87, 86, 88],
-    },
-    {
-        "entity_id": "music-unwelcome-school-ba",
-        "kind": "music",
-        "category": "game",
-        "canonical_title": "Unwelcome School",
-        "title_cn": "Unwelcome School (蔚蓝档案)",
-        "title_jp": "Unwelcome School",
-        "anime_title": "Blue Archive",
-        "anime_title_cn": "蔚蓝档案 (Blue Archive)",
-        "artist": "Mitsukiyo",
-        "era": "2020s",
-        "is_crossover": True,
-        "tags": ["Game-Tied", "Instrumental", "Meme BGM"],
-        "aliases": ["unwelcome school", "blue archive", "蔚蓝档案", "ブルーアーカイブ", "mitsukiyo"],
-        "seed_cn": {"live": 79, "season": 82, "evergreen": 86},
-        "seed_os": {
-            "AU": {"live": 70, "season": 74, "evergreen": 82},
-            "US": {"live": 72, "season": 76, "evergreen": 84},
-            "JP": {"live": 82, "season": 85, "evergreen": 89},
-            "TWHK": {"live": 84, "season": 87, "evergreen": 88},
-        },
-        "seed_platforms_cn": {"netease": 84, "bilibili_music": 87, "bangumi": 74, "apple_music_cn": 60},
-        "seed_platforms_os": {
-            "AU": {"youtube": 79, "anilist": 56, "apple_music": 58, "reddit": 74},
-            "US": {"youtube": 81, "anilist": 56, "apple_music": 60, "reddit": 77},
-            "JP": {"youtube": 86, "anilist": 56, "apple_music": 76, "reddit": 72},
-            "TWHK": {"youtube": 88, "anilist": 56, "apple_music": 78, "reddit": 70},
-        },
-        "seed_vel": 12.0,
-        "seed_lifecycle": "Evergreen Modern Classic",
-        "seed_spark": [58, 76, 82, 80, 79, 78, 80],
-    },
-    {
-        "entity_id": "music-last-surprise-p5",
-        "kind": "music",
-        "category": "game",
-        "canonical_title": "Last Surprise",
-        "title_cn": "Last Surprise (女神异闻录5)",
-        "title_jp": "Last Surprise",
-        "anime_title": "Persona 5",
-        "anime_title_cn": "女神异闻录5 (P5)",
-        "artist": "Lyn / Shoji Meguro",
-        "era": "2010s",
-        "is_crossover": True,
-        "tags": ["Game-Tied", "Acid Jazz", "Overseas Hit"],
-        "aliases": ["last surprise", "persona 5", "女神异闻录5", "ペルソナ5", "never see it coming"],
-        "seed_cn": {"live": 64, "season": 68, "evergreen": 86},
-        "seed_os": {
-            "AU": {"live": 78, "season": 81, "evergreen": 93},
-            "US": {"live": 82, "season": 85, "evergreen": 95},
-            "JP": {"live": 72, "season": 76, "evergreen": 90},
-            "TWHK": {"live": 70, "season": 74, "evergreen": 88},
-        },
-        "seed_platforms_cn": {"netease": 74, "bilibili_music": 72, "bangumi": 80, "apple_music_cn": 52},
-        "seed_platforms_os": {
-            "AU": {"youtube": 85, "anilist": 68, "apple_music": 66, "reddit": 82},
-            "US": {"youtube": 88, "anilist": 68, "apple_music": 70, "reddit": 86},
-            "JP": {"youtube": 78, "anilist": 68, "apple_music": 72, "reddit": 70},
-            "TWHK": {"youtube": 76, "anilist": 68, "apple_music": 68, "reddit": 68},
-        },
-        "seed_vel": 5.0,
-        "seed_lifecycle": "Evergreen Classic",
-        "seed_spark": [84, 83, 82, 81, 82, 82, 83],
-    },
-    {
-        "entity_id": "music-megalovania-undertale",
-        "kind": "music",
-        "category": "game",
-        "canonical_title": "MEGALOVANIA",
-        "title_cn": "MEGALOVANIA (传说之下)",
-        "title_jp": "MEGALOVANIA",
-        "anime_title": "Undertale",
-        "anime_title_cn": "传说之下 (Undertale)",
-        "artist": "Toby Fox",
-        "era": "2010s",
-        "is_crossover": True,
-        "tags": ["Game-Tied", "Rock Instrumental", "Audio Meme"],
-        "aliases": ["megalovania", "undertale", "传说之下", "toby fox", "sans"],
-        "seed_cn": {"live": 66, "season": 70, "evergreen": 88},
-        "seed_os": {
-            "AU": {"live": 79, "season": 82, "evergreen": 94},
-            "US": {"live": 84, "season": 87, "evergreen": 96},
-            "JP": {"live": 73, "season": 76, "evergreen": 89},
-            "TWHK": {"live": 70, "season": 74, "evergreen": 88},
-        },
-        "seed_platforms_cn": {"netease": 76, "bilibili_music": 80, "bangumi": 68, "apple_music_cn": 52},
-        "seed_platforms_os": {
-            "AU": {"youtube": 87, "anilist": 50, "apple_music": 64, "reddit": 84},
-            "US": {"youtube": 91, "anilist": 50, "apple_music": 68, "reddit": 88},
-            "JP": {"youtube": 80, "anilist": 50, "apple_music": 66, "reddit": 70},
-            "TWHK": {"youtube": 78, "anilist": 50, "apple_music": 62, "reddit": 68},
-        },
-        "seed_vel": 4.0,
-        "seed_lifecycle": "Immortal Game Meme",
-        "seed_spark": [86, 85, 84, 85, 84, 84, 85],
-    },
-    {
-        "entity_id": "meme-hachimi-umamusume",
-        "kind": "meme",
-        "category": "meme",
-        "canonical_title": "Hachimi / 哈基米 (Uma Musume)",
-        "title_cn": "哈基米 / 赛马娘二创",
-        "title_jp": "はちみー (ウマ娘)",
-        "anime_title": "Uma Musume: Pretty Derby",
-        "anime_title_cn": "赛马娘",
-        "artist": "Game / Bilibili 鬼畜",
-        "era": "2020s",
-        "is_crossover": True,
-        "tags": ["Game-Tied", "鬼畜", "CN Cult Meme"],
-        "aliases": ["哈基米", "hachimi", "はちみー", "uma musume", "赛马娘", "ウマ娘", "umapyoi"],
-        "seed_cn": {"live": 92, "season": 94, "evergreen": 88},
-        "seed_os": {
-            "AU": {"live": 24, "season": 28, "evergreen": 25},
-            "US": {"live": 20, "season": 24, "evergreen": 22},
-            "JP": {"live": 62, "season": 66, "evergreen": 72},
-            "TWHK": {"live": 82, "season": 85, "evergreen": 80},
-        },
-        "seed_platforms_cn": {"bilibili_kichiku": 96, "moegirl": 90, "bangumi": 76, "netease": 82},
-        "seed_platforms_os": {
-            "AU": {"reddit": 18, "youtube": 28, "anilist": 30},
-            "US": {"reddit": 16, "youtube": 24, "anilist": 30},
-            "JP": {"reddit": 35, "youtube": 68, "anilist": 58},
-            "TWHK": {"reddit": 40, "youtube": 84, "anilist": 55},
-        },
-        "seed_vel": 22.0,
-        "seed_lifecycle": "CN Cult Ecosystem",
-        "seed_spark": [35, 68, 86, 91, 90, 93, 92],
-    },
+    # ===================== SONGS: ANIME (动漫曲) =====================
+    _song(
+        "song-idol", "Idol", "anime", "YOASOBI", "Oshi no Ko", "2020s",
+        ["idol", "アイドル", "偶像", "yoasobi idol"],
+        title_cn="偶像", title_jp="アイドル", tie_in_cn="我推的孩子",
+        scores_cn=(78, 82, 86, 96), scores_au=(82, 86, 88, 95),
+        scores_jp=(86, 89, 92, 98), scores_tw=(85, 88, 91, 97), scores_us=(80, 84, 87, 94),
+        matrix=(97, 89, 98, 78), vel=12.0,
+        benchmark_role="👑 全能代表 (四维拉满)",
+    ),
+    _song(
+        "song-otonoke", "Otonoke", "anime", "Creepy Nuts", "DAN DA DAN", "2024-2026",
+        ["otonoke", "オトノケ", "dandadan op", "胆大党 op"],
+        title_cn="オトノケ", title_jp="オトノケ", tie_in_cn="胆大党",
+        scores_cn=(76, 82, 85, 74), scores_au=(92, 94, 91, 82),
+        scores_jp=(90, 93, 92, 81), scores_tw=(84, 87, 86, 76), scores_us=(95, 96, 93, 85),
+        matrix=(88, 93, 91, 95), vel=36.0,
+        benchmark_role="🔥 Trendy 上升代表",
+    ),
+    _song(
+        "song-haruhikage", "Haruhikage", "anime", "MyGO!!!!!", "BanG Dream! It's MyGO!!!!!", "2020s",
+        ["haruhikage", "春日影", "为什么要演奏春日影"],
+        title_cn="春日影", title_jp="春日影", tie_in_cn="迷途之子!!!!! (MyGO!!!!!)",
+        scores_cn=(96, 97, 96, 92), scores_au=(36, 38, 40, 34),
+        scores_jp=(64, 67, 68, 60), scores_tw=(90, 91, 90, 86), scores_us=(22, 24, 26, 20),
+        matrix=(82, 96, 76, 88), vel=26.0,
+        benchmark_role="📺 动漫讨论度代表 (中区爆款)",
+    ),
+    _song(
+        "song-alter-ego", "Alter Ego", "anime", "Ave Mujica", "BanG Dream! Ave Mujica", "2025-2026",
+        ["alter ego", "颜", "ave mujica alter ego"],
+        title_cn="颜 (Alter Ego)", title_jp="顔", tie_in_cn="颂乐人偶 (Ave Mujica)",
+        scores_cn=(90, 92, 91, 78), scores_au=(38, 40, 42, 35),
+        scores_jp=(68, 70, 71, 60), scores_tw=(86, 88, 87, 76), scores_us=(26, 28, 30, 24),
+        matrix=(74, 91, 75, 86), vel=22.0,
+    ),
+    _song(
+        "song-constellation", "If I Could Be a Constellation", "anime", "Kessoku Band", "Bocchi the Rock!", "2020s",
+        ["if i could be a constellation", "seiza ni naretara", "星座になれたら", "若能化作星座"],
+        title_cn="若能化作星座", title_jp="星座になれたら", tie_in_cn="孤独摇滚！",
+        scores_cn=(84, 86, 88, 93), scores_au=(75, 78, 80, 87),
+        scores_jp=(86, 88, 90, 94), scores_tw=(89, 90, 91, 94), scores_us=(72, 75, 77, 85),
+        matrix=(90, 91, 84, 74), vel=10.0,
+    ),
+    _song(
+        "song-yuusha", "Yuusha", "anime", "YOASOBI", "Frieren: Beyond Journey's End", "2020s",
+        ["yuusha", "勇者", "frieren op", "芙莉莲 op"],
+        title_cn="勇者", title_jp="勇者", tie_in_cn="葬送的芙莉莲",
+        scores_cn=(82, 85, 87, 90), scores_au=(84, 87, 89, 92),
+        scores_jp=(87, 89, 90, 92), scores_tw=(86, 88, 89, 91), scores_us=(86, 89, 90, 93),
+        matrix=(88, 95, 98, 82), vel=16.0,
+    ),
+    _song(
+        "song-kick-back", "KICK BACK", "anime", "Kenshi Yonezu", "Chainsaw Man", "2020s",
+        ["kick back", "chainsaw man op", "电锯人 op"],
+        title_cn="KICK BACK", title_jp="KICK BACK", tie_in_cn="电锯人",
+        scores_cn=(74, 77, 80, 90), scores_au=(80, 83, 85, 92),
+        scores_jp=(82, 85, 87, 93), scores_tw=(79, 82, 84, 90), scores_us=(84, 86, 88, 94),
+        matrix=(91, 85, 97, 74), vel=11.0,
+        benchmark_role="🎤 歌手知名度代表",
+    ),
+    _song(
+        "song-specialz", "SPECIALZ", "anime", "King Gnu", "Jujutsu Kaisen", "2020s",
+        ["specialz", "jujutsu kaisen op", "咒术回战 op"],
+        title_cn="SPECIALZ", title_jp="SPECIALZ", tie_in_cn="咒术回战",
+        scores_cn=(54, 58, 62, 76), scores_au=(84, 87, 88, 91),
+        scores_jp=(81, 84, 85, 89), scores_tw=(67, 70, 72, 79), scores_us=(89, 91, 92, 93),
+        matrix=(87, 90, 90, 76), vel=9.0,
+    ),
+    _song(
+        "song-gurenge", "Gurenge", "anime", "LiSA", "Demon Slayer", "2010s",
+        ["gurenge", "紅蓮華", "红莲华", "demon slayer op"],
+        title_cn="红莲华", title_jp="紅蓮華", tie_in_cn="鬼灭之刃",
+        scores_cn=(74, 77, 80, 96), scores_au=(78, 81, 83, 95),
+        scores_jp=(80, 83, 85, 97), scores_tw=(82, 85, 87, 96), scores_us=(81, 84, 86, 96),
+        matrix=(95, 88, 93, 62), vel=6.0,
+    ),
+    _song(
+        "song-mixed-nuts", "Mixed Nuts", "anime", "Official HIGE DANDism", "SPY x FAMILY", "2020s",
+        ["mixed nuts", "ミックスナッツ", "spy x family op"],
+        title_cn="Mixed Nuts", title_jp="ミックスナッツ", tie_in_cn="间谍过家家",
+        scores_cn=(72, 76, 79, 88), scores_au=(73, 76, 79, 87),
+        scores_jp=(81, 84, 86, 92), scores_tw=(80, 83, 85, 90), scores_us=(74, 77, 80, 88),
+        matrix=(86, 84, 92, 66), vel=7.0,
+    ),
+    _song(
+        "song-bling-bang", "Bling-Bang-Bang-Born", "anime", "Creepy Nuts", "MASHLE", "2024-2026",
+        ["bling-bang-bang-born", "bling bang bang born", "mashle op"],
+        title_cn="Bling-Bang-Bang-Born", title_jp="Bling-Bang-Bang-Born", tie_in_cn="物理魔法使马修",
+        scores_cn=(66, 74, 80, 79), scores_au=(74, 81, 85, 83),
+        scores_jp=(73, 79, 83, 84), scores_tw=(74, 80, 84, 82), scores_us=(76, 83, 87, 85),
+        matrix=(89, 72, 91, 68), vel=-6.0,
+    ),
+    _song(
+        "song-colors", "COLORS", "anime", "FLOW", "Code Geass", "2000s",
+        ["colors", "flow colors", "code geass op"],
+        title_cn="COLORS", title_jp="COLORS", tie_in_cn="反叛的鲁路修",
+        scores_cn=(58, 60, 62, 90), scores_au=(54, 56, 58, 88),
+        scores_jp=(50, 52, 54, 84), scores_tw=(57, 59, 61, 86), scores_us=(56, 58, 60, 89),
+        matrix=(90, 74, 83, 44), vel=3.0,
+        benchmark_role="⭐ 经典常青代表",
+    ),
+    _song(
+        "song-tamashii", "Tamashii no Refrain", "anime", "Yoko Takahashi", "Neon Genesis Evangelion", "1990s",
+        ["tamashii no refrain", "魂のルフラン", "魂之轮回"],
+        title_cn="魂之轮回", title_jp="魂のルフラン", tie_in_cn="新世纪福音战士",
+        scores_cn=(62, 64, 66, 92), scores_au=(45, 47, 50, 79),
+        scores_jp=(72, 74, 76, 95), scores_tw=(69, 71, 73, 90), scores_us=(43, 45, 48, 77),
+        matrix=(88, 78, 82, 42), vel=2.0,
+    ),
+    _song(
+        "song-tori-no-uta", "Tori no Uta", "anime", "Lia", "AIR", "2000s",
+        ["tori no uta", "鳥の詩", "鸟之诗"],
+        title_cn="鸟之诗", title_jp="鳥の詩", tie_in_cn="AIR",
+        scores_cn=(66, 68, 70, 94), scores_au=(31, 33, 35, 58),
+        scores_jp=(63, 65, 67, 91), scores_tw=(72, 74, 76, 92), scores_us=(29, 31, 33, 56),
+        matrix=(85, 62, 76, 38), vel=1.0,
+    ),
+    _song(
+        "song-renai-circulation", "Renai Circulation", "anime", "Kana Hanazawa", "Bakemonogatari", "2010s",
+        ["renai circulation", "恋爱循环", "恋愛サーキュレーション", "恋爱サーキュレーション"],
+        title_cn="恋爱循环", title_jp="恋愛サーキュレーション", tie_in_cn="化物语",
+        scores_cn=(68, 70, 73, 95), scores_au=(64, 67, 69, 93),
+        scores_jp=(65, 68, 70, 92), scores_tw=(71, 73, 75, 95), scores_us=(66, 69, 71, 94),
+        matrix=(94, 72, 85, 52), vel=3.0,
+    ),
+    _song(
+        "song-catch-you", "Catch You Catch Me", "anime", "Gumi", "Cardcaptor Sakura", "1990s",
+        ["catch you catch me", "cardcaptor sakura op"],
+        title_cn="Catch You Catch Me", title_jp="Catch You Catch Me", tie_in_cn="魔卡少女樱",
+        scores_cn=(64, 66, 69, 90), scores_au=(48, 50, 52, 78),
+        scores_jp=(60, 62, 64, 86), scores_tw=(68, 70, 72, 91), scores_us=(46, 48, 50, 77),
+        matrix=(84, 70, 72, 40), vel=2.0,
+    ),
+    _song(
+        "song-memories", "Memories", "anime", "Maki Otsuki", "One Piece", "1990s",
+        ["memories one piece", "maki otsuki memories"],
+        title_cn="Memories", title_jp="memories", tie_in_cn="海贼王",
+        scores_cn=(68, 70, 73, 90), scores_au=(66, 68, 71, 88),
+        scores_jp=(72, 74, 76, 92), scores_tw=(71, 73, 75, 90), scores_us=(69, 71, 74, 89),
+        matrix=(86, 86, 72, 48), vel=4.0,
+    ),
+    _song(
+        "song-pururin", "Purupuru Pururin", "anime", "Rina Satou", "Welcome to the N.H.K.", "2000s",
+        ["purupuru pururin", "puru puru pururin", "pururin", "ぷるぷるんシャルム"],
+        title_cn="ぷるぷるんシャルム", title_jp="ぷるぷるんシャルム", tie_in_cn="欢迎加入NHK！",
+        scores_cn=(47, 50, 52, 69), scores_au=(36, 38, 41, 58),
+        scores_jp=(44, 46, 49, 66), scores_tw=(46, 48, 51, 65), scores_us=(42, 44, 47, 64),
+        matrix=(64, 52, 58, 45), vel=4.0,
+    ),
+
+    # ===================== SONGS: J-ROCK / J-POP (jrock) =====================
+    _song(
+        "song-night-dancer", "NIGHT DANCER", "jrock", "imase", "J-Pop Viral (Standalone)", "2020s",
+        ["night dancer", "imase night dancer"],
+        title_cn="NIGHT DANCER", title_jp="NIGHT DANCER", tie_in_cn="独立单曲 (无动漫联动)",
+        scores_cn=(72, 74, 77, 84), scores_au=(71, 74, 76, 82),
+        scores_jp=(74, 77, 79, 85), scores_tw=(79, 81, 83, 87), scores_us=(68, 71, 73, 79),
+        matrix=(86, 18, 84, 64), vel=4.0,
+    ),
+    _song(
+        "song-yoru-ni-kakeru", "Yoru ni Kakeru", "jrock", "YOASOBI", "Standalone J-Pop", "2020s",
+        ["yoru ni kakeru", "夜に駆ける", "奔向夜晚", "racing into the night"],
+        title_cn="奔向夜晚", title_jp="夜に駆ける", tie_in_cn="独立单曲",
+        scores_cn=(76, 78, 81, 95), scores_au=(75, 77, 80, 92),
+        scores_jp=(82, 84, 86, 97), scores_tw=(81, 83, 85, 95), scores_us=(73, 76, 79, 90),
+        matrix=(95, 22, 98, 56), vel=3.0,
+    ),
+    _song(
+        "song-kaiju-no-hanauta", "Kaiju no Hanauta", "jrock", "Vaundy", "Standalone J-Rock", "2020s",
+        ["kaiju no hanauta", "怪獣の花唄", "怪兽之花呗"],
+        title_cn="怪兽之花呗", title_jp="怪獣の花唄", tie_in_cn="独立单曲",
+        scores_cn=(70, 73, 75, 82), scores_au=(64, 67, 70, 76),
+        scores_jp=(89, 91, 92, 94), scores_tw=(80, 82, 84, 86), scores_us=(62, 65, 68, 74),
+        matrix=(88, 20, 90, 78), vel=14.0,
+    ),
+    _song(
+        "song-iris-out", "IRIS OUT", "jrock", "Kenshi Yonezu", "Chainsaw Man: Reze Arc", "2025-2026",
+        ["iris out", "kenshi yonezu iris out", "米津玄師 iris out"],
+        title_cn="IRIS OUT", title_jp="IRIS OUT", tie_in_cn="电锯人 蕾塞篇",
+        scores_cn=(80, 84, 82, 74), scores_au=(78, 82, 80, 72),
+        scores_jp=(94, 95, 92, 84), scores_tw=(88, 90, 87, 78), scores_us=(79, 82, 80, 73),
+        matrix=(86, 82, 97, 92), vel=32.0,
+    ),
+
+    # ===================== SONGS: VOCALOID =====================
+    _song(
+        "song-mesmerizer", "Mesmerizer", "vocaloid", "32ki (feat. Miku & Teto)", "Vocaloid Original", "2024-2026",
+        ["mesmerizer", "メズマライザー", "催眠者"],
+        title_cn="催眠者", title_jp="メズマライザー", tie_in_cn="Vocaloid 原创曲",
+        scores_cn=(83, 86, 88, 82), scores_au=(81, 84, 86, 80),
+        scores_jp=(88, 90, 92, 86), scores_tw=(86, 88, 90, 84), scores_us=(85, 87, 89, 83),
+        matrix=(91, 25, 72, 88), vel=20.0,
+        benchmark_role="💿 纯曲/Vocaloid 代表",
+    ),
+    _song(
+        "song-tetoris", "Tetoris", "vocaloid", "Hiiragi Magnetite (feat. Kasane Teto)", "Vocaloid / SynthV", "2024-2026",
+        ["tetoris", "テトリス", "hiiragi magnetite tetoris"],
+        title_cn="俄罗斯方块 (Tetoris)", title_jp="テトリス", tie_in_cn="SynthV / 重音Teto",
+        scores_cn=(81, 84, 86, 78), scores_au=(77, 80, 82, 74),
+        scores_jp=(88, 90, 91, 84), scores_tw=(84, 86, 88, 80), scores_us=(80, 83, 85, 76),
+        matrix=(85, 24, 72, 90), vel=25.0,
+    ),
+    _song(
+        "song-lagtrain", "Lagtrain", "vocaloid", "inabakumori", "Vocaloid Original", "2020s",
+        ["lagtrain", "ラグトレイン", "滞后列车"],
+        title_cn="滞后列车", title_jp="ラグトレイン", tie_in_cn="Vocaloid 原创曲",
+        scores_cn=(71, 73, 75, 86), scores_au=(68, 71, 73, 85),
+        scores_jp=(75, 77, 79, 88), scores_tw=(74, 76, 78, 87), scores_us=(71, 73, 75, 86),
+        matrix=(86, 20, 80, 62), vel=6.0,
+    ),
+    _song(
+        "song-world-is-mine", "World is Mine", "vocaloid", "ryo (supercell)", "Vocaloid / Hatsune Miku", "2000s",
+        ["world is mine", "ワールドイズマイン", "世界第一公主殿下"],
+        title_cn="世界第一公主殿下", title_jp="ワールドイズマイン", tie_in_cn="Vocaloid 经典",
+        scores_cn=(64, 66, 69, 94), scores_au=(65, 67, 70, 92),
+        scores_jp=(68, 70, 73, 95), scores_tw=(69, 71, 74, 93), scores_us=(67, 69, 72, 93),
+        matrix=(93, 28, 86, 46), vel=2.0,
+    ),
+    _song(
+        "song-king-kanaria", "KING", "vocaloid", "Kanaria", "Vocaloid Original", "2020s",
+        ["kanaria king", "king kanaria"],
+        title_cn="KING", title_jp="KING", tie_in_cn="Vocaloid 原创曲",
+        scores_cn=(66, 69, 72, 86), scores_au=(65, 68, 71, 84),
+        scores_jp=(70, 73, 75, 88), scores_tw=(69, 72, 74, 86), scores_us=(66, 69, 72, 85),
+        matrix=(85, 22, 82, 54), vel=3.0,
+    ),
+
+    # ===================== SONGS: GAME (游戏曲) =====================
+    _song(
+        "song-bad-apple", "Bad Apple!!", "game", "Alstroemeria Records / nomico", "Touhou Project", "2000s",
+        ["bad apple", "bad apple feat nomico"],
+        title_cn="Bad Apple!!", title_jp="Bad Apple!! feat. nomico", tie_in_cn="东方Project",
+        scores_cn=(73, 75, 77, 96), scores_au=(74, 76, 78, 94),
+        scores_jp=(76, 78, 80, 96), scores_tw=(78, 80, 82, 95), scores_us=(77, 79, 81, 95),
+        matrix=(95, 82, 76, 58), vel=6.0,
+    ),
+    _song(
+        "song-unwelcome-school", "Unwelcome School", "game", "Mitsukiyo", "Blue Archive", "2020s",
+        ["unwelcome school", "blue archive bgm"],
+        title_cn="Unwelcome School", title_jp="Unwelcome School", tie_in_cn="蔚蓝档案",
+        scores_cn=(79, 81, 83, 86), scores_au=(70, 73, 75, 82),
+        scores_jp=(82, 84, 86, 89), scores_tw=(84, 86, 88, 88), scores_us=(72, 75, 77, 84),
+        matrix=(86, 85, 74, 76), vel=12.0,
+    ),
+    _song(
+        "song-last-surprise", "Last Surprise", "game", "Lyn / Shoji Meguro", "Persona 5", "2010s",
+        ["last surprise", "never see it coming"],
+        title_cn="Last Surprise", title_jp="Last Surprise", tie_in_cn="女神异闻录5",
+        scores_cn=(64, 67, 69, 86), scores_au=(78, 80, 82, 93),
+        scores_jp=(72, 75, 77, 90), scores_tw=(70, 73, 75, 88), scores_us=(82, 84, 86, 95),
+        matrix=(89, 84, 82, 56), vel=5.0,
+    ),
+    _song(
+        "song-megalovania", "MEGALOVANIA", "game", "Toby Fox", "Undertale", "2010s",
+        ["megalovania", "undertale megalovania"],
+        title_cn="MEGALOVANIA", title_jp="MEGALOVANIA", tie_in_cn="传说之下",
+        scores_cn=(66, 69, 71, 88), scores_au=(79, 81, 83, 94),
+        scores_jp=(73, 75, 77, 89), scores_tw=(70, 73, 75, 88), scores_us=(84, 86, 88, 96),
+        matrix=(92, 80, 86, 54), vel=4.0,
+    ),
+
+    # ===================== ANIME SHOWS (动漫榜) =====================
+    _media(
+        "anime-frieren", "anime", "Frieren: Beyond Journey's End", "2020s",
+        ["frieren", "sousou no frieren", "葬送的芙莉莲", "葬送のフリーレン"],
+        title_cn="葬送的芙莉莲", title_jp="葬送のフリーレン", creator="Madhouse",
+        scores_cn=(86, 88, 90, 94), scores_au=(88, 90, 91, 95),
+        scores_jp=(90, 91, 92, 95), scores_tw=(89, 90, 91, 94), scores_us=(90, 91, 92, 95),
+        matrix=(88, 96, 92, 86), vel=18.0,
+    ),
+    _media(
+        "anime-dandadan", "anime", "DAN DA DAN", "2024-2026",
+        ["dandadan", "dan da dan", "胆大党", "ダンダダン", "超自然武装当哒当"],
+        title_cn="胆大党", title_jp="ダンダダン", creator="Science SARU",
+        scores_cn=(78, 84, 86, 78), scores_au=(92, 94, 92, 84),
+        scores_jp=(90, 93, 91, 83), scores_tw=(85, 88, 87, 80), scores_us=(95, 96, 94, 86),
+        matrix=(88, 94, 90, 95), vel=34.0,
+    ),
+    _media(
+        "anime-mygo", "anime", "BanG Dream! It's MyGO!!!!!", "2020s",
+        ["mygo", "迷途之子", "bang dream it's mygo"],
+        title_cn="迷途之子!!!!! (MyGO!!!!!)", title_jp="BanG Dream! It's MyGO!!!!!", creator="SANZIGEN",
+        scores_cn=(96, 97, 96, 92), scores_au=(35, 38, 40, 34),
+        scores_jp=(66, 68, 70, 62), scores_tw=(92, 93, 92, 88), scores_us=(24, 26, 28, 22),
+        matrix=(82, 96, 78, 88), vel=24.0,
+    ),
+    _media(
+        "anime-ave-mujica", "anime", "BanG Dream! Ave Mujica", "2025-2026",
+        ["ave mujica", "颂乐人偶", "母鸡卡"],
+        title_cn="颂乐人偶 (Ave Mujica)", title_jp="BanG Dream! Ave Mujica", creator="SANZIGEN",
+        scores_cn=(91, 93, 92, 78), scores_au=(39, 41, 43, 35),
+        scores_jp=(70, 72, 73, 62), scores_tw=(87, 89, 88, 77), scores_us=(28, 30, 32, 24),
+        matrix=(76, 92, 76, 89), vel=26.0,
+    ),
+    _media(
+        "anime-bocchi", "anime", "Bocchi the Rock!", "2020s",
+        ["bocchi the rock", "孤独摇滚", "ぼっち・ざ・ろっく"],
+        title_cn="孤独摇滚！", title_jp="ぼっち・ざ・ろっく！", creator="CloverWorks",
+        scores_cn=(85, 87, 89, 94), scores_au=(78, 81, 83, 89),
+        scores_jp=(88, 90, 91, 95), scores_tw=(90, 91, 92, 95), scores_us=(76, 79, 81, 88),
+        matrix=(90, 92, 85, 76), vel=12.0,
+    ),
+    _media(
+        "anime-jjk", "anime", "Jujutsu Kaisen", "2020s",
+        ["jujutsu kaisen", "咒术回战", "呪術廻戦"],
+        title_cn="咒术回战", title_jp="呪術廻戦", creator="MAPPA",
+        scores_cn=(70, 74, 78, 86), scores_au=(88, 90, 91, 94),
+        scores_jp=(86, 88, 90, 93), scores_tw=(78, 81, 83, 88), scores_us=(92, 94, 95, 96),
+        matrix=(87, 92, 90, 80), vel=14.0,
+    ),
+    _media(
+        "anime-oshi-no-ko", "anime", "Oshi no Ko", "2020s",
+        ["oshi no ko", "我推的孩子", "推しの子"],
+        title_cn="我推的孩子", title_jp="【推しの子】", creator="Doga Kobo",
+        scores_cn=(76, 80, 84, 90), scores_au=(80, 83, 86, 90),
+        scores_jp=(86, 88, 90, 93), scores_tw=(84, 86, 88, 91), scores_us=(79, 82, 85, 89),
+        matrix=(97, 89, 96, 76), vel=10.0,
+    ),
+    _media(
+        "anime-demon-slayer", "anime", "Demon Slayer", "2010s",
+        ["demon slayer", "kimetsu no yaiba", "鬼灭之刃", "鬼滅の刃"],
+        title_cn="鬼灭之刃", title_jp="鬼滅の刃", creator="ufotable",
+        scores_cn=(82, 84, 86, 94), scores_au=(82, 85, 87, 94),
+        scores_jp=(86, 88, 90, 97), scores_tw=(85, 87, 89, 95), scores_us=(84, 86, 88, 95),
+        matrix=(95, 90, 93, 74), vel=11.0,
+    ),
+    _media(
+        "anime-one-piece", "anime", "One Piece", "1990s",
+        ["one piece", "航海王", "海贼王", "ワンピース"],
+        title_cn="航海王 / 海贼王", title_jp="ワンピース", creator="Toei Animation",
+        scores_cn=(84, 85, 86, 97), scores_au=(82, 84, 85, 95),
+        scores_jp=(88, 89, 90, 98), scores_tw=(86, 87, 88, 96), scores_us=(86, 87, 88, 96),
+        matrix=(88, 92, 84, 72), vel=8.0,
+    ),
+    _media(
+        "anime-spyxfamily", "anime", "SPY x FAMILY", "2020s",
+        ["spy x family", "spyxfamily", "间谍过家家", "間諜家家酒"],
+        title_cn="间谍过家家", title_jp="SPY×FAMILY", creator="WIT / CloverWorks",
+        scores_cn=(78, 81, 83, 89), scores_au=(78, 80, 82, 88),
+        scores_jp=(84, 86, 88, 92), scores_tw=(82, 84, 86, 90), scores_us=(79, 81, 83, 89),
+        matrix=(86, 86, 90, 72), vel=9.0,
+    ),
+    _media(
+        "anime-eva", "anime", "Neon Genesis Evangelion", "1990s",
+        ["evangelion", "新世纪福音战士", "新世紀エヴァンゲリオン"],
+        title_cn="新世纪福音战士", title_jp="新世紀エヴァンゲリオン", creator="Gainax / Khara",
+        scores_cn=(72, 74, 76, 98), scores_au=(60, 62, 65, 92),
+        scores_jp=(78, 80, 82, 99), scores_tw=(76, 78, 80, 96), scores_us=(62, 64, 66, 93),
+        matrix=(92, 84, 84, 46), vel=3.0,
+    ),
+    _media(
+        "anime-code-geass", "anime", "Code Geass", "2000s",
+        ["code geass", "反叛的鲁路修", "コードギアス"],
+        title_cn="反叛的鲁路修", title_jp="コードギアス", creator="Sunrise",
+        scores_cn=(64, 66, 68, 95), scores_au=(58, 60, 62, 92),
+        scores_jp=(60, 62, 64, 90), scores_tw=(64, 66, 68, 92), scores_us=(60, 62, 64, 93),
+        matrix=(90, 76, 83, 44), vel=3.0,
+    ),
+
+    # ===================== GAMES (游戏榜) =====================
+    _media(
+        "game-blue-archive", "game", "Blue Archive", "2020s",
+        ["blue archive", "蔚蓝档案", "ブルーアーカイブ"],
+        title_cn="蔚蓝档案", title_jp="ブルーアーカイブ", creator="Nexon Games / Yostar",
+        scores_cn=(82, 84, 86, 88), scores_au=(72, 74, 76, 82),
+        scores_jp=(86, 88, 89, 91), scores_tw=(86, 88, 89, 90), scores_us=(74, 76, 78, 84),
+        matrix=(86, 88, 76, 78), vel=14.0,
+    ),
+    _media(
+        "game-touhou", "game", "Touhou Project", "2000s",
+        ["touhou", "东方project", "東方project"],
+        title_cn="东方Project", title_jp="東方Project", creator="ZUN / Team Shanghai Alice",
+        scores_cn=(78, 80, 82, 97), scores_au=(74, 76, 78, 93),
+        scores_jp=(80, 82, 84, 97), scores_tw=(80, 82, 84, 95), scores_us=(76, 78, 80, 94),
+        matrix=(95, 86, 80, 56), vel=5.0,
+    ),
+    _media(
+        "game-umamusume", "game", "Uma Musume: Pretty Derby", "2020s",
+        ["uma musume", "赛马娘", "ウマ娘", "哈基米", "hachimi"],
+        title_cn="赛马娘 (哈基米二创)", title_jp="ウマ娘 プリティーダービー", creator="Cygames",
+        scores_cn=(90, 92, 91, 88), scores_au=(42, 44, 46, 40),
+        scores_jp=(84, 86, 88, 92), scores_tw=(82, 84, 85, 84), scores_us=(40, 42, 44, 38),
+        matrix=(82, 90, 78, 84), vel=20.0,
+    ),
+    _media(
+        "game-persona5", "game", "Persona 5", "2010s",
+        ["persona 5", "女神异闻录5", "ペルソナ5"],
+        title_cn="女神异闻录5", title_jp="ペルソナ5", creator="Atlus",
+        scores_cn=(68, 70, 72, 90), scores_au=(80, 82, 84, 94),
+        scores_jp=(76, 78, 80, 92), scores_tw=(74, 76, 78, 90), scores_us=(84, 86, 88, 96),
+        matrix=(90, 86, 84, 58), vel=6.0,
+    ),
+    _media(
+        "game-proseka", "game", "Project SEKAI", "2020s",
+        ["project sekai", "proseka", "世界计划", "プロセカ"],
+        title_cn="世界计划 (PJSK)", title_jp="プロジェクトセカイ", creator="SEGA / Colorful Palette",
+        scores_cn=(80, 82, 84, 86), scores_au=(74, 76, 78, 82),
+        scores_jp=(88, 90, 91, 92), scores_tw=(84, 86, 88, 88), scores_us=(76, 78, 80, 84),
+        matrix=(88, 84, 86, 80), vel=15.0,
+    ),
+    _media(
+        "game-gakumas", "game", "Gakuen Idolmaster", "2024-2026",
+        ["gakuen idolmaster", "初星学園", "学園アイドルマスター", "学マス", "hatsuboshi"],
+        title_cn="学园偶像大师", title_jp="学園アイドルマスター", creator="Bandai Namco",
+        scores_cn=(78, 80, 78, 70), scores_au=(44, 46, 44, 40),
+        scores_jp=(90, 92, 90, 80), scores_tw=(82, 84, 82, 72), scores_us=(42, 44, 42, 38),
+        matrix=(80, 86, 74, 90), vel=28.0,
+    ),
+    _media(
+        "game-undertale", "game", "Undertale", "2010s",
+        ["undertale", "传说之下", "deltarune"],
+        title_cn="传说之下 (Undertale)", title_jp="UNDERTALE", creator="Toby Fox",
+        scores_cn=(68, 70, 72, 90), scores_au=(80, 82, 84, 94),
+        scores_jp=(76, 78, 80, 90), scores_tw=(72, 74, 76, 88), scores_us=(85, 87, 89, 96),
+        matrix=(92, 84, 86, 56), vel=4.0,
+    ),
 ]
-
-
-def _norm(text: str) -> str:
-    return re.sub(r"[\s\-_!?:;.,'\"()（）【】・…~～/\[\]]+", "", text.lower())
 
 
 def _slugify(text: str) -> str:
     cleaned = re.sub(r"[^a-z0-9\u4e00-\u9fff\u3040-\u30ff]+", "-", text.lower()).strip("-")
-    return cleaned[:48] or "entity"
+    return cleaned[:42] or "entity"
 
 
 class EntityResolver:
-    """Resolves noisy multilingual signals into canonical bilingual anime music/meme entities."""
+    """Fuzzy-matches raw YouTube/Bilibili/API titles onto clean canonical songs, anime, and games."""
 
     def __init__(self, anchors: Optional[List[Dict]] = None) -> None:
         self.anchors = anchors if anchors is not None else ANCHOR_CATALOG
-        self._alias_index: List[Tuple[str, Dict]] = []
+        self._song_aliases: List[Tuple[str, str]] = []
+        self._media_aliases: List[Tuple[str, str]] = []
+        self._anchor_by_id: Dict[str, Dict] = {}
+
         for entry in self.anchors:
+            eid = entry["entity_id"]
+            self._anchor_by_id[eid] = entry
             keys = set(entry.get("aliases") or [])
             keys.update(
                 [
                     entry.get("canonical_title", ""),
                     entry.get("title_cn", ""),
                     entry.get("title_jp", ""),
-                    entry.get("anime_title", ""),
-                    entry.get("anime_title_cn", ""),
                 ]
             )
+            target = self._song_aliases if entry["item_type"] == "song" else self._media_aliases
             for key in keys:
-                nk = _norm(key)
-                if len(nk) >= 2:
-                    self._alias_index.append((nk, entry))
-        # Longest aliases first so specific songs match before generic anime titles
-        self._alias_index.sort(key=lambda pair: len(pair[0]), reverse=True)
+                if key and len(normalize_for_fuzzy(key)) >= 2:
+                    target.append((key, eid))
 
-    def match_anchor(self, signal: PlatformSignal) -> Optional[Dict]:
-        """Match a raw signal to a canonical anchor entry by domain and alias."""
-        # For structured song-name sources (AnimeThemes), match by song title only so a new OP/ED
-        # from the same artist or franchise spawns its own canonical song rather than merging into an older song.
-        if signal.source_id == "animethemes":
-            song_norm = _norm(signal.entity_hint)
-            if not song_norm:
-                return None
-            for entry in self.anchors:
-                if entry["kind"] != "music":
-                    continue
-                for title_field in (entry.get("canonical_title", ""), entry.get("title_cn", ""), entry.get("title_jp", "")):
-                    nt = _norm(re.sub(r"\([^)]*\)|（[^）]*）", "", title_field))
-                    if nt and len(nt) >= 3 and (song_norm == nt or (len(song_norm) >= 6 and song_norm in nt)):
-                        return entry
-            return None
-
-        haystack = _norm(f"{signal.entity_hint} {signal.anime_hint} {signal.artist_hint}")
-        if not haystack:
-            return None
-
-        best: Optional[Dict] = None
-        for alias_norm, entry in self._alias_index:
-            if alias_norm in haystack:
-                if entry["kind"] == signal.domain:
-                    return entry
-                if best is None:
-                    best = entry
-        return best
+        self._song_aliases.sort(key=lambda pair: len(normalize_for_fuzzy(pair[0])), reverse=True)
+        self._media_aliases.sort(key=lambda pair: len(normalize_for_fuzzy(pair[0])), reverse=True)
 
     def build_entities_from_signals(
         self,
         signals: List[PlatformSignal],
         include_seed_anchors: bool = True,
     ) -> Tuple[Dict[str, CanonicalEntity], Dict[str, List[PlatformSignal]]]:
-        """Group signals onto verified songs & memes, blocking C-Pop and noisy raw titles."""
+        """Resolve all signals using fuzzy matching and pure song title extraction."""
         entities: Dict[str, CanonicalEntity] = {}
         grouped_signals: Dict[str, List[PlatformSignal]] = {}
 
@@ -1145,126 +608,192 @@ class EntityResolver:
                 entities[eid] = self._entity_from_anchor(anchor)
                 grouped_signals[eid] = []
 
-        # Dynamic index for clean verified songs discovered from AnimeThemes / JP music charts
-        dynamic_lookup: Dict[str, str] = {}
-        dynamic_alias_map: List[Tuple[str, str]] = []
+        # Dynamic registries so fuzzy matching deduplicates newly discovered live songs/anime too
+        dyn_song_aliases: List[Tuple[str, str]] = []
+        dyn_anime_aliases: List[Tuple[str, str]] = []
 
-        def _register_dynamic_song(sig: PlatformSignal) -> Optional[str]:
-            if sig.domain != "music":
-                return None
+        def _ensure_anchor(eid: str) -> None:
+            if eid not in entities:
+                entities[eid] = self._entity_from_anchor(self._anchor_by_id[eid])
+                grouped_signals[eid] = []
+
+        def _register_dynamic_song(sig: PlatformSignal, pure_title: str) -> Optional[str]:
             if sig.source_id not in DYNAMIC_SONG_SPAWN_SOURCES:
                 return None
             if sig.extra.get("allow_dynamic_spawn") is False:
                 return None
-            if is_chinese_song_related(sig.entity_hint, sig.artist_hint, sig.anime_hint, sig.extra.get("genres") or ()):
-                return None
-            if is_western_or_kpop_mainstream(sig.entity_hint, sig.artist_hint, sig.anime_hint, sig.extra.get("genres") or ()):
-                return None
-            category = classify_music_category(
-                sig.entity_hint,
-                artist=sig.artist_hint,
+            clean_art = clean_artist_name(sig.artist_hint)
+            cat = classify_music_category(
+                pure_title,
+                artist=clean_art,
                 anime=sig.anime_hint,
                 genres=sig.extra.get("genres") or (),
                 from_animethemes=(sig.source_id == "animethemes"),
             )
-            if not category:
+            if not cat:
                 return None
+            sub_cat = _FILTER_TO_SUBCAT.get(cat, "jrock")
 
-            norm_song = _norm(sig.entity_hint)
-            if len(norm_song) < 2:
-                return None
-            existing_eid = dynamic_lookup.get(norm_song)
-            if existing_eid:
-                return existing_eid
+            # Fuzzy deduplicate against already-created dynamic songs
+            existing = fuzzy_match_best(
+                sig.entity_hint,
+                pure_title,
+                [],
+                dyn_song_aliases,
+                threshold=0.84,
+            )
+            if existing:
+                return existing
 
-            eid = f"dyn-music-{_slugify(sig.entity_hint)}"
-            dynamic_lookup[norm_song] = eid
+            eid = f"dyn-song-{_slugify(pure_title)}"
             if eid not in entities:
                 entities[eid] = CanonicalEntity(
                     entity_id=eid,
-                    kind="music",
-                    canonical_title=sig.entity_hint[:68],
-                    category=category,
+                    item_type="song",
+                    sub_category=sub_cat,
+                    canonical_title=pure_title,
                     title_jp=sig.extra.get("title_native") or "",
-                    anime_title=sig.anime_hint or "",
-                    artist=sig.artist_hint or "",
+                    tie_in_title=sig.anime_hint or ("Vocaloid Original" if sub_cat == "vocaloid" else "Standalone"),
+                    artist=clean_art,
                     era=str(sig.extra.get("year") or sig.extra.get("season_year") or "2025-2026"),
-                    tags=[category, sig.source_id, "Verified Song"],
-                    aliases=[x for x in (sig.entity_hint, sig.anime_hint) if x],
+                    tags=[sub_cat, sig.source_id],
+                    aliases=[pure_title],
                 )
                 grouped_signals[eid] = []
-                for alias in (sig.entity_hint, sig.anime_hint):
-                    na = _norm(alias)
-                    if len(na) >= 3:
-                        dynamic_alias_map.append((na, eid))
-                dynamic_alias_map.sort(key=lambda pair: len(pair[0]), reverse=True)
+                dyn_song_aliases.append((pure_title, eid))
             return eid
 
-        # Pass 1: Process AnimeThemes OP/ED songs first so subsequent Bilibili/AniList/Reddit signals
-        # can resolve directly onto newly-aired anime songs!
-        ordered_signals = sorted(signals, key=lambda s: 0 if s.source_id == "animethemes" else 1)
+        def _register_dynamic_anime(sig: PlatformSignal) -> Optional[str]:
+            if sig.source_id not in DYNAMIC_ANIME_SPAWN_SOURCES:
+                return None
+            title = (sig.entity_hint or "").strip()
+            if not title or len(title) > 56 or is_chatter_or_noise_title(title):
+                return None
+            existing = fuzzy_match_best(
+                title,
+                title,
+                [sig.extra.get("title_romaji", ""), sig.extra.get("name_cn", "")],
+                dyn_anime_aliases,
+                threshold=0.84,
+            )
+            if existing:
+                return existing
 
-        for sig in ordered_signals:
-            if is_chinese_song_related(sig.entity_hint, sig.artist_hint, sig.anime_hint, sig.extra.get("genres") or ()):
+            eid = f"dyn-anime-{_slugify(title)}"
+            if eid not in entities:
+                entities[eid] = CanonicalEntity(
+                    entity_id=eid,
+                    item_type="anime",
+                    sub_category="anime",
+                    canonical_title=title,
+                    title_cn=sig.extra.get("name_cn") or "",
+                    title_jp=sig.extra.get("name_jp") or sig.extra.get("title_native") or "",
+                    tie_in_title=title,
+                    era=str(sig.extra.get("season_year") or "2025-2026"),
+                    tags=["anime", sig.source_id],
+                    aliases=[x for x in (title, sig.extra.get("name_cn", ""), sig.extra.get("title_romaji", "")) if x],
+                )
+                grouped_signals[eid] = []
+                for alias in entities[eid].aliases:
+                    if alias:
+                        dyn_anime_aliases.append((alias, eid))
+            return eid
+
+        # Pass 1: AnimeThemes OP/ED songs first so live show signals can resolve cleanly
+        ordered = sorted(signals, key=lambda s: 0 if s.source_id == "animethemes" else 1)
+
+        for sig in ordered:
+            genres = sig.extra.get("genres") or ()
+            if is_chinese_song_related(sig.entity_hint, sig.artist_hint, sig.anime_hint, genres):
                 continue
-            if is_western_or_kpop_mainstream(sig.entity_hint, sig.artist_hint, sig.anime_hint, sig.extra.get("genres") or ()):
+            if is_western_or_kpop_mainstream(sig.entity_hint, sig.artist_hint, sig.anime_hint, genres):
                 continue
 
-            anchor = self.match_anchor(sig)
-            if anchor is not None:
-                eid = anchor["entity_id"]
-                if eid not in entities:
-                    entities[eid] = self._entity_from_anchor(anchor)
-                    grouped_signals[eid] = []
-                if entities[eid].kind != sig.domain:
-                    entities[eid].is_crossover = True
-                self._enrich_external_ids(entities[eid], sig)
-                grouped_signals[eid].append(sig)
+            # --- Route Anime / Game franchise signals (AniList, Bangumi, Bilibili Bangumi) ---
+            is_media_source = sig.source_id in ("anilist", "bangumi") or bool(sig.extra.get("bangumi_rank"))
+            if is_media_source:
+                media_eid = fuzzy_match_best(
+                    sig.entity_hint,
+                    sig.entity_hint,
+                    [sig.extra.get("name_cn", ""), sig.extra.get("name_jp", ""), sig.extra.get("title_romaji", "")],
+                    self._media_aliases + dyn_anime_aliases,
+                    threshold=0.82,
+                )
+                if media_eid:
+                    if media_eid in self._anchor_by_id:
+                        _ensure_anchor(media_eid)
+                    self._enrich_external_ids(entities[media_eid], sig)
+                    grouped_signals[media_eid].append(sig)
+                else:
+                    new_aid = _register_dynamic_anime(sig)
+                    if new_aid:
+                        self._enrich_external_ids(entities[new_aid], sig)
+                        grouped_signals[new_aid].append(sig)
                 continue
 
-            # Try matching against dynamically discovered verified JP songs (e.g. AnimeThemes OPs)
-            haystack = _norm(f"{sig.entity_hint} {sig.anime_hint} {sig.artist_hint}")
-            matched_dyn_eid = next((deid for alias, deid in dynamic_alias_map if alias in haystack), None)
-            if matched_dyn_eid:
-                self._enrich_external_ids(entities[matched_dyn_eid], sig)
-                grouped_signals[matched_dyn_eid].append(sig)
+            # --- Route Song / Music / Video signals (YouTube, Apple Music, Bilibili, NetEase, AnimeThemes, Reddit) ---
+            if is_non_acg_idol_or_tour_noise(sig.entity_hint, sig.artist_hint):
                 continue
 
-            # Only clean, verified JP anime/J-Rock song sources may create a new entity row
-            new_eid = _register_dynamic_song(sig)
-            if new_eid:
-                self._enrich_external_ids(entities[new_eid], sig)
-                grouped_signals[new_eid].append(sig)
+            pure_title = (
+                sig.entity_hint.strip()
+                if sig.source_id == "animethemes"
+                else extract_clean_song_title(sig.entity_hint, sig.artist_hint)
+            )
+
+            # 1. Fuzzy match against canonical songs (anchors + live AnimeThemes/discovered songs)
+            song_eid = fuzzy_match_best(
+                sig.entity_hint,
+                pure_title,
+                [],
+                self._song_aliases + dyn_song_aliases,
+                threshold=0.80,
+            )
+            if song_eid:
+                if song_eid in self._anchor_by_id:
+                    _ensure_anchor(song_eid)
+                self._enrich_external_ids(entities[song_eid], sig)
+                grouped_signals[song_eid].append(sig)
+                continue
+
+            # 2. Check if signal talks about a canonical Anime or Game franchise (e.g. Reddit/Bilibili meme)
+            media_eid = fuzzy_match_best(
+                sig.entity_hint,
+                pure_title,
+                [sig.anime_hint],
+                self._media_aliases,
+                threshold=0.84,
+            )
+            if media_eid:
+                _ensure_anchor(media_eid)
+                self._enrich_external_ids(entities[media_eid], sig)
+                grouped_signals[media_eid].append(sig)
+                continue
+
+            # 3. Only spawn a brand-new song if we successfully extracted a clean pure song name!
+            if pure_title:
+                new_sid = _register_dynamic_song(sig, pure_title)
+                if new_sid:
+                    self._enrich_external_ids(entities[new_sid], sig)
+                    grouped_signals[new_sid].append(sig)
 
         return entities, grouped_signals
 
     def _entity_from_anchor(self, anchor: Dict) -> CanonicalEntity:
-        cat = anchor.get("category")
-        if not cat:
-            if anchor["kind"] == "meme":
-                cat = "meme"
-            elif "Vocaloid" in (anchor.get("tags") or []):
-                cat = "vocaloid"
-            elif "Game-Tied" in (anchor.get("tags") or []):
-                cat = "game"
-            elif anchor["entity_id"] == "music-night-dancer-imase":
-                cat = "jmusic"
-            else:
-                cat = "anime"
         return CanonicalEntity(
             entity_id=anchor["entity_id"],
-            kind=anchor["kind"],
+            item_type=anchor["item_type"],
+            sub_category=anchor["sub_category"],
             canonical_title=anchor["canonical_title"],
-            category=cat,
             title_cn=anchor.get("title_cn", ""),
             title_jp=anchor.get("title_jp", ""),
-            anime_title=anchor.get("anime_title", ""),
-            anime_title_cn=anchor.get("anime_title_cn", ""),
+            tie_in_title=anchor.get("tie_in_title", ""),
+            tie_in_title_cn=anchor.get("tie_in_title_cn", ""),
             artist=anchor.get("artist", ""),
             era=anchor.get("era", ""),
             tags=list(anchor.get("tags") or []),
             aliases=list(anchor.get("aliases") or []),
-            is_crossover=bool(anchor.get("is_crossover", False)),
+            benchmark_role=anchor.get("benchmark_role", ""),
         )
 
     def _enrich_external_ids(self, entity: CanonicalEntity, sig: PlatformSignal) -> None:

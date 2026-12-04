@@ -14,6 +14,7 @@ from typing import List, Tuple
 from ..config import OVERSEAS_REGIONS
 from ..filters import classify_music_category, is_chinese_song_related, is_western_or_kpop_mainstream
 from ..models import PlatformSignal
+from ..song_cleaner import is_non_acg_idol_or_tour_noise
 from .base import BaseIngestor
 
 YT_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
@@ -84,6 +85,8 @@ class YouTubeRegionalIngestor(BaseIngestor):
                         continue
                     if is_chinese_song_related(title, channel) or is_western_or_kpop_mainstream(title, channel):
                         continue
+                    if is_non_acg_idol_or_tour_noise(title, channel):
+                        continue
                     cat = classify_music_category(title, artist=channel)
                     if not cat:
                         continue
@@ -123,6 +126,8 @@ class YouTubeRegionalIngestor(BaseIngestor):
         if is_chinese_song_related(title, channel, " ".join(tags)):
             return None
         if is_western_or_kpop_mainstream(title, channel, " ".join(tags)):
+            return None
+        if is_non_acg_idol_or_tour_noise(title, channel):
             return None
         cat = classify_music_category(title, artist=channel, anime=" ".join(tags))
         if not cat:

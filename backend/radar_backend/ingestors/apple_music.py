@@ -10,6 +10,7 @@ from typing import List, Tuple
 
 from ..filters import is_chinese_song_related, is_verified_jp_anime_song
 from ..models import PlatformSignal
+from ..song_cleaner import is_non_acg_idol_or_tour_noise
 from .base import BaseIngestor
 
 STOREFRONTS: List[Tuple[str, str, str]] = [
@@ -42,8 +43,10 @@ class AppleMusicRSSIngestor(BaseIngestor):
                     continue
                 genres = [g.get("name", "") for g in (item.get("genres") or [])]
 
-                # Hard block Chinese songs (Mandopop/Cantopop/C-Pop) and unrelated mainstream pop
+                # Hard block Chinese songs (Mandopop/Cantopop/C-Pop), non-ACG idol groups, and unrelated mainstream pop
                 if is_chinese_song_related(name, artist, genres=genres):
+                    continue
+                if is_non_acg_idol_or_tour_noise(name, artist):
                     continue
                 if not is_verified_jp_anime_song(name, artist=artist, genres=genres):
                     continue

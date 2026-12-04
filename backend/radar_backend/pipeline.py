@@ -1,4 +1,4 @@
-"""End-to-end ingestion, resolution, scoring, persistence, and static JSON export pipeline."""
+"""End-to-end ingestion, fuzzy resolution, 4-window/4-matrix scoring, and JSON export pipeline."""
 
 from __future__ import annotations
 
@@ -7,17 +7,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Type
 
-from .config import OVERSEAS_REGIONS, SOURCES_META, Settings, load_settings
+from .config import SOURCES_META, Settings, load_settings
 from .ingestors import ALL_INGESTORS, BaseIngestor
-from .models import PlatformSignal, SourceHealth
+from .models import CanonicalEntity, PlatformSignal, SourceHealth
 from .repertoire import parse_repertoire
 from .resolver import EntityResolver
 from .scoring import build_repertoire_gap_report, normalize_signals, score_entities
 from .storage import RadarStorage
 
+REGIONS_META: Dict[str, Dict[str, str]] = {
+    "ALL": {"code": "ALL", "label": "全部地区 (All Regions)", "short": "ALL"},
+    "CN": {"code": "CN", "label": "中国 China (CN)", "short": "CN"},
+    "AU": {"code": "AU", "label": "澳洲 Australia (AU)", "short": "AU"},
+    "JP": {"code": "JP", "label": "日本 Japan (JP)", "short": "JP"},
+    "TWHK": {"code": "TWHK", "label": "港台/东南亚 (TW/HK)", "short": "TW/HK"},
+    "US": {"code": "US", "label": "欧美 US / Western", "short": "US"},
+}
+
 
 class TrendRadarPipeline:
-    """Runs all enabled platform adapters, resolves bilingual entities, scores, and persists."""
+    """Runs all platform adapters, resolves fuzzy titles, scores 4 windows + 4 matrix axes, and persists."""
 
     def __init__(
         self,
@@ -35,7 +44,6 @@ class TrendRadarPipeline:
         fallback_to_seed_if_empty: bool = True,
         export_json_path: Optional[Path] = None,
     ) -> Dict[str, Any]:
-        """Execute a full sync (or explicit seed baseline build) and return the snapshot payload."""
         repertoire = parse_repertoire(self.settings.songs_html_path)
         all_signals: List[PlatformSignal] = []
         source_health: List[SourceHealth] = []
@@ -51,7 +59,7 @@ class TrendRadarPipeline:
                         market=meta["market"],
                         status="seed",
                         items_fetched=0,
-                        message="Baseline reference snapshot (run live sync or connect backend API for live data)",
+                        message="Baseline reference snapshot (run GitHub Action or backend sync for live data)",
                         fetched_at=now_iso,
                     )
                 )
@@ -90,10 +98,10 @@ class TrendRadarPipeline:
         repertoire_gaps = build_repertoire_gap_report(scored_entities, repertoire)
 
         snapshot = {
-            "version": "1.0",
+            "version": "2.0",
             "synced_at": synced_at,
             "mode": mode,
-            "regions": OVERSEAS_REGIONS,
+            "regions": REGIONS_META,
             "sources": source_dicts,
             "repertoire_summary": repertoire_gaps,
             "repertoire_tracks": [t.to_dict() for t in repertoire],
@@ -108,19 +116,16 @@ class TrendRadarPipeline:
         return snapshot
 
     def get_latest_or_seed(self) -> Dict[str, Any]:
-        """Return latest DB snapshot or generate a clean seed baseline on first boot."""
         latest = self.storage.get_latest_snapshot()
         if latest:
             repertoire = parse_repertoire(self.settings.songs_html_path)
-            from .models import CanonicalEntity
-
             entity_objs = [CanonicalEntity(**e) for e in latest["entities"]]
             repertoire_gaps = build_repertoire_gap_report(entity_objs, repertoire)
             return {
-                "version": "1.0",
+                "version": "2.0",
                 "synced_at": latest["synced_at"],
                 "mode": latest["mode"],
-                "regions": OVERSEAS_REGIONS,
+                "regions": REGIONS_META,
                 "sources": latest["sources"],
                 "repertoire_summary": repertoire_gaps,
                 "repertoire_tracks": [t.to_dict() for t in repertoire],

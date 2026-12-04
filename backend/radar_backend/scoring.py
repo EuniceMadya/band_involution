@@ -1,4 +1,11 @@
-"""Cross-platform 0-100 normalization, regional aggregation, lifecycle & band strategy scoring."""
+"""Scoring engine for the 4 time-window leaderboards (7d/3m/6m/classic) and 4-dimension Matrix.
+
+4 Matrix Dimensions (0-100):
+  - song_fame:   歌曲本身有名程度 (Song fame & recognition)
+  - tie_in_buzz: 联动动漫/游戏讨论度 (Linked anime/game buzz)
+  - artist_fame: 歌手知名度 (Artist recognition)
+  - trendy:      Trendy 程度 (Rising momentum / current hype)
+"""
 
 from __future__ import annotations
 
@@ -7,24 +14,31 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from .config import (
-    MEME_WEIGHTS_CN,
-    MEME_WEIGHTS_OVERSEAS,
-    MUSIC_WEIGHTS_CN,
-    MUSIC_WEIGHTS_OVERSEAS,
-    OVERSEAS_GLOBAL_WEIGHTS,
-    QUADRANT_THRESHOLD,
-)
+from .artist_fame import estimate_artist_fame
+from .config import OVERSEAS_GLOBAL_WEIGHTS
 from .models import CanonicalEntity, PlatformSignal, RepertoireTrack
 from .repertoire import match_repertoire
 from .resolver import ANCHOR_CATALOG
+from .song_cleaner import normalize_for_fuzzy
+
+ALL_REGIONS = ("CN", "AU", "JP", "TWHK", "US")
+WINDOWS = ("7d", "3m", "6m", "classic")
+
+# Blend weights for "ALL" combined region leaderboard
+ALL_REGION_WEIGHTS: Dict[str, float] = {
+    "CN": 0.28,
+    "AU": 0.24,
+    "JP": 0.22,
+    "TWHK": 0.14,
+    "US": 0.12,
+}
 
 
 def normalize_signals(signals: List[PlatformSignal]) -> List[PlatformSignal]:
-    """Normalize raw scores to 0-100 within each (source_id, region, domain) bucket."""
-    buckets: Dict[Tuple[str, str, str], List[PlatformSignal]] = defaultdict(list)
+    """Normalize raw scores to 0-100 within each (source_id, region) bucket."""
+    buckets: Dict[Tuple[str, str], List[PlatformSignal]] = defaultdict(list)
     for sig in signals:
-        buckets[(sig.source_id, sig.region, sig.domain)].append(sig)
+        buckets[(sig.source_id, sig.region)].append(sig)
 
     for _key, group in buckets.items():
         if not group:
@@ -32,89 +46,60 @@ def normalize_signals(signals: List[PlatformSignal]) -> List[PlatformSignal]:
         logs = [math.log1p(max(0.0, s.raw_score)) for s in group]
         min_v, max_v = min(logs), max(logs)
         span = max_v - min_v
-        ranked_indices = sorted(range(len(group)), key=lambda i: logs[i])
+        ranked = sorted(range(len(group)), key=lambda i: logs[i])
         n = len(group)
-        for rank_pos, idx in enumerate(ranked_indices):
+        for rank_pos, idx in enumerate(ranked):
             pct_score = ((rank_pos + 1) / n) * 100.0
             log_score = ((logs[idx] - min_v) / span) * 100.0 if span > 1e-9 else 72.0
-            # Blend log magnitude (60%) + rank percentile (40%) to prevent outliers crushing mid-pack
-            group[idx].normalized_score = round(min(100.0, max(5.0, log_score * 0.6 + pct_score * 0.4)), 1)
+            group[idx].normalized_score = round(min(100.0, max(12.0, log_score * 0.6 + pct_score * 0.4)), 1)
     return signals
 
 
-def _weighted_avg(scores: Dict[str, float], weights: Dict[str, float]) -> float:
-    num = 0.0
-    den = 0.0
-    for src, val in scores.items():
-        w = weights.get(src, 0.15)
-        num += val * w
-        den += w
-    return round(num / den, 1) if den > 0 else 0.0
-
-
-def classify_quadrant(cn_score: float, os_score: float, threshold: float = QUADRANT_THRESHOLD) -> str:
-    if cn_score >= threshold and os_score >= threshold:
-        return "universal"
-    if cn_score >= threshold and os_score < threshold:
-        return "cn_dominant"
-    if cn_score < threshold and os_score >= threshold:
-        return "overseas_dominant"
-    return "niche"
+def classify_trend_status(trendy: float, vel: float, classic_score: float) -> Tuple[str, str]:
+    """Return (status_code, readable Chinese/English trend badge)."""
+    if vel >= 20.0 or trendy >= 88.0:
+        return "rising_fast", "🔥 急速上升"
+    if vel >= 8.0 or trendy >= 74.0:
+        return "rising", "📈 热度走高"
+    if vel <= -8.0:
+        return "cooling", "📉 峰值回落"
+    if classic_score >= 85.0 and trendy < 60.0:
+        return "evergreen", "⭐ 经典常青"
+    return "steady", "⚡ 稳步流行"
 
 
 def build_strategy_note(entity: CanonicalEntity) -> str:
-    au_live = entity.overseas_heat.get("AU", {}).get("live", 0.0)
-    au_ever = entity.overseas_heat.get("AU", {}).get("evergreen", 0.0)
-    cn_live = entity.china_heat.get("live", 0.0)
-    jp_live = entity.overseas_heat.get("JP", {}).get("live", 0.0)
-    twhk_live = entity.overseas_heat.get("TWHK", {}).get("live", 0.0)
-    q = classify_quadrant(cn_live, au_live)
+    m = entity.matrix
+    sf, tb, af, tr = m["song_fame"], m["tie_in_buzz"], m["artist_fame"], m["trendy"]
+    cn7 = entity.region_scores.get("CN", {}).get("7d", 0.0)
+    au7 = entity.region_scores.get("AU", {}).get("7d", 0.0)
+    prefix = "✓ 已在乐队歌单中。" if entity.in_repertoire else ""
 
-    prefix = "Already in !NVOLUTION setlist. " if entity.in_repertoire else ""
+    if entity.item_type in ("anime", "game"):
+        if tr >= 85:
+            return f"{prefix}当前讨论度正处于高爆发期 (Trendy {int(tr)})，适合优先关注该作品的 OP/ED。"
+        if cn7 - au7 >= 25:
+            return f"{prefix}中区热度明显高于海外 (CN {int(cn7)} vs AU {int(au7)})，华语二次元专场反响极强。"
+        if au7 - cn7 >= 20:
+            return f"{prefix}海外/澳洲讨论度领跑 (AU {int(au7)} vs CN {int(cn7)})，适合本地漫展演出。"
+        return f"{prefix}中海外讨论度均衡，属于稳健高认知作品。"
 
-    if entity.kind == "meme":
-        if entity.is_crossover and entity.velocity_7d_pct < -10:
-            return f"{prefix}Fast-decay viral meme-song — better as a 15-30s medley gag than a full cover."
-        if q == "cn_dominant":
-            return f"{prefix}Huge CN/TW meme ecosystem (Bilibili 鬼畜 + Moegirl 梗), low Western Reddit visibility — gold for Chinese-heavy gigs."
-        if q == "universal":
-            return f"{prefix}Rare cross-border meme landing in both China and Australia — high audience recognition."
-        if q == "overseas_dominant":
-            return f"{prefix}Driven by English Reddit & AU/US Shorts — great crowd banter hook for Oz Comic-Con / SMASH!."
-        return f"{prefix}Deep-cut cult meme — pays off with veteran otaku crowds."
-
-    # Music mode guidance
-    if q == "universal":
-        if entity.in_repertoire:
-            return f"{prefix}Core mixed-crowd pillar (strong across both CN and AU). Keep in rotation for Sydney cons."
-        return f"{prefix}Universal bilingual hit (CN {int(cn_live)} / AU {int(au_live)}) — high-priority setlist candidate for mixed Sydney crowds."
-    if q == "cn_dominant":
-        if jp_live - au_live >= 20 or twhk_live - au_live >= 25:
-            return f"{prefix}Massive in CN/TW/JP (CN {int(cn_live)}, TW {int(twhk_live)}), niche in AU ({int(au_live)}) — killer for Chinese-diaspora gigs."
-        return f"{prefix}Strong China ACG signal, quieter in general AU charts — best for CN-heavy anime nights."
-    if q == "overseas_dominant":
-        return f"{prefix}Hotter in AU/US ({int(au_live)}) than China ({int(cn_live)}) — strong pick for general Western conventions."
-    if au_ever >= 75 or entity.china_heat.get("evergreen", 0.0) >= 80:
-        return f"{prefix}Low weekly churn but high evergreen nostalgia — reliable anchor for retro / Sound of Anime sets."
-    return f"{prefix}Emerging or niche signal — keep on watchlist as regional velocity develops."
-
-
-def compute_lead_lag(entity: CanonicalEntity) -> str:
-    au = entity.overseas_heat.get("AU", {}).get("live", 0.0)
-    cn = entity.china_heat.get("live", 0.0)
-    jp = entity.overseas_heat.get("JP", {}).get("live", 0.0)
-    twhk = entity.overseas_heat.get("TWHK", {}).get("live", 0.0)
-    us = entity.overseas_heat.get("US", {}).get("live", 0.0)
-
-    if cn - au >= 25:
-        return f"CN leads AU by +{int(round(cn - au))} pts"
-    if jp - au >= 16:
-        return f"JP leads AU by +{int(round(jp - au))} pts (early rehearsal signal)"
-    if twhk - au >= 20:
-        return f"TW/HK leads AU by +{int(round(twhk - au))} pts"
-    if au - cn >= 20 or us - cn >= 22:
-        return f"Overseas (AU/US) leads CN by +{int(round(max(au, us) - cn))} pts"
-    return "Balanced across China & Overseas"
+    # Song guidance based on 4-dimension Matrix shape
+    if sf >= 85 and tb >= 82 and tr >= 75:
+        return f"{prefix}四维全能热门曲（歌红+番火+趋势高），悉尼混合观众场闭眼稳赢。"
+    if tr >= 85 and tb >= 80:
+        return f"{prefix}新番/高讨论度驱动的急速上升曲 (Trendy {int(tr)})，建议趁热度排进近期歌单。"
+    if sf >= 82 and tb <= 35:
+        return f"{prefix}不靠动漫联动、纯靠歌曲本身出圈 (歌曲知名度 {int(sf)} / 联动 {int(tb)})，泛J-Pop/Vocaloid受众通吃。"
+    if cn7 - au7 >= 25:
+        return f"{prefix}中区/港台热度极高 (CN {int(cn7)} vs AU {int(au7)})，华语二次元场大杀器，纯西人漫展需搭配大众曲。"
+    if au7 - cn7 >= 20:
+        return f"{prefix}澳洲/欧美热度更高 (AU {int(au7)} vs CN {int(cn7)})，非常适合 Oz Comic-Con / SMASH! 等本地漫展。"
+    if sf >= 84 and tr < 58:
+        return f"{prefix}高知名经典常青曲 (歌曲知名度 {int(sf)})，不追短期热点、任何时候演都不会冷场。"
+    if af >= 90:
+        return f"{prefix}顶流歌手加持 (歌手知名度 {int(af)})，乐队现场极易带动熟悉该歌手的观众。"
+    return f"{prefix}表现均衡的候选曲目，可结合演出地区观众结构搭配使用。"
 
 
 def score_entities(
@@ -124,92 +109,109 @@ def score_entities(
     historical_lookup: Optional[Dict[str, List[Dict[str, Any]]]] = None,
     use_seed_baselines: bool = False,
 ) -> List[CanonicalEntity]:
-    """Compute final normalized CN & per-region Overseas scores, history, and band insights."""
+    """Compute regional 4-window leaderboard scores + 4-dimension evaluation Matrix."""
     anchor_by_id = {a["entity_id"]: a for a in ANCHOR_CATALOG}
     historical_lookup = historical_lookup or {}
     today = datetime.now(timezone.utc).date()
 
+    # Pass 1: Score Anime & Game entities first so linked Songs inherit real live `tie_in_buzz`!
+    tie_in_buzz_map: Dict[str, float] = {}
+    ordered_ids = sorted(entities.keys(), key=lambda eid: 0 if entities[eid].item_type in ("anime", "game") else 1)
+
     scored: List[CanonicalEntity] = []
-    for eid, entity in entities.items():
+    for eid in ordered_ids:
+        entity = entities[eid]
         sigs = grouped_signals.get(eid, [])
         anchor = anchor_by_id.get(eid)
 
-        # Skip unpopulated anchors if we are in pure live mode without seed fallback
-        if not sigs and not (use_seed_baselines and anchor):
+        # Always keep canonical anchors cleanly hydrated with live signals overlaid on baseline priors
+        # (prevents live runs from wiping classic/benchmark songs when AnimeThemes or Reddit has an outage)
+        if not sigs and not anchor:
             continue
 
-        # Cross-reference !NVOLUTION repertoire from songs.html (song titles only, never artist names)
-        in_rep, rep_label = match_repertoire(
-            [entity.canonical_title, entity.title_cn, entity.title_jp],
-            repertoire,
-        )
-        entity.in_repertoire = in_rep
-        entity.repertoire_match = rep_label
+        if entity.item_type == "song":
+            in_rep, rep_label = match_repertoire(
+                [entity.canonical_title, entity.title_cn, entity.title_jp],
+                repertoire,
+            )
+            entity.in_repertoire = in_rep
+            entity.repertoire_match = rep_label
 
-        if not sigs and use_seed_baselines and anchor:
+        if not sigs and anchor:
             _apply_seed_scores(entity, anchor, today)
         else:
-            _apply_live_scores(entity, sigs, anchor, historical_lookup.get(eid, []), today)
+            _apply_live_scores(
+                entity,
+                sigs,
+                anchor,
+                historical_lookup.get(eid, []),
+                tie_in_buzz_map,
+                today,
+            )
 
-        # Drop metadata-only dynamic songs with zero actual China or Overseas trend activity
-        max_os_live = max((v.get("live", 0.0) for v in entity.overseas_heat.values()), default=0.0)
-        if eid.startswith("dyn-") and entity.china_heat.get("live", 0.0) <= 0.0 and max_os_live <= 0.0:
+        # Drop metadata-only dynamic songs that have zero actual CN/Overseas chart heat
+        all_7d = entity.region_scores.get("ALL", {}).get("7d", 0.0)
+        if eid.startswith("dyn-") and all_7d <= 0.0:
             continue
 
-        # Compute Global blended Overseas heat across sub-regions
-        entity.overseas_heat["GLOBAL"] = {}
-        for win in ("live", "season", "evergreen"):
-            total_w = 0.0
-            acc = 0.0
-            for reg, w in OVERSEAS_GLOBAL_WEIGHTS.items():
-                if reg in entity.overseas_heat:
-                    acc += entity.overseas_heat[reg].get(win, 0.0) * w
-                    total_w += w
-            entity.overseas_heat["GLOBAL"][win] = round(acc / total_w, 1) if total_w > 0 else 0.0
+        # Record Anime / Game live discussion buzz so tied songs pick it up automatically
+        if entity.item_type in ("anime", "game"):
+            buzz_val = max(
+                entity.matrix.get("tie_in_buzz", 0.0),
+                entity.region_scores.get("ALL", {}).get("7d", 0.0),
+            )
+            for key in (entity.canonical_title, entity.title_cn, entity.title_jp, *entity.aliases):
+                nk = normalize_for_fuzzy(key)
+                if len(nk) >= 2:
+                    tie_in_buzz_map[nk] = max(tie_in_buzz_map.get(nk, 0.0), buzz_val)
 
-        entity.quadrant_au = classify_quadrant(
-            entity.china_heat.get("live", 0.0),
-            entity.overseas_heat.get("AU", {}).get("live", 0.0),
-        )
-        entity.lead_lag_note = compute_lead_lag(entity)
+        classic_all = entity.region_scores.get("ALL", {}).get("classic", 0.0)
+        status, label = classify_trend_status(entity.matrix["trendy"], entity.velocity_7d_pct, classic_all)
+        entity.trend_status = status
+        entity.trend_label = label
         entity.strategy_note = build_strategy_note(entity)
         scored.append(entity)
 
-    # Sort primarily by combined live momentum (CN + AU)
     scored.sort(
-        key=lambda e: (e.china_heat.get("live", 0.0) + e.overseas_heat.get("AU", {}).get("live", 0.0)),
+        key=lambda e: (e.region_scores.get("ALL", {}).get("7d", 0.0) + e.matrix.get("song_fame", 0.0) * 0.25),
         reverse=True,
     )
     return scored
 
 
-def _apply_seed_scores(entity: CanonicalEntity, anchor: Dict[str, Any], today) -> None:
-    entity.china_heat = {k: float(v) for k, v in anchor["seed_cn"].items()}
-    entity.overseas_heat = {
-        reg: {k: float(v) for k, v in vals.items()}
-        for reg, vals in anchor["seed_os"].items()
-    }
-    entity.platform_scores_cn = {k: float(v) for k, v in anchor.get("seed_platforms_cn", {}).items()}
-    entity.platform_scores_overseas = {
-        reg: {k: float(v) for k, v in pmap.items()}
-        for reg, pmap in anchor.get("seed_platforms_os", {}).items()
-    }
-    entity.velocity_7d_pct = float(anchor.get("seed_vel", 0.0))
-    entity.lifecycle_type = anchor.get("seed_lifecycle", "Evergreen")
+def _compute_all_region(reg_scores: Dict[str, Dict[str, float]]) -> Dict[str, float]:
+    out: Dict[str, float] = {}
+    for win in WINDOWS:
+        num = 0.0
+        den = 0.0
+        for reg, w in ALL_REGION_WEIGHTS.items():
+            if reg in reg_scores:
+                num += reg_scores[reg].get(win, 0.0) * w
+                den += w
+        out[win] = round(num / den, 1) if den > 0 else 0.0
+    return out
 
-    spark = anchor.get("seed_spark") or [50, 55, 60, 65, 70, 72, 74]
-    pts = []
-    for i, val in enumerate(spark):
-        d = (today - timedelta(days=(len(spark) - 1 - i) * 7)).isoformat()
-        cn_ratio = entity.china_heat["live"] / max(1.0, entity.overseas_heat["AU"]["live"])
-        pts.append(
-            {
-                "date": d,
-                "cn": round(min(100.0, max(5.0, float(val) * min(1.2, max(0.75, cn_ratio)))), 1),
-                "os": round(float(val), 1),
-            }
-        )
-    entity.history_points = pts
+
+def _apply_seed_scores(entity: CanonicalEntity, anchor: Dict[str, Any], today) -> None:
+    reg_scores = {
+        reg: {win: float(val) for win, val in wmap.items()}
+        for reg, wmap in anchor["seed_regions"].items()
+    }
+    reg_scores["ALL"] = _compute_all_region(reg_scores)
+    entity.region_scores = reg_scores
+
+    entity.matrix = {k: float(v) for k, v in anchor["seed_matrix"].items()}
+    entity.velocity_7d_pct = float(anchor.get("seed_vel", 0.0))
+
+    # Build clean 7-point trajectory for history chart
+    w_7d = reg_scores["ALL"]["7d"]
+    w_3m = reg_scores["ALL"]["3m"]
+    w_6m = reg_scores["ALL"]["6m"]
+    curve = [w_6m * 0.94, w_6m, (w_6m + w_3m) / 2, w_3m, (w_3m + w_7d) / 2, w_7d * 0.98, w_7d]
+    entity.history_points = [
+        {"date": (today - timedelta(days=(6 - i) * 14)).isoformat(), "score": round(min(100.0, max(5.0, v)), 1)}
+        for i, v in enumerate(curve)
+    ]
 
 
 def _apply_live_scores(
@@ -217,174 +219,157 @@ def _apply_live_scores(
     signals: List[PlatformSignal],
     anchor: Optional[Dict[str, Any]],
     history: List[Dict[str, Any]],
+    tie_in_buzz_map: Dict[str, float],
     today,
 ) -> None:
-    cn_weights = MEME_WEIGHTS_CN if entity.kind == "meme" else MUSIC_WEIGHTS_CN
-    os_weights = MEME_WEIGHTS_OVERSEAS if entity.kind == "meme" else MUSIC_WEIGHTS_OVERSEAS
-
-    # Collect max normalized score per source in China and each Overseas region
-    cn_by_src: Dict[str, float] = {}
-    os_by_reg_src: Dict[str, Dict[str, float]] = {r: {} for r in ("AU", "US", "JP", "TWHK")}
-    global_os_src: Dict[str, float] = {}
-    evergreen_hints: List[float] = []
+    # Aggregate max normalized score per region and per source
+    by_region: Dict[str, List[float]] = defaultdict(list)
+    by_source: Dict[str, float] = {}
+    global_scores: List[float] = []
 
     for sig in signals:
-        score = sig.normalized_score
-        if sig.extra.get("bucket") == "evergreen":
-            evergreen_hints.append(score)
-        if sig.market == "CN":
-            cn_by_src[sig.source_id] = max(cn_by_src.get(sig.source_id, 0.0), score)
+        sc = float(sig.normalized_score)
+        if sc <= 0:
+            continue
+        by_source[sig.source_id] = max(by_source.get(sig.source_id, 0.0), sc)
+        if sig.region in ALL_REGIONS:
+            by_region[sig.region].append(sc)
+        elif sig.market == "CN":
+            by_region["CN"].append(sc)
         elif sig.market == "OVERSEAS":
-            if sig.region in os_by_reg_src:
-                cur = os_by_reg_src[sig.region].get(sig.source_id, 0.0)
-                os_by_reg_src[sig.region][sig.source_id] = max(cur, score)
-            else:
-                global_os_src[sig.source_id] = max(global_os_src.get(sig.source_id, 0.0), score)
+            global_scores.append(sc)
 
-    # Propagate global overseas sources (e.g. AniList) into each regional breakdown if missing
-    for reg in ("AU", "US", "JP", "TWHK"):
-        for src, val in global_os_src.items():
-            os_by_reg_src[reg].setdefault(src, val)
+    entity.platform_scores = {k: round(v, 1) for k, v in by_source.items()}
 
-    cn_live = _weighted_avg(cn_by_src, cn_weights)
-    if cn_live == 0.0 and anchor:
-        cn_live = round(anchor["seed_cn"]["live"] * 0.35, 1)
+    # Compute 4-window scores per region cleanly
+    reg_scores: Dict[str, Dict[str, float]] = {}
+    global_avg = (sum(global_scores) / len(global_scores)) if global_scores else 0.0
 
-    os_heat: Dict[str, Dict[str, float]] = {}
-    for reg in ("AU", "US", "JP", "TWHK"):
-        reg_live = _weighted_avg(os_by_reg_src[reg], os_weights)
-        if reg_live == 0.0 and global_os_src:
-            reg_live = _weighted_avg(global_os_src, os_weights)
-        elif reg_live == 0.0 and anchor:
-            reg_live = round(anchor["seed_os"][reg]["live"] * 0.35, 1)
+    for reg in ALL_REGIONS:
+        seed_r = anchor["seed_regions"][reg] if anchor else None
+        vals = by_region.get(reg, [])
+        live_obs = max(vals) if vals else (global_avg if (reg != "CN" and global_avg > 0) else 0.0)
 
-        hist_vals = [h.get(reg.lower(), h.get("os", reg_live)) for h in history[-30:]]
-        reg_season = round(sum(hist_vals + [reg_live]) / (len(hist_vals) + 1), 1)
-        ever_base = max(evergreen_hints) if evergreen_hints else (anchor["seed_os"][reg]["evergreen"] if anchor else reg_season)
-        reg_ever = round(max(reg_season * 0.85, ever_base), 1)
-        os_heat[reg] = {"live": reg_live, "season": reg_season, "evergreen": reg_ever}
+        if live_obs > 0 and seed_r:
+            # Blend live observation (65%) with anchor prior (35%) for stability
+            s_7d = round(live_obs * 0.65 + seed_r["7d"] * 0.35, 1)
+            s_3m = round(live_obs * 0.35 + seed_r["3m"] * 0.65, 1)
+            s_6m = round(live_obs * 0.20 + seed_r["6m"] * 0.80, 1)
+            s_classic = round(max(seed_r["classic"], live_obs * 0.55), 1)
+        elif live_obs > 0:
+            s_7d = round(live_obs, 1)
+            s_3m = round(live_obs * 0.88, 1)
+            s_6m = round(live_obs * 0.78, 1)
+            s_classic = round(live_obs * 0.62, 1)
+        elif seed_r:
+            s_7d = float(seed_r["7d"])
+            s_3m = float(seed_r["3m"])
+            s_6m = float(seed_r["6m"])
+            s_classic = float(seed_r["classic"])
+        else:
+            # Dynamic song charted in one region (e.g. JP) — estimate modest spillover in adjacent regions
+            other_live = [max(v) for v in by_region.values() if v]
+            peak = max(other_live) if other_live else 0.0
+            spill = 0.45 if reg in ("TWHK", "AU") else 0.32
+            s_7d = round(peak * spill, 1)
+            s_3m = round(s_7d * 0.9, 1)
+            s_6m = round(s_7d * 0.8, 1)
+            s_classic = round(s_7d * 0.65, 1)
 
-    hist_cn = [h.get("cn", cn_live) for h in history[-30:]]
-    cn_season = round(sum(hist_cn + [cn_live]) / (len(hist_cn) + 1), 1)
-    cn_ever_base = anchor["seed_cn"]["evergreen"] if anchor else cn_season
-    cn_ever = round(max(cn_season * 0.85, cn_ever_base), 1)
+        reg_scores[reg] = {"7d": s_7d, "3m": s_3m, "6m": s_6m, "classic": s_classic}
 
-    entity.china_heat = {"live": cn_live, "season": cn_season, "evergreen": cn_ever}
-    entity.overseas_heat = os_heat
-    entity.platform_scores_cn = cn_by_src
-    entity.platform_scores_overseas = os_by_reg_src
+    reg_scores["ALL"] = _compute_all_region(reg_scores)
+    entity.region_scores = reg_scores
 
-    # Velocity & lifecycle from SQLite history if available
+    # --- Compute the 4 Matrix Dimensions (0-100) ---
+    all_7d = reg_scores["ALL"]["7d"]
+    all_3m = reg_scores["ALL"]["3m"]
+    all_6m = reg_scores["ALL"]["6m"]
+    all_classic = reg_scores["ALL"]["classic"]
+    max_live = max((reg_scores[r]["7d"] for r in ALL_REGIONS), default=all_7d)
+
+    # 1. 歌曲本身有名程度 (song_fame)
+    if anchor:
+        song_fame = round(min(100.0, anchor["seed_matrix"]["song_fame"] * 0.65 + max(all_classic, max_live) * 0.35), 1)
+    else:
+        song_fame = round(min(100.0, max(45.0, max_live * 0.78 + all_classic * 0.22)), 1)
+
+    # 2. 联动动漫/游戏讨论度 (tie_in_buzz)
+    linked_buzz = 0.0
+    if entity.tie_in_title:
+        nk = normalize_for_fuzzy(entity.tie_in_title)
+        linked_buzz = tie_in_buzz_map.get(nk, 0.0)
+    if linked_buzz == 0.0 and entity.tie_in_title_cn:
+        linked_buzz = tie_in_buzz_map.get(normalize_for_fuzzy(entity.tie_in_title_cn), 0.0)
+
+    if entity.item_type in ("anime", "game"):
+        tie_in_buzz = round(min(100.0, max(max_live, all_3m)), 1)
+    elif entity.sub_category in ("jrock", "vocaloid") and linked_buzz == 0.0:
+        tie_in_buzz = float(anchor["seed_matrix"]["tie_in_buzz"]) if anchor else 22.0
+    elif linked_buzz > 0.0:
+        base_tb = float(anchor["seed_matrix"]["tie_in_buzz"]) if anchor else linked_buzz
+        tie_in_buzz = round(min(100.0, linked_buzz * 0.6 + base_tb * 0.4), 1)
+    else:
+        tie_in_buzz = float(anchor["seed_matrix"]["tie_in_buzz"]) if anchor else round(max_live * 0.65, 1)
+
+    # 3. 歌手知名度 (artist_fame)
+    if anchor:
+        artist_fame = float(anchor["seed_matrix"]["artist_fame"])
+    else:
+        artist_fame = estimate_artist_fame(entity.artist, live_chart_score=max_live)
+
+    # 4. Trendy 程度 (trendy — rising/current surge vs 3m/6m baseline)
+    vel = round(((all_7d - all_6m) / max(15.0, all_6m)) * 100.0, 1)
+    if anchor and abs(vel) < 2.0:
+        vel = float(anchor.get("seed_vel", vel))
+    entity.velocity_7d_pct = max(-45.0, min(95.0, vel))
+
+    momentum_bonus = max(-15.0, min(22.0, entity.velocity_7d_pct * 0.55))
+    raw_trendy = min(100.0, max(18.0, all_7d * 0.72 + max_live * 0.28 + momentum_bonus * 0.5))
+    if anchor:
+        trendy = round(min(100.0, anchor["seed_matrix"]["trendy"] * 0.45 + raw_trendy * 0.55), 1)
+    else:
+        trendy = round(raw_trendy, 1)
+
+    entity.matrix = {
+        "song_fame": song_fame,
+        "tie_in_buzz": round(tie_in_buzz, 1),
+        "artist_fame": round(artist_fame, 1),
+        "trendy": trendy,
+    }
+
     if len(history) >= 2:
-        prev = history[0]
-        prev_avg = (prev.get("cn", 0.0) + prev.get("au", prev.get("os", 0.0))) / 2.0
-        cur_avg = (cn_live + os_heat["AU"]["live"]) / 2.0
-        vel = ((cur_avg - prev_avg) / max(10.0, prev_avg)) * 100.0
-        entity.velocity_7d_pct = round(max(-60.0, min(150.0, vel)), 1)
-        entity.history_points = history[-14:] + [{"date": today.isoformat(), "cn": cn_live, "os": os_heat["AU"]["live"]}]
+        entity.history_points = history[-14:] + [{"date": today.isoformat(), "score": all_7d}]
     else:
-        entity.velocity_7d_pct = round((cn_live + os_heat["AU"]["live"]) * 0.12 - 4.0, 1)
         entity.history_points = [
-            {"date": (today - timedelta(days=7)).isoformat(), "cn": round(cn_live * 0.9, 1), "os": round(os_heat["AU"]["live"] * 0.9, 1)},
-            {"date": today.isoformat(), "cn": cn_live, "os": os_heat["AU"]["live"]},
+            {"date": (today - timedelta(days=90)).isoformat(), "score": all_6m},
+            {"date": (today - timedelta(days=45)).isoformat(), "score": all_3m},
+            {"date": today.isoformat(), "score": all_7d},
         ]
-
-    if entity.velocity_7d_pct >= 20:
-        entity.lifecycle_type = "Seasonal Rocket"
-    elif entity.velocity_7d_pct <= -12:
-        entity.lifecycle_type = "Viral Spike → Decay"
-    elif cn_ever >= 85 or os_heat["AU"]["evergreen"] >= 85:
-        entity.lifecycle_type = "Evergreen Classic"
-    elif cn_live - os_heat["AU"]["live"] >= 30:
-        entity.lifecycle_type = "CN Cult Ecosystem"
-    else:
-        entity.lifecycle_type = "Steady Momentum"
 
 
 def build_repertoire_gap_report(
     entities: List[CanonicalEntity],
     repertoire: List[RepertoireTrack],
 ) -> Dict[str, Any]:
-    """Summarize !NVOLUTION setlist balance and top uncovered song/meme opportunities."""
-    music = [e for e in entities if e.kind == "music"]
-    covered = [e for e in music if e.in_repertoire]
-    uncovered = [e for e in music if not e.in_repertoire]
-
-    mixed_sydney = sorted(
-        [e for e in uncovered if e.quadrant_au == "universal"],
-        key=lambda e: e.china_heat["live"] + e.overseas_heat["AU"]["live"],
-        reverse=True,
-    )[:5]
-    cn_diaspora = sorted(
-        [e for e in uncovered if e.quadrant_au == "cn_dominant"],
-        key=lambda e: e.china_heat["live"],
-        reverse=True,
-    )[:5]
-    overseas_con = sorted(
-        [e for e in uncovered if e.quadrant_au == "overseas_dominant"],
-        key=lambda e: e.overseas_heat["AU"]["live"],
-        reverse=True,
-    )[:5]
-    meme_gags = sorted(
-        [e for e in entities if e.is_crossover and not e.in_repertoire],
-        key=lambda e: max(e.china_heat["live"], e.overseas_heat["AU"]["live"]),
-        reverse=True,
-    )[:5]
-
-    avg_cn = round(sum(e.china_heat["evergreen"] for e in covered) / max(1, len(covered)), 1)
-    avg_au = round(sum(e.overseas_heat["AU"]["evergreen"] for e in covered) / max(1, len(covered)), 1)
+    """Summarize !NVOLUTION repertoire coverage against tracked songs."""
+    songs = [e for e in entities if e.item_type == "song"]
+    covered = [e for e in songs if e.in_repertoire]
+    uncovered = [e for e in songs if not e.in_repertoire]
+    top_gaps = sorted(uncovered, key=lambda e: e.region_scores.get("ALL", {}).get("7d", 0.0), reverse=True)[:8]
 
     return {
         "total_songs_in_html": len(repertoire),
         "tracked_repertoire_matches": len(covered),
-        "repertoire_evergreen_balance": {"china": avg_cn, "au": avg_au},
-        "opportunities": {
-            "mixed_sydney_crowd": [
-                {
-                    "entity_id": e.entity_id,
-                    "title": e.canonical_title,
-                    "anime": e.anime_title,
-                    "artist": e.artist,
-                    "cn": e.china_heat["live"],
-                    "au": e.overseas_heat["AU"]["live"],
-                    "reason": e.strategy_note,
-                }
-                for e in mixed_sydney
-            ],
-            "cn_diaspora_hits": [
-                {
-                    "entity_id": e.entity_id,
-                    "title": e.canonical_title,
-                    "anime": e.anime_title,
-                    "artist": e.artist,
-                    "cn": e.china_heat["live"],
-                    "au": e.overseas_heat["AU"]["live"],
-                    "reason": e.strategy_note,
-                }
-                for e in cn_diaspora
-            ],
-            "overseas_con_hits": [
-                {
-                    "entity_id": e.entity_id,
-                    "title": e.canonical_title,
-                    "anime": e.anime_title,
-                    "artist": e.artist,
-                    "cn": e.china_heat["live"],
-                    "au": e.overseas_heat["AU"]["live"],
-                    "reason": e.strategy_note,
-                }
-                for e in overseas_con
-            ],
-            "meme_medley_gags": [
-                {
-                    "entity_id": e.entity_id,
-                    "title": e.canonical_title,
-                    "anime": e.anime_title,
-                    "cn": e.china_heat["live"],
-                    "au": e.overseas_heat["AU"]["live"],
-                    "velocity": e.velocity_7d_pct,
-                }
-                for e in meme_gags
-            ],
-        },
+        "top_uncovered": [
+            {
+                "entity_id": e.entity_id,
+                "title": e.canonical_title,
+                "sub_category": e.sub_category,
+                "artist": e.artist,
+                "score_7d": e.region_scores.get("ALL", {}).get("7d", 0.0),
+                "trendy": e.matrix.get("trendy", 0.0),
+            }
+            for e in top_gaps
+        ],
     }

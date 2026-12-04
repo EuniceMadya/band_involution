@@ -4,11 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow, noarchive">
-  <title>Trend Radar (Unlisted Lab) | !NVOLUTION</title>
+  <title>Trend Radar | !NVOLUTION</title>
   <link rel="shortcut icon" type="image/png" href="logos/involution%20band%20logo%20dark.png">
   <link rel="stylesheet" href="styles.css">
   <style>
-    /* Unlisted Trend Radar Dashboard Styles — uses global theme CSS tokens from styles.css */
     .radar-topbar {
       position: sticky;
       top: 0;
@@ -17,35 +16,35 @@
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--glass-border);
-      padding: 0.75rem 0;
+      padding: 0.7rem 0;
     }
     .radar-topbar-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 0.85rem;
       flex-wrap: wrap;
     }
     .radar-brand {
       display: flex;
       align-items: center;
-      gap: 0.9rem;
+      gap: 0.75rem;
       text-decoration: none;
     }
     .radar-brand img {
-      height: 30px;
+      height: 28px;
       filter: var(--logo-shadow);
     }
     .radar-pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.25rem 0.65rem;
+      gap: 0.35rem;
+      padding: 0.22rem 0.62rem;
       border-radius: 999px;
       border: 1px solid var(--glass-border);
       background: rgba(255, 255, 255, 0.04);
       font-family: var(--font-mono);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--text-secondary);
       white-space: nowrap;
     }
@@ -55,146 +54,72 @@
     .radar-pill.accent { border-color: var(--accent-primary); color: var(--accent-primary); }
 
     .radar-main {
-      padding: 2rem 0 5rem;
+      padding: 1.5rem 0 4rem;
     }
-    .radar-header {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 1.5rem;
-      flex-wrap: wrap;
-      margin-bottom: 1.5rem;
-    }
-    .radar-header h1 {
-      font-family: var(--font-headings);
-      font-size: clamp(1.6rem, 3.2vw, 2.3rem);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      line-height: 1.15;
-    }
-    .radar-header h1 span {
-      color: var(--accent-primary);
-    }
-    .radar-sub {
-      color: var(--text-secondary);
-      font-size: 0.95rem;
-      max-width: 680px;
-      margin-top: 0.35rem;
-    }
-
     .radar-panel {
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       border-radius: 14px;
-      padding: 1.25rem 1.4rem;
+      padding: 1.15rem 1.3rem;
       box-shadow: var(--glass-shadow);
     }
 
-    /* Backend Config & Source Health Bar */
-    .backend-bar {
-      display: flex;
+    /* Collapsible Backend Drawer */
+    .backend-drawer {
+      display: none;
+      margin-bottom: 1rem;
       flex-direction: column;
-      gap: 0.9rem;
-      margin-bottom: 1.25rem;
+      gap: 0.75rem;
     }
-    .backend-controls {
+    .backend-drawer.open {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.85rem;
-      flex-wrap: wrap;
     }
-    .backend-input-group {
+    .backend-row {
       display: flex;
       align-items: center;
       gap: 0.5rem;
       flex-wrap: wrap;
-      flex: 1;
-      min-width: 260px;
     }
-    .radar-input, .radar-select {
-      background: var(--bg-secondary);
-      color: var(--text-primary);
-      border: 1px solid var(--glass-border);
-      border-radius: 8px;
-      padding: 0.48rem 0.75rem;
-      font-family: var(--font-body);
-      font-size: 0.86rem;
-      outline: none;
-      transition: var(--transition-fast);
-    }
-    .radar-input:focus, .radar-select:focus {
-      border-color: var(--accent-primary);
-    }
-    .radar-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.48rem 0.95rem;
-      border-radius: 8px;
-      border: 1px solid var(--glass-border);
-      background: var(--bg-secondary);
-      color: var(--text-primary);
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: var(--transition-fast);
-    }
-    .radar-btn:hover {
-      border-color: var(--accent-primary);
-      color: var(--accent-primary);
-    }
-    .radar-btn.primary {
-      background: var(--accent-gradient);
-      color: #ffffff;
-      border-color: transparent;
-    }
-    .radar-btn.primary:hover {
-      opacity: 0.92;
-      color: #ffffff;
-    }
-
-    .source-health-strip {
+    .source-strip {
       display: flex;
       align-items: center;
-      gap: 0.45rem;
+      gap: 0.4rem;
       flex-wrap: wrap;
-      padding-top: 0.75rem;
+      padding-top: 0.65rem;
       border-top: 1px dashed var(--glass-border);
     }
     .source-chip {
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      padding: 0.2rem 0.55rem;
+      padding: 0.18rem 0.5rem;
       border-radius: 6px;
       font-family: var(--font-mono);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       border: 1px solid var(--glass-border);
       background: var(--bg-secondary);
       color: var(--text-secondary);
     }
-    .source-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      display: inline-block;
-    }
+    .source-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
     .source-dot.ok { background: #10b981; }
     .source-dot.seed { background: #f59e0b; }
     .source-dot.degraded { background: #f97316; }
     .source-dot.skipped { background: #64748b; }
     .source-dot.error { background: #ef4444; }
 
-    /* Global Filter Toolbar */
-    .filter-toolbar {
+    /* Simplified Controls Bar */
+    .controls-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+    .controls-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.85rem;
+      gap: 0.75rem;
       flex-wrap: wrap;
-      margin-bottom: 1.25rem;
     }
     .seg-group {
       display: inline-flex;
@@ -209,53 +134,93 @@
       border: none;
       background: transparent;
       color: var(--text-secondary);
-      padding: 0.42rem 0.85rem;
+      padding: 0.44rem 0.9rem;
       border-radius: 7px;
-      font-family: var(--font-headings);
-      font-size: 0.78rem;
+      font-family: var(--font-body);
+      font-size: 0.84rem;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
       cursor: pointer;
       transition: var(--transition-fast);
+      white-space: nowrap;
+    }
+    .seg-tab:hover {
+      color: var(--text-primary);
     }
     .seg-tab.active {
       background: var(--accent-gradient);
       color: #ffffff;
     }
-    .filter-right {
+    .dropdown-bar {
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.65rem;
       flex-wrap: wrap;
     }
+    .ctrl-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .radar-select, .radar-input {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 0.44rem 0.72rem;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      outline: none;
+      transition: var(--transition-fast);
+    }
+    .radar-select:focus, .radar-input:focus {
+      border-color: var(--accent-primary);
+    }
+    .radar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.42rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .radar-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+    .radar-btn.primary { background: var(--accent-gradient); color: #ffffff; border-color: transparent; }
 
-    /* Main 2-Column Stage */
-    .radar-stage {
+    /* Main 2-Column Workspace: Left Leaderboard | Right 4-Dim Matrix */
+    .workspace-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+      grid-template-columns: minmax(320px, 0.95fr) minmax(380px, 1.15fr);
       gap: 1.25rem;
-      margin-bottom: 1.5rem;
-      align-items: stretch;
+      align-items: start;
     }
     @media (max-width: 980px) {
-      .radar-stage {
+      .workspace-grid {
         grid-template-columns: 1fr;
       }
     }
-    .panel-title-row {
+    .panel-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.75rem;
+      gap: 0.65rem;
       flex-wrap: wrap;
       margin-bottom: 0.85rem;
     }
     .panel-title {
       font-family: var(--font-headings);
       font-size: 0.98rem;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
       color: var(--text-primary);
     }
     .panel-meta {
@@ -264,357 +229,269 @@
       color: var(--text-secondary);
     }
 
-    /* Quadrant SVG */
-    .quadrant-box {
-      background: var(--bg-secondary);
-      border: 1px solid var(--glass-border);
-      border-radius: 10px;
-      padding: 0.65rem;
-    }
-    .dot-node {
-      cursor: pointer;
-      transition: transform 140ms ease;
-      transform-box: fill-box;
-      transform-origin: center;
-    }
-    .dot-node:hover {
-      transform: scale(1.2);
-    }
-    .legend-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-top: 0.75rem;
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-    }
-    .legend-items {
-      display: flex;
-      align-items: center;
-      gap: 0.9rem;
-      flex-wrap: wrap;
-    }
-    .legend-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-    .swatch {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-
-    /* Inspector Panel */
-    .inspector-card {
+    /* Left Leaderboard List */
+    .rank-list {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 1rem;
+      gap: 0.5rem;
+      max-height: 700px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
     }
-    .inspector-head {
-      border-bottom: 1px dashed var(--glass-border);
-      padding-bottom: 0.85rem;
+    .rank-item {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.72rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      cursor: pointer;
+      transition: var(--transition-fast);
     }
-    .inspector-title {
-      font-size: 1.22rem;
+    .rank-item:hover {
+      border-color: var(--accent-primary);
+      transform: translateX(2px);
+    }
+    .rank-item.selected {
+      border-color: var(--accent-primary);
+      background: rgba(230, 25, 0, 0.12);
+      box-shadow: 0 0 0 1px var(--accent-primary);
+    }
+    .rank-num {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+    .rank-num.top3 {
+      color: var(--accent-cyan);
+    }
+    .rank-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .rank-title {
+      font-size: 0.96rem;
       font-weight: 800;
       color: var(--text-primary);
       line-height: 1.25;
     }
-    .inspector-alt {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--accent-cyan);
-      margin-top: 0.2rem;
-    }
-    .inspector-meta {
-      font-size: 0.86rem;
-      color: var(--text-secondary);
-      margin-top: 0.3rem;
-    }
-    .badge-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      margin-top: 0.6rem;
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.6rem;
-    }
-    .kpi-box {
-      background: var(--bg-secondary);
-      border: 1px solid var(--glass-border);
-      border-radius: 9px;
-      padding: 0.6rem 0.7rem;
-      text-align: center;
-    }
-    .kpi-val {
-      font-family: var(--font-mono);
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-    .kpi-lbl {
-      font-size: 0.72rem;
-      color: var(--text-secondary);
-      margin-top: 0.1rem;
-    }
-
-    .split-signals {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.9rem;
-    }
-    @media (max-width: 520px) {
-      .split-signals { grid-template-columns: 1fr; }
-    }
-    .sig-col-title {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-      margin-bottom: 0.5rem;
-    }
-    .sig-bar-row {
-      margin-bottom: 0.48rem;
-    }
-    .sig-bar-top {
-      display: flex;
-      justify-content: space-between;
+    .rank-sub {
       font-size: 0.78rem;
       color: var(--text-secondary);
-      margin-bottom: 0.2rem;
+      margin-top: 0.18rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .sig-bar-track {
-      height: 6px;
+    .rank-right {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.2rem;
+    }
+    .rank-score {
+      font-family: var(--font-mono);
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .trend-chip {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.12rem 0.42rem;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .trend-rising_fast { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .trend-rising { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .trend-evergreen { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .trend-cooling { background: rgba(148, 163, 184, 0.18); color: #94a3b8; }
+    .trend-steady { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+
+    .sub-badge {
+      display: inline-block;
+      padding: 0.08rem 0.42rem;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .sub-anime { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .sub-jrock { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
+    .sub-game { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+    .sub-vocaloid { background: rgba(6, 182, 212, 0.16); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.38); }
+
+    /* Right 4-Dimension Matrix Card */
+    .matrix-chart-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+    .benchmark-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.85rem;
+    }
+    .bench-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .bench-chip.active {
+      color: var(--text-primary);
+      border-color: var(--accent-cyan);
+      background: rgba(255, 166, 0, 0.12);
+    }
+    .bench-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .axis-picker-row {
+      display: none;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .axis-picker-row.open {
+      display: flex;
+    }
+
+    /* Selected Item 4-Metric Breakdown */
+    .detail-box {
+      border-top: 1px dashed var(--glass-border);
+      padding-top: 0.9rem;
+    }
+    .detail-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.8rem;
+      flex-wrap: wrap;
+    }
+    .detail-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+    .detail-sub {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 0.2rem;
+    }
+    .metric-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem 1rem;
+      margin-bottom: 0.85rem;
+    }
+    @media (max-width: 560px) {
+      .metric-bars { grid-template-columns: 1fr; }
+    }
+    .metric-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.25rem;
+    }
+    .metric-row-top strong {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+    .metric-track {
+      height: 7px;
       border-radius: 999px;
       background: var(--bg-secondary);
       overflow: hidden;
     }
-    .sig-bar-fill {
+    .metric-fill {
       height: 100%;
       border-radius: 999px;
+      transition: width 180ms ease;
     }
 
+    .region-mini-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.45rem;
+      margin-bottom: 0.8rem;
+    }
+    .region-mini-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 0.42rem 0.35rem;
+      text-align: center;
+    }
+    .region-mini-box.active-reg {
+      border-color: var(--accent-primary);
+    }
+    .region-mini-lbl {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+    }
+    .region-mini-val {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
     .strategy-box {
       background: var(--bg-secondary);
       border-left: 3px solid var(--accent-primary);
       border-radius: 8px;
-      padding: 0.75rem 0.9rem;
-      font-size: 0.86rem;
+      padding: 0.68rem 0.85rem;
+      font-size: 0.84rem;
       color: var(--text-primary);
       line-height: 1.45;
     }
-    .lead-lag-line {
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      color: var(--accent-cyan);
-      margin-bottom: 0.35rem;
-    }
-
-    /* Regional Heatmap Table */
-    .table-wrap {
-      overflow-x: auto;
-    }
-    .radar-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
-    .radar-table th {
-      text-align: left;
-      padding: 0.65rem 0.6rem;
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-secondary);
-      border-bottom: 2px solid var(--glass-border);
-      cursor: pointer;
-      user-select: none;
-      white-space: nowrap;
-    }
-    .radar-table th:hover {
-      color: var(--accent-primary);
-    }
-    .radar-table td {
-      padding: 0.6rem;
-      border-bottom: 1px dashed var(--glass-border);
-      vertical-align: middle;
-    }
-    .radar-table tr {
-      cursor: pointer;
-      transition: background-color 120ms ease;
-    }
-    .radar-table tbody tr:hover {
-      background: rgba(255, 85, 0, 0.06);
-    }
-    .radar-table tbody tr.selected-row {
-      background: rgba(230, 25, 0, 0.12);
-    }
-    .heat-cell {
-      display: inline-block;
-      min-width: 42px;
-      text-align: center;
-      padding: 0.2rem 0.45rem;
-      border-radius: 6px;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-
-    /* Setlist Gap Grid */
-    .gap-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-    .gap-card {
-      background: var(--bg-secondary);
-      border: 1px solid var(--glass-border);
-      border-radius: 12px;
-      padding: 1rem 1.1rem;
-    }
-    .gap-card h3 {
-      font-family: var(--font-headings);
-      font-size: 0.86rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--accent-cyan);
-      margin-bottom: 0.65rem;
-    }
-    .gap-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.6rem;
-      padding: 0.45rem 0;
-      border-bottom: 1px dashed var(--glass-border);
-      cursor: pointer;
-    }
-    .gap-item:last-child { border-bottom: none; }
-    .gap-item:hover .gap-item-title { color: var(--accent-primary); }
-    .gap-item-title {
-      font-weight: 600;
-      font-size: 0.86rem;
-      color: var(--text-primary);
-    }
-    .gap-item-sub {
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-    }
-    .gap-scores {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      color: var(--text-secondary);
-      white-space: nowrap;
-      text-align: right;
-    }
-
-    /* Category Filter Chips & Right-Panel Tabs */
-    .category-bar {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      flex-wrap: wrap;
-      margin-bottom: 1.1rem;
-    }
-    .cat-chip {
-      border: 1px solid var(--glass-border);
-      background: var(--bg-secondary);
-      color: var(--text-secondary);
-      padding: 0.3rem 0.75rem;
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: var(--transition-fast);
-    }
-    .cat-chip:hover {
-      border-color: var(--accent-primary);
-      color: var(--text-primary);
-    }
-    .cat-chip.active {
-      background: var(--accent-cyan-gradient);
-      color: #ffffff;
-      border-color: transparent;
-    }
-    .right-tab-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding-bottom: 0.7rem;
-      border-bottom: 1px solid var(--glass-border);
-    }
-    .right-browse-list {
-      max-height: 410px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-      padding-right: 0.25rem;
-    }
-    .browse-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.6rem;
-      padding: 0.55rem 0.7rem;
-      border-radius: 9px;
-      border: 1px solid var(--glass-border);
-      background: var(--bg-secondary);
-      cursor: pointer;
-      transition: var(--transition-fast);
-    }
-    .browse-row:hover {
-      border-color: var(--accent-primary);
-    }
-    .browse-row.active-row {
-      border-color: var(--accent-cyan);
-      background: rgba(255, 166, 0, 0.08);
-    }
-    .cat-badge {
-      display: inline-block;
-      padding: 0.1rem 0.45rem;
-      border-radius: 5px;
-      font-family: var(--font-mono);
-      font-size: 0.67rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .cat-anime { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .cat-vocaloid { background: rgba(6, 182, 212, 0.16); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.38); }
-    .cat-game { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
-    .cat-jmusic { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
-    .cat-meme { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.38); }
   </style>
 </head>
 <body>
 
-  <!-- Compact Unlisted Lab Top Bar (NOT linked from public site navigation) -->
+  <!-- Unlisted Top Bar (no links from homepage or public nav) -->
   <header class="radar-topbar">
     <div class="container radar-topbar-inner">
-      <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
-        <a href="index.html" class="radar-brand" title="Return to !NVOLUTION Homepage">
+      <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="index.html" class="radar-brand" title="Back to !NVOLUTION">
           <img src="logos/involution%20band%20logo%20bright.png" alt="!NVOLUTION" class="logo-img">
         </a>
-        <span class="radar-pill accent">// UNLISTED_DIRECT_URL_LAB</span>
-        <span id="mode-status-pill" class="radar-pill warn">Loading snapshot...</span>
+        <span class="radar-pill accent">// UNLISTED_RADAR</span>
+        <span id="mode-status-pill" class="radar-pill warn">Loading...</span>
       </div>
-      <div style="display: flex; align-items: center; gap: 0.9rem;">
+      <div style="display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap;">
         <span id="last-sync-label" class="panel-meta">Sync: --</span>
+        <button id="btn-toggle-backend" class="radar-btn" type="button">⚙ 数据源</button>
         <div class="theme-switcher" id="theme-switcher">
           <button class="theme-btn" data-theme="dark" aria-label="Dark Theme" title="Dark Theme"></button>
           <button class="theme-btn" data-theme="bright" aria-label="Bright Theme" title="Bright Theme"></button>
@@ -626,216 +503,193 @@
 
   <main class="radar-main">
     <div class="container">
-      <!-- Page Title -->
-      <div class="radar-header">
-        <div>
-          <h1>Anime Music &amp; Meme <span>Trend Radar</span></h1>
-          <p class="radar-sub">
-            Cross-border intelligence comparing <strong>China</strong> (NetEase ACG, Bilibili Music &amp; 鬼畜, Bangumi, Moegirl 梗) against
-            <strong>Overseas regions</strong> (AU, US, JP, TW/HK via YouTube, AniList, Reddit, Apple Music) — cross-referenced against
-            <code>songs.html</code>.
-          </p>
-        </div>
-      </div>
 
-      <!-- Backend Endpoint & Per-Source Health Panel -->
-      <section class="radar-panel backend-bar">
-        <div class="backend-controls">
-          <div class="backend-input-group">
-            <label for="api-url-input" class="panel-meta" style="font-weight: 600;">BACKEND API:</label>
-            <input id="api-url-input" type="url" class="radar-input" style="flex: 1; min-width: 210px;"
-              placeholder="Optional: http://localhost:8000 or https://api.involution.band (blank = static snapshot)">
-            <input id="sync-token-input" type="password" class="radar-input" style="width: 155px;"
-              placeholder="Sync Token (opt)">
-            <button id="btn-connect-api" class="radar-btn primary" type="button">Connect</button>
-            <button id="btn-trigger-sync" class="radar-btn" type="button" title="Calls POST /api/sync on your live backend">Run Live Sync</button>
-            <button id="btn-use-static" class="radar-btn" type="button">Use Static JSON</button>
+      <!-- Collapsible Backend & Source Diagnostics -->
+      <section class="radar-panel backend-drawer" id="backend-drawer">
+        <div class="backend-row">
+          <span class="panel-meta" style="font-weight: 700;">BACKEND API:</span>
+          <input id="api-url-input" type="url" class="radar-input" style="flex: 1; min-width: 220px;"
+            placeholder="Optional: http://localhost:8000 (blank = GitHub Actions static JSON)">
+          <input id="sync-token-input" type="password" class="radar-input" style="width: 145px;" placeholder="Sync Token (opt)">
+          <button id="btn-connect-api" class="radar-btn primary" type="button">Connect</button>
+          <button id="btn-trigger-sync" class="radar-btn" type="button">Run Sync</button>
+          <button id="btn-use-static" class="radar-btn" type="button">Static JSON</button>
+        </div>
+        <div id="source-health-strip" class="source-strip"></div>
+      </section>
+
+      <!-- Simplified 4-Leaderboard Tabs + Category & Region Dropdowns -->
+      <section class="radar-panel controls-card">
+        <div class="controls-row">
+          <!-- 1. 4 Time-Window Leaderboards -->
+          <div class="seg-group" id="window-tabs" role="tablist" aria-label="Leaderboard Time Window">
+            <button class="seg-tab active" data-window="7d" type="button">近一周旬榜</button>
+            <button class="seg-tab" data-window="3m" type="button">近三月榜</button>
+            <button class="seg-tab" data-window="6m" type="button">近半年旬榜</button>
+            <button class="seg-tab" data-window="classic" type="button">经典榜</button>
           </div>
+
+          <input id="search-input" type="search" class="radar-input" style="width: 210px;"
+            placeholder="搜索歌名 / 动漫 / 歌手...">
         </div>
-        <div id="source-health-strip" class="source-health-strip">
-          <span class="panel-meta">Checking platform adapters...</span>
+
+        <div class="controls-row">
+          <!-- 2. Clean Dropdowns: Category (+ Song Sub-Category) + Region -->
+          <div class="dropdown-bar">
+            <label class="ctrl-label">
+              分类:
+              <select id="sel-type" class="radar-select" aria-label="Main Category">
+                <option value="song" selected>歌曲 (Songs)</option>
+                <option value="anime">动漫 (Anime)</option>
+                <option value="game">游戏 (Games)</option>
+              </select>
+            </label>
+
+            <label class="ctrl-label" id="subcat-wrap">
+              歌曲子类:
+              <select id="sel-subcat" class="radar-select" aria-label="Song Subcategory">
+                <option value="all" selected>全部歌曲 (统一排序)</option>
+                <option value="anime">动漫曲</option>
+                <option value="jrock">J-Rock / J-Pop</option>
+                <option value="game">游戏曲</option>
+                <option value="vocaloid">Vocaloid</option>
+              </select>
+            </label>
+
+            <label class="ctrl-label">
+              地区:
+              <select id="sel-region" class="radar-select" aria-label="Region">
+                <option value="ALL" selected>全部地区 (All)</option>
+                <option value="CN">中国 (CN)</option>
+                <option value="AU">澳洲 (AU / Sydney)</option>
+                <option value="JP">日本 (JP)</option>
+                <option value="TWHK">港台 / 东南亚 (TW/HK)</option>
+                <option value="US">欧美 (US)</option>
+              </select>
+            </label>
+
+            <label class="ctrl-label" id="rep-filter-wrap">
+              乐队歌单:
+              <select id="sel-repertoire" class="radar-select" aria-label="Setlist Filter">
+                <option value="all" selected>全部</option>
+                <option value="gap">仅看未翻唱</option>
+                <option value="covered">仅看已收录</option>
+              </select>
+            </label>
+          </div>
+
+          <span id="list-summary-meta" class="panel-meta">0 items</span>
         </div>
       </section>
 
-      <!-- Global Controls & Filters -->
-      <section class="filter-toolbar">
-        <div class="seg-group" id="mode-tabs" role="tablist">
-          <button class="seg-tab active" data-mode="music" type="button">Music Trends</button>
-          <button class="seg-tab" data-mode="meme" type="button">Meme / 梗 Radar</button>
-          <button class="seg-tab" data-mode="crossover" type="button">Meme → Music Crossover</button>
-          <button class="seg-tab" data-mode="all" type="button">All</button>
-        </div>
+      <!-- Main 2-Column Stage: Left Clean Leaderboard | Right 4-Dimension Evaluation Matrix -->
+      <section class="workspace-grid">
 
-        <div class="filter-right">
-          <select id="sel-region" class="radar-select" aria-label="Overseas Region">
-            <option value="AU" selected>Overseas: AU (Sydney)</option>
-            <option value="US">Overseas: US / Western</option>
-            <option value="JP">Overseas: Japan (Leading)</option>
-            <option value="TWHK">Overseas: TW / HK / SEA</option>
-            <option value="GLOBAL">Overseas: All Blended</option>
-          </select>
-
-          <select id="sel-window" class="radar-select" aria-label="Time Window">
-            <option value="live" selected>Window: Live (7d)</option>
-            <option value="season">Window: Seasonal (90d)</option>
-            <option value="evergreen">Window: All-Time Evergreen</option>
-          </select>
-
-          <select id="sel-repertoire" class="radar-select" aria-label="Repertoire Filter">
-            <option value="all" selected>Setlist: All (Top 10 Gaps on Graph)</option>
-            <option value="covered">In !NVOLUTION Setlist</option>
-            <option value="gap">Not in Setlist (Top 10 on Graph)</option>
-          </select>
-
-          <input id="search-input" type="search" class="radar-input" style="width: 195px;"
-            placeholder="Filter CN / JP / EN / artist...">
-        </div>
-      </section>
-
-      <!-- Category Filter Chips (eliminates non-ACG noise) -->
-      <section class="category-bar" id="category-tabs" aria-label="Category Filter">
-        <span class="panel-meta" style="margin-right: 0.25rem;">CATEGORY:</span>
-        <button class="cat-chip active" data-category="all" type="button">All ACG</button>
-        <button class="cat-chip" data-category="anime" type="button">Anime</button>
-        <button class="cat-chip" data-category="vocaloid" type="button">Vocaloid</button>
-        <button class="cat-chip" data-category="game" type="button">Game-Tied</button>
-        <button class="cat-chip" data-category="jmusic" type="button">J-Pop / J-Rock</button>
-        <button class="cat-chip" data-category="meme" type="button">Anime Memes</button>
-      </section>
-
-      <!-- Main Stage: Quadrant Matrix + Right Tabbed Panel (Inspector / Browse & Plot) -->
-      <section class="radar-stage">
-        <!-- Left: Quadrant Scatter Matrix -->
+        <!-- Left: Pure Song / Anime / Game Leaderboard -->
         <div class="radar-panel">
-          <div class="panel-title-row">
-            <h2 class="panel-title" id="quadrant-heading">China vs. Overseas (AU) &mdash; Music Matrix</h2>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <span class="panel-meta" id="visible-count">0 items</span>
-              <button id="btn-clear-pins" class="radar-btn" type="button" style="display: none; padding: 0.2rem 0.55rem; font-size: 0.7rem;">Clear Pins</button>
+          <div class="panel-header">
+            <h2 class="panel-title" id="list-heading">近一周旬榜 &mdash; 全部歌曲</h2>
+            <span class="panel-meta">点击任意条目在右侧 Matrix 对比</span>
+          </div>
+          <div class="rank-list" id="rank-list"></div>
+        </div>
+
+        <!-- Right: 4-Dimension Matrix (Song Fame / Tie-In Buzz / Artist Fame / Trendy) -->
+        <div class="radar-panel" id="matrix-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">4维评估 Matrix</h2>
+            <div class="seg-group" id="matrix-view-tabs">
+              <button class="seg-tab active" data-mview="radar" type="button" style="padding: 0.28rem 0.65rem; font-size: 0.74rem;">4维雷达图</button>
+              <button class="seg-tab" data-mview="scatter" type="button" style="padding: 0.28rem 0.65rem; font-size: 0.74rem;">2D 矩阵对比</button>
             </div>
           </div>
 
-          <div class="quadrant-box">
-            <svg id="quadrant-svg" viewBox="0 0 560 360" style="width: 100%; height: auto; display: block;"
-              aria-label="China vs Overseas Trend Quadrant"></svg>
+          <!-- Representative Benchmark Songs (click to toggle on Matrix) -->
+          <div class="benchmark-strip" id="benchmark-strip"></div>
+
+          <!-- Custom Axis Selector (shown in 2D Scatter view) -->
+          <div class="axis-picker-row" id="axis-picker-row">
+            <label class="ctrl-label">
+              X 轴:
+              <select id="sel-x-axis" class="radar-select" style="padding: 0.3rem 0.55rem; font-size: 0.78rem;">
+                <option value="song_fame" selected>歌曲本身有名程度</option>
+                <option value="tie_in_buzz">联动动漫/游戏讨论度</option>
+                <option value="artist_fame">歌手知名度</option>
+                <option value="trendy">Trendy 程度</option>
+              </select>
+            </label>
+            <label class="ctrl-label">
+              Y 轴:
+              <select id="sel-y-axis" class="radar-select" style="padding: 0.3rem 0.55rem; font-size: 0.78rem;">
+                <option value="trendy" selected>Trendy 程度 (上升趋势)</option>
+                <option value="tie_in_buzz">联动动漫/游戏讨论度</option>
+                <option value="song_fame">歌曲本身有名程度</option>
+                <option value="artist_fame">歌手知名度</option>
+              </select>
+            </label>
+            <span class="panel-meta">点大小 = 歌手知名度</span>
           </div>
 
-          <div class="legend-row">
-            <div class="legend-items">
-              <span class="legend-chip"><span class="swatch" style="background: #f59e0b;"></span> Universal ★</span>
-              <span class="legend-chip"><span class="swatch" style="background: #ef4444;"></span> CN-Led / 圈内爆款</span>
-              <span class="legend-chip"><span class="swatch" style="background: #38bdf8;"></span> Overseas-Led</span>
-              <span class="legend-chip"><span class="swatch" style="background: #94a3b8;"></span> Niche / Cult</span>
-              <span class="legend-chip"><span class="swatch" style="background: transparent; border: 2px solid #10b981;"></span> In Setlist</span>
-              <span class="legend-chip"><span class="swatch" style="background: transparent; border: 2px dashed #c084fc;"></span> Pinned</span>
-            </div>
-            <span class="panel-meta">Any song in Right Tab renders inside Matrix</span>
-          </div>
-        </div>
-
-        <!-- Right: Tabbed Inspector & Browse/Plot Panel -->
-        <div class="radar-panel inspector-card" id="inspector-panel">
-          <div class="right-tab-header">
-            <div class="seg-group" id="right-panel-tabs">
-              <button class="seg-tab active" data-right-tab="inspector" type="button" style="padding: 0.3rem 0.7rem; font-size: 0.72rem;">Inspector</button>
-              <button class="seg-tab" data-right-tab="browse" type="button" style="padding: 0.3rem 0.7rem; font-size: 0.72rem;">Browse &amp; Plot (<span id="browse-tab-count">0</span>)</button>
-            </div>
-            <button id="btn-pin-selected" class="radar-btn" type="button" style="padding: 0.3rem 0.65rem; font-size: 0.72rem;">★ Pin on Matrix</button>
+          <!-- SVG Chart Container -->
+          <div class="matrix-chart-box">
+            <svg id="matrix-svg" viewBox="0 0 480 315" style="width: 100%; height: auto; display: block;"
+              aria-label="4-Dimension Song Evaluation Matrix"></svg>
           </div>
 
-          <!-- Right Tab 1: Selected Item Inspector -->
-          <div id="right-view-inspector" style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.9rem; flex: 1;">
-            <div>
-              <div class="inspector-head">
-                <div class="inspector-title" id="ins-title">Select a dot or row</div>
-                <div class="inspector-alt" id="ins-alt"></div>
-                <div class="inspector-meta" id="ins-meta"></div>
-                <div class="badge-row" id="ins-badges"></div>
+          <!-- Selected Item 4-Dimension Detail Readout -->
+          <div class="detail-box">
+            <div class="detail-head">
+              <div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                  <span class="detail-title" id="det-title">请选择一首歌</span>
+                  <span id="det-trend-badge" class="trend-chip trend-steady">--</span>
+                  <span id="det-rep-badge" class="radar-pill ok" style="display: none;">✓ 乐队已收录</span>
+                </div>
+                <div class="detail-sub" id="det-sub"></div>
               </div>
-
-              <div class="kpi-grid" style="margin-top: 0.85rem;">
-                <div class="kpi-box">
-                  <div class="kpi-val" id="ins-cn">--</div>
-                  <div class="kpi-lbl">China Heat</div>
-                </div>
-                <div class="kpi-box">
-                  <div class="kpi-val" id="ins-os">--</div>
-                  <div class="kpi-lbl" id="ins-os-lbl">AU Heat</div>
-                </div>
-                <div class="kpi-box">
-                  <div class="kpi-val" id="ins-vel">--</div>
-                  <div class="kpi-lbl">7d Velocity</div>
-                </div>
-              </div>
-
-              <div class="split-signals" style="margin-top: 0.9rem;">
-                <div>
-                  <div class="sig-col-title">China Platforms</div>
-                  <div id="ins-bars-cn"></div>
-                </div>
-                <div>
-                  <div class="sig-col-title" id="ins-os-col-title">Overseas (AU)</div>
-                  <div id="ins-bars-os"></div>
-                </div>
-              </div>
+              <span class="panel-meta" id="det-vel">7d 趋势: --</span>
             </div>
 
-            <div>
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.45rem;">
-                <span class="panel-meta">Lifecycle: <strong id="ins-lifecycle" style="color: var(--text-primary);">--</strong></span>
-                <span class="panel-meta"><span style="color: #ef4444;">■ CN</span> &nbsp; <span style="color: #38bdf8;">■ OS</span></span>
+            <!-- 4 Exact Matrix Metric Bars -->
+            <div class="metric-bars">
+              <div>
+                <div class="metric-row-top">
+                  <span>歌曲本身有名程度</span>
+                  <strong id="m-song-fame">--</strong>
+                </div>
+                <div class="metric-track"><div id="bar-song-fame" class="metric-fill" style="width:0%; background:#f59e0b;"></div></div>
               </div>
-              <div class="quadrant-box" style="padding: 0.4rem 0.5rem; margin-bottom: 0.7rem;">
-                <svg id="ins-sparkline" viewBox="0 0 320 68" style="width: 100%; height: 64px; display: block;"></svg>
+              <div>
+                <div class="metric-row-top">
+                  <span>联动动漫/游戏讨论度</span>
+                  <strong id="m-tie-in">--</strong>
+                </div>
+                <div class="metric-track"><div id="bar-tie-in" class="metric-fill" style="width:0%; background:#38bdf8;"></div></div>
               </div>
-              <div class="strategy-box">
-                <div class="lead-lag-line" id="ins-lead-lag">// LEAD_LAG: --</div>
-                <div id="ins-strategy">Click any song or meme on the radar to inspect regional breakdown and gig fit.</div>
+              <div>
+                <div class="metric-row-top">
+                  <span>歌手知名度</span>
+                  <strong id="m-artist-fame">--</strong>
+                </div>
+                <div class="metric-track"><div id="bar-artist-fame" class="metric-fill" style="width:0%; background:#c084fc;"></div></div>
+              </div>
+              <div>
+                <div class="metric-row-top">
+                  <span>Trendy 程度 (上升趋势)</span>
+                  <strong id="m-trendy">--</strong>
+                </div>
+                <div class="metric-track"><div id="bar-trendy" class="metric-fill" style="width:0%; background:#ef4444;"></div></div>
               </div>
             </div>
+
+            <!-- Regional Mini Score Strip -->
+            <div class="region-mini-strip" id="region-mini-strip"></div>
+
+            <!-- Band Takeaway -->
+            <div class="strategy-box" id="det-strategy">点击左侧榜单任意歌曲，即可在上方 4 维 Matrix 中与代表性标杆歌曲直接对比。</div>
           </div>
+        </div>
 
-          <!-- Right Tab 2: Browse & Plot List (click any song to render it inside Matrix) -->
-          <div id="right-view-browse" style="display: none; flex-direction: column; gap: 0.65rem; flex: 1;">
-            <div class="panel-meta">Click any item to focus &amp; render it inside the Matrix, or toggle ★ Plot to keep multiple items plotted together.</div>
-            <div class="right-browse-list" id="right-browse-list"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Regional Leading-Indicator Heatmap Table -->
-      <section class="radar-panel" style="margin-bottom: 1.5rem;">
-        <div class="panel-title-row">
-          <h2 class="panel-title">Regional Heat Matrix &amp; Lead-Lag Explorer</h2>
-          <span class="panel-meta">Click column headers to sort &bull; Spot JP / CN / TW trends before they peak in AU</span>
-        </div>
-        <div class="table-wrap">
-          <table class="radar-table" id="heatmap-table">
-            <thead>
-              <tr>
-                <th data-sort="title">Title / Anime</th>
-                <th data-sort="cn">CN</th>
-                <th data-sort="twhk">TW/HK</th>
-                <th data-sort="jp">JP</th>
-                <th data-sort="au">AU</th>
-                <th data-sort="us">US</th>
-                <th data-sort="vel">7d Vel</th>
-                <th data-sort="lifecycle">Lifecycle &amp; Lead-Lag</th>
-                <th data-sort="setlist">Setlist</th>
-              </tr>
-            </thead>
-            <tbody id="heatmap-tbody"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Setlist Gap & Repertoire Coverage Analyzer -->
-      <section class="radar-panel">
-        <div class="panel-title-row">
-          <h2 class="panel-title">!NVOLUTION Setlist Intelligence (Auto-Synced from songs.html)</h2>
-          <span class="panel-meta" id="rep-stats-label">Parsing repertoire...</span>
-        </div>
-        <div class="gap-grid" id="gap-grid"></div>
       </section>
     </div>
   </main>

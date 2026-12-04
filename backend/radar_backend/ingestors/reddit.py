@@ -1,13 +1,18 @@
-"""Reddit ingestor for overseas anime hype (r/anime, r/japanesemusic) and memes (r/animemes).
+"""Reddit ingestor for overseas anime hype (r/anime, r/japanesemusic, r/Vocaloid) and memes (r/animemes).
 
-Supports OAuth (when configured), public JSON, and an unauthenticated Atom `.rss` fallback
-so Reddit data still works without creating a Reddit API app.
+4-tier fallback chain (no Reddit API app required):
+  1. Official OAuth (`oauth.reddit.com`) when REDDIT_CLIENT_ID / SECRET are configured
+  2. Public JSON (`www.reddit.com/r/.../top.json`)
+  3. Public Atom RSS (`www.reddit.com/r/.../top/.rss`)
+  4. PullPush community archive API (`api.pullpush.io/reddit/search/submission/`) —
+     works from GitHub Actions cloud runner IPs where Reddit blocks unauthenticated `.json`/`.rss`.
 """
 
 from __future__ import annotations
 
+import time
 import xml.etree.ElementTree as ET
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from ..models import PlatformSignal
 from .base import BaseIngestor
@@ -15,11 +20,12 @@ from .base import BaseIngestor
 SUBREDDITS: List[Tuple[str, str]] = [
     ("anime", "music"),
     ("japanesemusic", "music"),
+    ("Vocaloid", "music"),
     ("animemes", "meme"),
-    ("goodanimemes", "meme"),
 ]
 
 ATOM_NS = {"atom": "http://www.w3.org/2005/Atom"}
+PULLPUSH_URL = "https://api.pullpush.io/reddit/search/submission/"
 
 
 def parse_reddit_atom_rss(xml_text: str, subreddit: str, domain: str) -> List[PlatformSignal]:
@@ -53,6 +59,44 @@ def parse_reddit_atom_rss(xml_text: str, subreddit: str, domain: str) -> List[Pl
     return signals
 
 
+def parse_pullpush_submissions(posts: List[Dict[str, Any]], subreddit: str, domain: str) -> List[PlatformSignal]:
+    """Parse PullPush submission JSON items into ranked PlatformSignals."""
+    signals: List[PlatformSignal] = []
+    for idx, post in enumerate(posts[:25]):
+        title = (post.get("title") or "").strip()
+        if not title:
+            continue
+        score = float(post.get("score") or 0)
+        comments = float(post.get("num_comments") or 0)
+        upvote_ratio = float(post.get("upvote_ratio") or 0.75)
+        raw = max(float(25 - idx) * 40.0, (score + comments * 2.5) * upvote_ratio)
+        permalink = post.get("permalink") or ""
+        url = (
+            f"https://www.reddit.com{permalink}"
+            if permalink.startswith("/")
+            else (post.get("full_link") or post.get("url") or "")
+        )
+        signals.append(
+            PlatformSignal(
+                source_id="reddit",
+                market="OVERSEAS",
+                region="US",
+                domain=domain,
+                entity_hint=title,
+                raw_score=raw,
+                url=url,
+                extra={
+                    "subreddit": subreddit,
+                    "via": "pullpush",
+                    "score": score,
+                    "comments": comments,
+                    "flair": post.get("link_flair_text") or "",
+                },
+            )
+        )
+    return signals
+
+
 class RedditIngestor(BaseIngestor):
     source_id = "reddit"
 
@@ -80,6 +124,31 @@ class RedditIngestor(BaseIngestor):
         resp.raise_for_status()
         return parse_reddit_atom_rss(resp.text, sub, domain)
 
+    def _fetch_pullpush_fallback(self, sub: str, domain: str) -> List[PlatformSignal]:
+        """Query PullPush mirror (no auth needed; resilient to GitHub Actions IP blocks)."""
+        after_ts = int(time.time()) - 14 * 86400
+        payload = self._get_json(
+            PULLPUSH_URL,
+            params={
+                "subreddit": sub,
+                "size": 25,
+                "sort": "desc",
+                "sort_type": "score",
+                "after": after_ts,
+            },
+            headers={"Accept": "application/json"},
+        )
+        posts = payload.get("data") if isinstance(payload, dict) else []
+        if not posts:
+            # Retry without `after` window in case mirror indexing lags by a few days
+            payload = self._get_json(
+                PULLPUSH_URL,
+                params={"subreddit": sub, "size": 25, "sort": "desc", "sort_type": "created_utc"},
+                headers={"Accept": "application/json"},
+            )
+            posts = payload.get("data") if isinstance(payload, dict) else []
+        return parse_pullpush_submissions(posts or [], sub, domain)
+
     def fetch_signals(self) -> List[PlatformSignal]:
         token = self._get_oauth_token()
         headers: Dict[str, str] = {"User-Agent": self.settings.reddit_user_agent}
@@ -88,16 +157,30 @@ class RedditIngestor(BaseIngestor):
             headers["Authorization"] = f"Bearer {token}"
 
         signals: List[PlatformSignal] = []
+        last_err: Optional[Exception] = None
+
         for sub, domain in SUBREDDITS:
             url = f"{base}/r/{sub}/top.json" if not token else f"{base}/r/{sub}/top"
             try:
                 data = self._get_json(url, params={"t": "week", "limit": 25}, headers=headers)
-            except Exception:
-                # Fall back to Reddit's public Atom RSS feed (no API app/keys needed)
+            except Exception as err1:
+                last_err = err1
+                # Tier 3: Public Atom RSS
                 try:
-                    signals.extend(self._fetch_rss_fallback(sub, domain, headers))
-                except Exception:
-                    pass
+                    rss_sigs = self._fetch_rss_fallback(sub, domain, headers)
+                    if rss_sigs:
+                        signals.extend(rss_sigs)
+                        continue
+                except Exception as err2:
+                    last_err = err2
+
+                # Tier 4: PullPush community mirror (GitHub Actions friendly)
+                try:
+                    pp_sigs = self._fetch_pullpush_fallback(sub, domain)
+                    if pp_sigs:
+                        signals.extend(pp_sigs)
+                except Exception as err3:
+                    last_err = err3
                 continue
 
             for child in data.get("data", {}).get("children", []):
@@ -121,10 +204,14 @@ class RedditIngestor(BaseIngestor):
                         url=f"https://www.reddit.com{permalink}" if permalink else "",
                         extra={
                             "subreddit": sub,
+                            "via": "oauth" if token else "json",
                             "score": score,
                             "comments": comments,
                             "flair": post.get("link_flair_text") or "",
                         },
                     )
                 )
+
+        if not signals and last_err is not None:
+            raise last_err
         return signals

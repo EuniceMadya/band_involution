@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional
 
 from ..filters import is_chinese_song_related
 from ..models import PlatformSignal
@@ -17,27 +17,31 @@ class VocaDBIngestor(BaseIngestor):
 
     def fetch_signals(self) -> List[PlatformSignal]:
         signals: List[PlatformSignal] = []
+        last_err: Optional[Exception] = None
+        headers = {"Accept": "application/json"}
 
-        # 1. Recent top-rated Vocaloid / SynthV songs (past 30 days = 720h, plus 7d = 168h)
-        for hours, bucket in ((168, "7d"), (2160, "3m")):
+        # 1. Recent top-rated Vocaloid / SynthV songs (7d = 168h, 30d = 720h)
+        # Note: omit invalid `fields=Names` and >720h durationHours which cause HTTP 400 on VocaDB
+        for hours, bucket in ((168, "7d"), (720, "3m")):
             try:
                 items = self._get_json(
                     VOCADB_TOP_URL,
                     params={
                         "durationHours": hours,
-                        "fields": "Artists,Names",
                         "maxResults": 25,
-                        "languagePreference": "Romaji",
+                        "lang": "Romaji",
                     },
+                    headers=headers,
                 )
-            except Exception:
+            except Exception as err:
+                last_err = err
                 continue
 
             if not isinstance(items, list):
                 continue
 
             for idx, song in enumerate(items):
-                title = (song.get("defaultName") or song.get("name") or "").strip()
+                title = (song.get("name") or song.get("defaultName") or "").strip()
                 artist = (song.get("artistString") or "").strip()
                 if not title or is_chinese_song_related(title, artist):
                     continue
@@ -73,11 +77,12 @@ class VocaDBIngestor(BaseIngestor):
                         "sort": "RatingScore",
                         "songTypes": "Original",
                         "maxResults": 25,
-                        "languagePreference": "Romaji",
+                        "lang": "Romaji",
                     },
+                    headers=headers,
                 )
-                for idx, song in enumerate(resp.get("items") or []):
-                    title = (song.get("defaultName") or song.get("name") or "").strip()
+                for idx, song in enumerate((resp.get("items") if isinstance(resp, dict) else []) or []):
+                    title = (song.get("name") or song.get("defaultName") or "").strip()
                     artist = (song.get("artistString") or "").strip()
                     if not title or is_chinese_song_related(title, artist):
                         continue
@@ -96,7 +101,9 @@ class VocaDBIngestor(BaseIngestor):
                             extra={"vocadb_id": sid, "bucket": "classic", "genres": ["Vocaloid"]},
                         )
                     )
-            except Exception:
-                pass
+            except Exception as err:
+                last_err = err
 
+        if not signals and last_err is not None:
+            raise last_err
         return signals

@@ -25,7 +25,7 @@ from radar_backend.ingestors import BaseIngestor, derive_mixin_key, sign_wbi_par
 from radar_backend.ingestors.animethemes import parse_jikan_theme_line
 from radar_backend.ingestors.bangumi import BangumiIngestor
 from radar_backend.ingestors.netease import NetEaseSidecarIngestor
-from radar_backend.ingestors.reddit import parse_reddit_atom_rss
+from radar_backend.ingestors.reddit import RedditIngestor, parse_pullpush_submissions, parse_reddit_atom_rss
 from radar_backend.ingestors.vocadb import VocaDBIngestor
 from radar_backend.models import PlatformSignal
 from radar_backend.pipeline import TrendRadarPipeline
@@ -294,6 +294,31 @@ class TrendRadarTests(unittest.TestCase):
         title, artist = parse_jikan_theme_line('1: "Otonoke (オトノケ)" by Creepy Nuts (eps 1-12)')
         self.assertEqual(title, "Otonoke (オトノケ)")
         self.assertEqual(artist, "Creepy Nuts")
+
+        # Verify Reddit PullPush fallback activates cleanly when Reddit blocks .json & .rss (403)
+        red = RedditIngestor(Settings())
+
+        def fake_get_json(url: str, params=None, headers=None):
+            if "pullpush.io" in url:
+                return {
+                    "data": [
+                        {
+                            "title": "Frieren Season 2 OP discussion",
+                            "score": 4200,
+                            "num_comments": 510,
+                            "upvote_ratio": 0.96,
+                            "permalink": "/r/anime/comments/abc123/",
+                        }
+                    ]
+                }
+            raise RuntimeError("403 Blocked on datacenter IP")
+
+        red._get_json = fake_get_json  # type: ignore[method-assign]
+        red._fetch_rss_fallback = lambda sub, domain, headers: (_ for _ in ()).throw(RuntimeError("403 RSS"))  # type: ignore[method-assign]
+        pp_sigs = red.fetch_signals()
+        self.assertGreaterEqual(len(pp_sigs), 1)
+        self.assertEqual(pp_sigs[0].extra.get("via"), "pullpush")
+        self.assertIn("Frieren", pp_sigs[0].entity_hint)
 
     def test_expanded_catalog_coverage_and_integrity(self) -> None:
         ids = [a["entity_id"] for a in ANCHOR_CATALOG]

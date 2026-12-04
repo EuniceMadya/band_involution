@@ -1,6 +1,6 @@
 {
   "version": "2.0",
-  "synced_at": "2026-12-04T02:48:49+00:00",
+  "synced_at": "2026-12-04T03:00:51+00:00",
   "mode": "live_sync",
   "regions": {
     "ALL": {
@@ -41,9 +41,9 @@
       "market": "OVERSEAS",
       "status": "ok",
       "items_fetched": 50,
-      "latency_ms": 512,
+      "latency_ms": 549,
       "message": "Fetched 50 signals",
-      "fetched_at": "2026-12-04T02:48:04+00:00"
+      "fetched_at": "2026-12-04T03:00:07+00:00"
     },
     {
       "source_id": "bangumi",
@@ -51,9 +51,9 @@
       "market": "CN",
       "status": "ok",
       "items_fetched": 96,
-      "latency_ms": 397,
+      "latency_ms": 342,
       "message": "Fetched 96 signals",
-      "fetched_at": "2026-12-04T02:48:05+00:00"
+      "fetched_at": "2026-12-04T03:00:08+00:00"
     },
     {
       "source_id": "animethemes",
@@ -61,9 +61,9 @@
       "market": "BOTH",
       "status": "error",
       "items_fetched": 0,
-      "latency_ms": 16052,
+      "latency_ms": 15767,
       "message": "ConnectionError: HTTPSConnectionPool(host='api.jikan.moe', port=443): Max retries exceeded with url: /v4/seasons/now?limit=8&sfw=true (Caused by NewConnectionError(\"HTTPSConnection(host='api.jikan.",
-      "fetched_at": "2026-12-04T02:48:05+00:00"
+      "fetched_at": "2026-12-04T03:00:08+00:00"
     },
     {
       "source_id": "youtube",
@@ -71,9 +71,9 @@
       "market": "OVERSEAS",
       "status": "ok",
       "items_fetched": 59,
-      "latency_ms": 1795,
+      "latency_ms": 1775,
       "message": "Fetched 59 signals",
-      "fetched_at": "2026-12-04T02:48:21+00:00"
+      "fetched_at": "2026-12-04T03:00:24+00:00"
     },
     {
       "source_id": "reddit",
@@ -81,9 +81,9 @@
       "market": "OVERSEAS",
       "status": "degraded",
       "items_fetched": 0,
-      "latency_ms": 325,
+      "latency_ms": 577,
       "message": "Upstream returned 0 matching signals",
-      "fetched_at": "2026-12-04T02:48:23+00:00"
+      "fetched_at": "2026-12-04T03:00:26+00:00"
     },
     {
       "source_id": "apple_music",
@@ -91,9 +91,9 @@
       "market": "OVERSEAS",
       "status": "ok",
       "items_fetched": 36,
-      "latency_ms": 18948,
+      "latency_ms": 17949,
       "message": "Fetched 36 signals",
-      "fetched_at": "2026-12-04T02:48:23+00:00"
+      "fetched_at": "2026-12-04T03:00:26+00:00"
     },
     {
       "source_id": "bilibili_music",
@@ -101,9 +101,9 @@
       "market": "CN",
       "status": "ok",
       "items_fetched": 32,
-      "latency_ms": 5030,
+      "latency_ms": 4537,
       "message": "Fetched 32 signals",
-      "fetched_at": "2026-12-04T02:48:42+00:00"
+      "fetched_at": "2026-12-04T03:00:44+00:00"
     },
     {
       "source_id": "moegirl",
@@ -111,9 +111,9 @@
       "market": "CN",
       "status": "error",
       "items_fetched": 0,
-      "latency_ms": 226,
+      "latency_ms": 388,
       "message": "HTTPError: 403 Client Error: Forbidden for url: https://zh.moegirl.org.cn/api.php?action=query&list=recentchanges&rcnamespace=0&rcprop=title%7Csizes%7Ctimestamp%7Ccomment%7Ctags&rclimit=200&f",
-      "fetched_at": "2026-12-04T02:48:47+00:00"
+      "fetched_at": "2026-12-04T03:00:49+00:00"
     },
     {
       "source_id": "netease",
@@ -123,7 +123,7 @@
       "items_fetched": 0,
       "latency_ms": 0,
       "message": "Disabled via ENABLE_NETEASE=false",
-      "fetched_at": "2026-12-04T02:48:47+00:00"
+      "fetched_at": "2026-12-04T03:00:49+00:00"
     }
   ],
   "repertoire_summary": {
@@ -13287,10 +13287,10 @@
       "repertoire_match": null,
       "region_scores": {
         "CN": {
-          "7d": 19.7,
-          "3m": 17.7,
+          "7d": 19.8,
+          "3m": 17.8,
           "6m": 15.8,
-          "classic": 12.8
+          "classic": 12.9
         },
         "AU": {
           "7d": 27.8,
@@ -13299,9 +13299,9 @@
           "classic": 18.1
         },
         "JP": {
-          "7d": 61.7,
-          "3m": 54.3,
-          "6m": 48.1,
+          "7d": 61.8,
+          "3m": 54.4,
+          "6m": 48.2,
           "classic": 38.3
         },
         "TWHK": {
@@ -13311,43 +13311,43 @@
           "classic": 18.1
         },
         "US": {
-          "7d": 19.7,
-          "3m": 17.7,
+          "7d": 19.8,
+          "3m": 17.8,
           "6m": 15.8,
-          "classic": 12.8
+          "classic": 12.9
         },
         "ALL": {
-          "7d": 32.0,
-          "3m": 28.5,
-          "6m": 25.3,
-          "classic": 20.4
+          "7d": 32.1,
+          "3m": 28.6,
+          "6m": 25.4,
+          "classic": 20.5
         }
       },
       "matrix": {
-        "song_fame": 52.6,
+        "song_fame": 52.7,
         "tie_in_buzz": 22.0,
         "artist_fame": 65.6,
-        "trendy": 47.6
+        "trendy": 47.7
       },
-      "velocity_7d_pct": 26.5,
+      "velocity_7d_pct": 26.4,
       "trend_status": "rising_fast",
       "trend_label": "🔥 急速上升",
       "benchmark_role": "",
       "platform_scores": {
-        "youtube": 61.7
+        "youtube": 61.8
       },
       "history_points": [
         {
           "date": "2026-09-05",
-          "score": 25.3
+          "score": 25.4
         },
         {
           "date": "2026-10-20",
-          "score": 28.5
+          "score": 28.6
         },
         {
           "date": "2026-12-04",
-          "score": 32.0
+          "score": 32.1
         }
       ],
       "strategy_note": "表现均衡的候选曲目，可结合演出地区观众结构搭配使用。",

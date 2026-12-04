@@ -1,6 +1,6 @@
 {
   "version": "2.0",
-  "synced_at": "2026-12-04T03:00:51+00:00",
+  "synced_at": "2026-12-04T03:34:34+00:00",
   "mode": "live_sync",
   "regions": {
     "ALL": {
@@ -41,9 +41,9 @@
       "market": "OVERSEAS",
       "status": "ok",
       "items_fetched": 50,
-      "latency_ms": 549,
+      "latency_ms": 541,
       "message": "Fetched 50 signals",
-      "fetched_at": "2026-12-04T03:00:07+00:00"
+      "fetched_at": "2026-12-04T03:33:43+00:00"
     },
     {
       "source_id": "bangumi",
@@ -51,9 +51,9 @@
       "market": "CN",
       "status": "ok",
       "items_fetched": 96,
-      "latency_ms": 342,
+      "latency_ms": 389,
       "message": "Fetched 96 signals",
-      "fetched_at": "2026-12-04T03:00:08+00:00"
+      "fetched_at": "2026-12-04T03:33:44+00:00"
     },
     {
       "source_id": "animethemes",
@@ -61,9 +61,9 @@
       "market": "BOTH",
       "status": "error",
       "items_fetched": 0,
-      "latency_ms": 15767,
+      "latency_ms": 16157,
       "message": "ConnectionError: HTTPSConnectionPool(host='api.jikan.moe', port=443): Max retries exceeded with url: /v4/seasons/now?limit=8&sfw=true (Caused by NewConnectionError(\"HTTPSConnection(host='api.jikan.",
-      "fetched_at": "2026-12-04T03:00:08+00:00"
+      "fetched_at": "2026-12-04T03:33:44+00:00"
     },
     {
       "source_id": "youtube",
@@ -71,9 +71,9 @@
       "market": "OVERSEAS",
       "status": "ok",
       "items_fetched": 59,
-      "latency_ms": 1775,
+      "latency_ms": 1850,
       "message": "Fetched 59 signals",
-      "fetched_at": "2026-12-04T03:00:24+00:00"
+      "fetched_at": "2026-12-04T03:34:00+00:00"
     },
     {
       "source_id": "reddit",
@@ -81,9 +81,9 @@
       "market": "OVERSEAS",
       "status": "degraded",
       "items_fetched": 0,
-      "latency_ms": 577,
+      "latency_ms": 625,
       "message": "Upstream returned 0 matching signals",
-      "fetched_at": "2026-12-04T03:00:26+00:00"
+      "fetched_at": "2026-12-04T03:34:02+00:00"
     },
     {
       "source_id": "apple_music",
@@ -91,9 +91,9 @@
       "market": "OVERSEAS",
       "status": "ok",
       "items_fetched": 36,
-      "latency_ms": 17949,
+      "latency_ms": 22793,
       "message": "Fetched 36 signals",
-      "fetched_at": "2026-12-04T03:00:26+00:00"
+      "fetched_at": "2026-12-04T03:34:03+00:00"
     },
     {
       "source_id": "bilibili_music",
@@ -101,9 +101,9 @@
       "market": "CN",
       "status": "ok",
       "items_fetched": 32,
-      "latency_ms": 4537,
+      "latency_ms": 5163,
       "message": "Fetched 32 signals",
-      "fetched_at": "2026-12-04T03:00:44+00:00"
+      "fetched_at": "2026-12-04T03:34:25+00:00"
     },
     {
       "source_id": "moegirl",
@@ -111,9 +111,9 @@
       "market": "CN",
       "status": "error",
       "items_fetched": 0,
-      "latency_ms": 388,
+      "latency_ms": 2931,
       "message": "HTTPError: 403 Client Error: Forbidden for url: https://zh.moegirl.org.cn/api.php?action=query&list=recentchanges&rcnamespace=0&rcprop=title%7Csizes%7Ctimestamp%7Ccomment%7Ctags&rclimit=200&f",
-      "fetched_at": "2026-12-04T03:00:49+00:00"
+      "fetched_at": "2026-12-04T03:34:30+00:00"
     },
     {
       "source_id": "netease",
@@ -123,7 +123,7 @@
       "items_fetched": 0,
       "latency_ms": 0,
       "message": "Disabled via ENABLE_NETEASE=false",
-      "fetched_at": "2026-12-04T03:00:49+00:00"
+      "fetched_at": "2026-12-04T03:34:33+00:00"
     }
   ],
   "repertoire_summary": {
@@ -4675,9 +4675,9 @@
           "classic": 40.0
         },
         "JP": {
-          "7d": 67.8,
+          "7d": 67.7,
           "3m": 79.3,
-          "6m": 83.2,
+          "6m": 83.1,
           "classic": 80
         },
         "TWHK": {
@@ -4710,7 +4710,7 @@
       "trend_label": "📈 热度走高",
       "benchmark_role": "",
       "platform_scores": {
-        "youtube": 55.8
+        "youtube": 55.7
       },
       "history_points": [
         {
@@ -13779,8 +13779,8 @@
           "classic": 17.4
         },
         "JP": {
-          "7d": 59.3,
-          "3m": 52.2,
+          "7d": 59.4,
+          "3m": 52.3,
           "6m": 46.3,
           "classic": 36.8
         },
@@ -13798,7 +13798,7 @@
         },
         "ALL": {
           "7d": 30.8,
-          "3m": 27.4,
+          "3m": 27.5,
           "6m": 24.4,
           "classic": 19.6
         }
@@ -13814,7 +13814,7 @@
       "trend_label": "🔥 急速上升",
       "benchmark_role": "",
       "platform_scores": {
-        "youtube": 59.3,
+        "youtube": 59.4,
         "apple_music": 32.1
       },
       "history_points": [
@@ -13824,7 +13824,7 @@
         },
         {
           "date": "2026-10-20",
-          "score": 27.4
+          "score": 27.5
         },
         {
           "date": "2026-12-04",
@@ -14920,6 +14920,100 @@
       ]
     },
     {
+      "entity_id": "dyn-song-ベラドンナ",
+      "item_type": "song",
+      "sub_category": "jrock",
+      "canonical_title": "ベラドンナ",
+      "title_cn": "",
+      "title_jp": "",
+      "tie_in_title": "Standalone",
+      "tie_in_title_cn": "",
+      "artist": "THE FIRST TAKE",
+      "era": "2025-2026",
+      "tags": [
+        "jrock",
+        "youtube"
+      ],
+      "aliases": [
+        "ベラドンナ"
+      ],
+      "external_ids": {},
+      "in_repertoire": false,
+      "repertoire_match": null,
+      "region_scores": {
+        "CN": {
+          "7d": 17.2,
+          "3m": 15.5,
+          "6m": 13.8,
+          "classic": 11.2
+        },
+        "AU": {
+          "7d": 24.3,
+          "3m": 21.9,
+          "6m": 19.4,
+          "classic": 15.8
+        },
+        "JP": {
+          "7d": 53.9,
+          "3m": 47.4,
+          "6m": 42.0,
+          "classic": 33.4
+        },
+        "TWHK": {
+          "7d": 24.3,
+          "3m": 21.9,
+          "6m": 19.4,
+          "classic": 15.8
+        },
+        "US": {
+          "7d": 17.2,
+          "3m": 15.5,
+          "6m": 13.8,
+          "classic": 11.2
+        },
+        "ALL": {
+          "7d": 28.0,
+          "3m": 24.9,
+          "6m": 22.1,
+          "classic": 17.8
+        }
+      },
+      "matrix": {
+        "song_fame": 46.0,
+        "tie_in_buzz": 22.0,
+        "artist_fame": 62.9,
+        "trendy": 42.6
+      },
+      "velocity_7d_pct": 26.7,
+      "trend_status": "rising_fast",
+      "trend_label": "🔥 急速上升",
+      "benchmark_role": "",
+      "platform_scores": {
+        "youtube": 53.9
+      },
+      "history_points": [
+        {
+          "date": "2026-09-05",
+          "score": 22.1
+        },
+        {
+          "date": "2026-10-20",
+          "score": 24.9
+        },
+        {
+          "date": "2026-12-04",
+          "score": 28.0
+        }
+      ],
+      "strategy_note": "表现均衡的候选曲目，可结合演出地区观众结构搭配使用。",
+      "sample_links": [
+        {
+          "source": "youtube",
+          "url": "https://www.youtube.com/watch?v=3gyhMwl1b38"
+        }
+      ]
+    },
+    {
       "entity_id": "dyn-anime-black-clover",
       "item_type": "anime",
       "sub_category": "anime",
@@ -15115,100 +15209,6 @@
         {
           "source": "bangumi",
           "url": "http://bgm.tv/subject/701782"
-        }
-      ]
-    },
-    {
-      "entity_id": "dyn-song-ベラドンナ",
-      "item_type": "song",
-      "sub_category": "jrock",
-      "canonical_title": "ベラドンナ",
-      "title_cn": "",
-      "title_jp": "",
-      "tie_in_title": "Standalone",
-      "tie_in_title_cn": "",
-      "artist": "THE FIRST TAKE",
-      "era": "2025-2026",
-      "tags": [
-        "jrock",
-        "youtube"
-      ],
-      "aliases": [
-        "ベラドンナ"
-      ],
-      "external_ids": {},
-      "in_repertoire": false,
-      "repertoire_match": null,
-      "region_scores": {
-        "CN": {
-          "7d": 17.2,
-          "3m": 15.5,
-          "6m": 13.8,
-          "classic": 11.2
-        },
-        "AU": {
-          "7d": 24.2,
-          "3m": 21.8,
-          "6m": 19.4,
-          "classic": 15.7
-        },
-        "JP": {
-          "7d": 53.8,
-          "3m": 47.3,
-          "6m": 42.0,
-          "classic": 33.4
-        },
-        "TWHK": {
-          "7d": 24.2,
-          "3m": 21.8,
-          "6m": 19.4,
-          "classic": 15.7
-        },
-        "US": {
-          "7d": 17.2,
-          "3m": 15.5,
-          "6m": 13.8,
-          "classic": 11.2
-        },
-        "ALL": {
-          "7d": 27.9,
-          "3m": 24.9,
-          "6m": 22.1,
-          "classic": 17.8
-        }
-      },
-      "matrix": {
-        "song_fame": 45.9,
-        "tie_in_buzz": 22.0,
-        "artist_fame": 62.8,
-        "trendy": 42.4
-      },
-      "velocity_7d_pct": 26.2,
-      "trend_status": "rising_fast",
-      "trend_label": "🔥 急速上升",
-      "benchmark_role": "",
-      "platform_scores": {
-        "youtube": 53.8
-      },
-      "history_points": [
-        {
-          "date": "2026-09-05",
-          "score": 22.1
-        },
-        {
-          "date": "2026-10-20",
-          "score": 24.9
-        },
-        {
-          "date": "2026-12-04",
-          "score": 27.9
-        }
-      ],
-      "strategy_note": "表现均衡的候选曲目，可结合演出地区观众结构搭配使用。",
-      "sample_links": [
-        {
-          "source": "youtube",
-          "url": "https://www.youtube.com/watch?v=3gyhMwl1b38"
         }
       ]
     },
@@ -16701,16 +16701,16 @@
       "repertoire_match": null,
       "region_scores": {
         "CN": {
-          "7d": 41.8,
-          "3m": 36.8,
-          "6m": 32.6,
-          "classic": 25.9
+          "7d": 41.9,
+          "3m": 36.9,
+          "6m": 32.7,
+          "classic": 26.0
         },
         "AU": {
-          "7d": 18.8,
-          "3m": 16.9,
-          "6m": 15.0,
-          "classic": 12.2
+          "7d": 18.9,
+          "3m": 17.0,
+          "6m": 15.1,
+          "classic": 12.3
         },
         "JP": {
           "7d": 13.4,
@@ -16719,10 +16719,10 @@
           "classic": 8.7
         },
         "TWHK": {
-          "7d": 18.8,
-          "3m": 16.9,
-          "6m": 15.0,
-          "classic": 12.2
+          "7d": 18.9,
+          "3m": 17.0,
+          "6m": 15.1,
+          "classic": 12.3
         },
         "US": {
           "7d": 13.4,
@@ -16731,24 +16731,24 @@
           "classic": 8.7
         },
         "ALL": {
-          "7d": 23.4,
-          "3m": 20.8,
+          "7d": 23.5,
+          "3m": 20.9,
           "6m": 18.5,
-          "classic": 14.8
+          "classic": 14.9
         }
       },
       "matrix": {
         "song_fame": 45.0,
-        "tie_in_buzz": 41.8,
-        "artist_fame": 58.6,
-        "trendy": 35.8
+        "tie_in_buzz": 41.9,
+        "artist_fame": 58.7,
+        "trendy": 36.1
       },
-      "velocity_7d_pct": 26.5,
+      "velocity_7d_pct": 27.0,
       "trend_status": "rising_fast",
       "trend_label": "🔥 急速上升",
       "benchmark_role": "",
       "platform_scores": {
-        "bangumi": 41.8
+        "bangumi": 41.9
       },
       "history_points": [
         {
@@ -16757,11 +16757,11 @@
         },
         {
           "date": "2026-10-20",
-          "score": 20.8
+          "score": 20.9
         },
         {
           "date": "2026-12-04",
-          "score": 23.4
+          "score": 23.5
         }
       ],
       "strategy_note": "中海外讨论度均衡，属于稳健高认知作品。",

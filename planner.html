@@ -508,18 +508,18 @@
       line-height: 1.25;
     }
 
-    /* Emoji Member Voting Grid (9 Members, 0.5 pts each) */
+    /* 9-Member 0-10 Passion Rating Grid */
     .emoji-vote-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.42rem;
     }
-    .member-vote-btn {
-      display: inline-flex;
+    .passion-tile {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 0.3rem;
-      padding: 0.44rem 0.38rem;
+      justify-content: space-between;
+      gap: 0.35rem;
+      padding: 0.36rem 0.48rem;
       border-radius: 9px;
       border: 1px solid var(--glass-border);
       background: var(--bg-secondary);
@@ -527,18 +527,79 @@
       font-family: var(--font-body);
       font-size: 0.78rem;
       font-weight: 700;
-      cursor: pointer;
       transition: var(--transition-fast);
-      white-space: nowrap;
+      min-width: 0;
+    }
+    .passion-tile.p-high {
+      border-color: rgba(255, 166, 0, 0.65);
+      background: rgba(255, 166, 0, 0.14);
+      color: var(--text-primary);
+    }
+    .passion-tile.p-mid {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.08);
+      color: var(--text-primary);
+    }
+    .passion-tile.p-low {
+      border-color: rgba(239, 68, 68, 0.48);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fca5a5;
+    }
+    .passion-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    .member-vote-btn:hover { border-color: var(--accent-cyan); color: var(--text-primary); }
-    .member-vote-btn.voted {
-      border-color: var(--accent-cyan);
-      background: rgba(255, 166, 0, 0.16);
+    .passion-select {
+      background: var(--bg-primary);
       color: var(--text-primary);
-      box-shadow: 0 0 0 1px rgba(255, 166, 0, 0.45);
+      border: 1px solid var(--glass-border);
+      border-radius: 6px;
+      padding: 0.18rem 0.28rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      outline: none;
+      width: 54px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .passion-select:focus { border-color: var(--accent-cyan); }
+    .p-flag-pending {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 0.08rem 0.42rem;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      white-space: nowrap;
+    }
+    .p-flag-polar {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 0.08rem 0.42rem;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      white-space: nowrap;
+    }
+    @media (max-width: 900px) {
+      .passion-select { font-size: 16px; width: 60px; }
     }
 
     /* 1-5 Rating Sliders */
@@ -1199,11 +1260,14 @@
               </label>
             </div>
 
-            <!-- 1. Member Emoji Voting (0.5 pts each) -->
+            <!-- 1. Member Passion Rating (0-10 per member, Unrated = —) -->
             <div>
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">Member Preference / 成员投票 (+0.5 each / 每人0.5分):</span>
-                <strong id="ed-emoji-pts" class="p-meta" style="color: var(--accent-cyan);">0.0 / 4.5</strong>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
+                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">❤️ Band Passion / 成员热爱度 (0–10 · 未评选 —):</span>
+                <div style="display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
+                  <strong id="ed-emoji-pts" class="p-meta" style="color: var(--accent-cyan);">TBD (0/9 rated)</strong>
+                  <span id="ed-passion-flags" style="display: inline-flex; align-items: center; gap: 0.25rem; flex-wrap: wrap;"></span>
+                </div>
               </div>
               <div class="emoji-vote-grid" id="emoji-vote-grid"></div>
             </div>
@@ -1379,10 +1443,10 @@
       <section class="rubric-sec">
         <h3>1. Transparent Scoring Formula (No Black Box)</h3>
         <div class="rubric-formula-box">
-          <div><strong>Market Score</strong> = Overseas (0.0–5.0) + China Circle (0.0–5.0) × 50%  &nbsp;<em>[Max 7.5 raw, or toggle to Normalized 5.0]</em></div>
-          <div><strong>Member Preference</strong> = (# of Member Emojis) × 0.5  &nbsp;<em>[9 members → 0.0 to 4.5 pts]</em></div>
-          <div><strong>Objective Priority Bonuses</strong> = Sheets Ready (+1) + Upcoming Sequel (+1) + Setlist Slot Gap (+1)  &nbsp;<em>[Max +3.0]</em></div>
-          <div style="margin-top: 0.35rem; color: var(--accent-cyan);"><strong>Total Weighted Score (0–100)</strong> = Weighted blend of Market + Lineup Fit + Stage Identity + Crowd Hype + Feasibility + Member Votes + Priority Bonuses (controlled by Gig Mode preset).</div>
+          <div><strong>❤️ Band Passion (Top Pillar)</strong> = Average of all rated members (0–10) &nbsp;<em>[Unrated "—" excluded; any &lt;9/9 shows Pending (X/9); ≥2 ratings ≤2 flags ⚡ Polarizing]</em></div>
+          <div><strong>🌐 Market Score</strong> = Overseas (0.0–5.0) + China Circle (0.0–5.0) × 50%  &nbsp;<em>[Max 7.5 raw, or toggle to Normalized 5.0]</em></div>
+          <div><strong>⚡ Objective Priority Bonuses</strong> = Sheets Ready (+1) + Upcoming Sequel (+1) + Setlist Slot Gap (+1)  &nbsp;<em>[Max +3.0]</em></div>
+          <div style="margin-top: 0.35rem; color: var(--accent-cyan);"><strong>Total Weighted Score (0–100)</strong> = Passion-First blend of Band Passion (30%) + Stage Identity (16%) + Market (14%) + Crowd Hype (14%) + Lineup Fit (11%) + Feasibility (10%) + Bonuses (5%) in Sydney Balanced mode.</div>
         </div>
         <div class="p-meta" style="line-height: 1.45;">
           <strong>How Auto Market Score Works (Replaces Raw YouTube View Buckets):</strong><br>
@@ -1438,18 +1502,24 @@
         </div>
       </section>
 
-      <!-- 3. Member Emojis & Priority Bonuses -->
+      <!-- 3. Band Passion (0-10) & Priority Bonuses -->
       <section class="rubric-sec">
-        <h3>3. Member Preference (+0.5 Each) &amp; Priority Bonuses (+1.0 Each)</h3>
+        <h3>3. Band Passion (0–10 Per Member) &amp; Priority Bonuses (+1.0 Each)</h3>
         <div class="rubric-grid">
           <div class="rubric-card">
-            <h4>🎭 Band Emoji Votes (0.0 – 4.5 pts)</h4>
-            <div style="line-height: 1.75;">
+            <h4>❤️ Band Passion (0–10 Average · 9 Members)</h4>
+            <div style="line-height: 1.65; margin-bottom: 0.35rem;">
               ⚽️ <strong>Rynaldo</strong> · ❄️ <strong>Eunice</strong> · 🎀 <strong>Gloria</strong><br>
               🍰 <strong>Justin</strong> · 🐈 <strong>Chloe</strong> · 🧊 <strong>Icy</strong><br>
               🐭 <strong>Donggua</strong> · 🍋 <strong>Lina</strong> · 🍉 <strong>Even</strong>
             </div>
-            <div style="margin-top: 0.35rem;">Click your emoji if you want to play the song. Each vote adds <strong>+0.5 pts</strong> (max 4.5 pts when all 9 vote).</div>
+            <ul>
+              <li><strong>9–10 — Soul Track:</strong> Dying to play it; will pour real emotion into rehearsal &amp; stage.</li>
+              <li><strong>7–8 — Excited:</strong> Genuinely love it and happy to put in practice time.</li>
+              <li><strong>4–6 — Neutral:</strong> Fine supporting the band if others love it.</li>
+              <li><strong>0–2 — Hard Pass:</strong> Really don't feel this track (≥2 ratings ≤2 triggers <strong>⚡ Polarizing</strong>).</li>
+              <li><strong>— Unrated:</strong> Excluded from average so partial votes don't drag down new songs (any song below 9/9 shows <strong>⏳ X/9 Pending</strong>).</li>
+            </ul>
           </div>
           <div class="rubric-card">
             <h4>⚡ Objective Priority Bonuses (Max +3.0 pts)</h4>
@@ -1470,55 +1540,55 @@
             <thead>
               <tr>
                 <th>Gig Mode</th>
-                <th>Market (OS+CN×.5)</th>
-                <th>Crowd Hype</th>
-                <th>Lineup Fit</th>
-                <th>Stage Identity</th>
-                <th>Feasibility</th>
-                <th>Emoji Votes</th>
-                <th>Bonuses</th>
+                <th>❤️ Passion</th>
+                <th>✨ Stage Identity</th>
+                <th>🌐 Market (OS+CN×.5)</th>
+                <th>🔥 Crowd Hype</th>
+                <th>🎸 Lineup Fit</th>
+                <th>⏱ Feasibility</th>
+                <th>⚡ Bonuses</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong>Sydney Balanced</strong></td>
-                <td>22% (OS+CN×.5)</td>
-                <td>18%</td>
-                <td>16%</td>
-                <td>15%</td>
-                <td>13%</td>
+                <td><strong>30%</strong></td>
+                <td><strong>16%</strong></td>
+                <td>14% (OS+CN×.5)</td>
+                <td>14%</td>
+                <td>11%</td>
                 <td>10%</td>
-                <td>6%</td>
+                <td>5%</td>
               </tr>
               <tr>
                 <td><strong>🇦🇺 AU Con Stage</strong></td>
-                <td>26% (OS heavy)</td>
-                <td>22%</td>
-                <td>14%</td>
-                <td>14%</td>
-                <td>10%</td>
-                <td>8%</td>
-                <td>6%</td>
+                <td><strong>24%</strong></td>
+                <td>15%</td>
+                <td>19% (OS heavy)</td>
+                <td>17%</td>
+                <td>11%</td>
+                <td>9%</td>
+                <td>5%</td>
               </tr>
               <tr>
                 <td><strong>🏮 CN Livehouse</strong></td>
-                <td>26% (CN boosted)</td>
-                <td>18%</td>
-                <td>15%</td>
-                <td>16%</td>
-                <td>11%</td>
+                <td><strong>32%</strong></td>
+                <td><strong>16%</strong></td>
+                <td>15% (CN boosted)</td>
+                <td>14%</td>
+                <td>10%</td>
                 <td>8%</td>
-                <td>6%</td>
+                <td>5%</td>
               </tr>
               <tr>
                 <td><strong>⏱️ Tight Deadline</strong></td>
-                <td>16%</td>
-                <td>16%</td>
-                <td>20%</td>
-                <td>10%</td>
-                <td>24%</td>
-                <td>8%</td>
-                <td>6%</td>
+                <td><strong>22%</strong></td>
+                <td>12%</td>
+                <td>11%</td>
+                <td>12%</td>
+                <td>17%</td>
+                <td><strong>21%</strong></td>
+                <td>5%</td>
               </tr>
             </tbody>
           </table>
@@ -1548,6 +1618,6 @@
     <button id="mnav-setlist" class="mobile-nav-btn" type="button">🎤 Setlist / 歌单</button>
   </nav>
 
-  <script src="planner.js?v=20261207-8"></script>
+  <script src="planner.js?v=20261207-10"></script>
 </body>
 </html>

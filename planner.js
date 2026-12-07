@@ -5,7 +5,7 @@
  * Features:
  * - Auto Multi-Dimensional Market Scorer: Overseas (0-5.0) + China Circle (0-5.0 x 50% = 0-2.5)
  *   powered by Trend Radar snapshot + live AniList + Jikan + Apple iTunes AU/JP JSONP.
- * - 9-Member Emoji Voting (+0.5 each, max 4.5):
+ * - 9-Member 0-10 Band Passion Scoring (Rated Avg + <4/9 Pending + Polarizing Alert):
  *   Rynaldo, Eunice, Gloria, Justin, Chloe, Icy, Donggua, Lina, Even.
  * - 4 Core 1-5 Band Ratings: Lineup Fit, Stage Identity, Crowd Hype, Rehearsal Feasibility.
  * - Origin Tags: Popular Song, Member Pick, Fan's Pick (+ IG Story batch paste & auto-score).
@@ -37,7 +37,7 @@
     { id: 'lina', emoji: '🍋', name: 'Lina' },
     { id: 'even', emoji: '🍉', name: 'Even' },
   ];
-  const MAX_EMOJI_PTS = MEMBERS.length * 0.5; // 4.5
+  const PASSION_LOW_CUTOFF = 2; // Scores <= 2 count toward Polarizing warning (>= 2 members)
 
   const ORIGIN_META = {
     popular: {
@@ -63,28 +63,28 @@
   const GIG_MODES = {
     balanced: {
       label: 'Sydney Balanced / 悉尼均衡',
-      w: { market: 22, hype: 18, suitability: 16, identity: 15, feasibility: 13, emoji: 10, bonus: 6 },
+      w: { passion: 30, identity: 16, market: 14, hype: 14, suitability: 11, feasibility: 10, bonus: 5 },
       osFactor: 1.0,
       cnFactor: 0.5,
       marketDenom: 7.5,
     },
     au_con: {
       label: 'AU Con Stage / 澳洲漫展模式',
-      w: { market: 26, hype: 22, suitability: 14, identity: 14, feasibility: 10, emoji: 8, bonus: 6 },
+      w: { passion: 24, market: 19, hype: 17, identity: 15, suitability: 11, feasibility: 9, bonus: 5 },
       osFactor: 1.0,
       cnFactor: 0.25,
       marketDenom: 6.25,
     },
     cn_live: {
       label: 'CN Livehouse / 华语专场模式',
-      w: { market: 26, hype: 18, suitability: 15, identity: 16, feasibility: 11, emoji: 8, bonus: 6 },
+      w: { passion: 32, identity: 16, market: 15, hype: 14, suitability: 10, feasibility: 8, bonus: 5 },
       osFactor: 0.65,
       cnFactor: 0.85,
       marketDenom: 7.5,
     },
     rush: {
       label: 'Tight Deadline / 赶场速成',
-      w: { market: 16, hype: 16, suitability: 20, identity: 10, feasibility: 24, emoji: 8, bonus: 6 },
+      w: { passion: 22, feasibility: 21, suitability: 17, hype: 12, identity: 12, market: 11, bonus: 5 },
       osFactor: 1.0,
       cnFactor: 0.5,
       marketDenom: 7.5,
@@ -346,10 +346,56 @@
     return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
   }
 
+  function normalizePassion(rawPassion) {
+    const out = {};
+    const validIds = new Set(MEMBERS.map((m) => m.id));
+    if (rawPassion && typeof rawPassion === 'object' && !Array.isArray(rawPassion)) {
+      Object.entries(rawPassion).forEach(([k, v]) => {
+        const id = k === 'peter' ? 'icy' : k;
+        if (!validIds.has(id)) return;
+        if (v === null || v === undefined || v === '') return;
+        const num = Number(v);
+        if (!Number.isFinite(num)) return;
+        out[id] = Math.round(clamp(0, 10, num));
+      });
+    }
+    // Legacy binary emoji votes are intentionally cleared so all 9 members score 0-10 fresh
+    return out;
+  }
+
+  function computePassionStats(passionMap) {
+    const map = passionMap && typeof passionMap === 'object' ? passionMap : {};
+    const entries = MEMBERS
+      .filter((m) => map[m.id] !== undefined && map[m.id] !== null && map[m.id] !== '')
+      .map((m) => ({ member: m, score: Math.round(clamp(0, 10, Number(map[m.id]))) }));
+    const count = entries.length;
+    if (!count) {
+      return {
+        entries: [],
+        count: 0,
+        avg: null,
+        ratio: 0,
+        lowCount: 0,
+        isPendingQuorum: true,
+        isPolarizing: false,
+      };
+    }
+    const sum = entries.reduce((acc, e) => acc + e.score, 0);
+    const avg = round1(sum / count);
+    const lowCount = entries.filter((e) => e.score <= PASSION_LOW_CUTOFF).length;
+    return {
+      entries,
+      count,
+      avg,
+      ratio: clamp(0, 1, avg / 10),
+      lowCount,
+      isPendingQuorum: count < MEMBERS.length,
+      isPolarizing: lowCount >= 2,
+    };
+  }
+
   function normalizeCandidate(raw) {
-    const votes = Array.isArray(raw.votes)
-      ? raw.votes.filter((v) => MEMBERS.some((m) => m.id === v))
-      : [];
+    const passion = normalizePassion(raw.passion);
     const os = round1(clamp(0, 5, raw.market_os ?? raw.auto_os ?? 3.0));
     const cn = round1(clamp(0, 5, raw.market_cn ?? raw.auto_cn ?? 2.8));
     const autoOs = round1(clamp(0, 5, raw.auto_os ?? os));
@@ -374,7 +420,7 @@
       identity: roundHalf(raw.identity ?? 0),
       hype: roundHalf(raw.hype ?? 0),
       feasibility: roundHalf(raw.feasibility ?? 0),
-      votes: Array.from(new Set(votes)),
+      passion,
       hl_violins: Boolean(raw.hl_violins),
       hl_vocals: Boolean(raw.hl_vocals),
       hl_choreo: Boolean(raw.hl_choreo),
@@ -404,10 +450,9 @@
     const hype = Number(song.hype) || 0;
     const feas = Number(song.feasibility) || 0;
     const ratedCoreCount = [suit, ident, hype, feas].filter((v) => v > 0).length;
-    const isUnrated = ratedCoreCount === 0;
 
-    const emojiPts = round1((song.votes ? song.votes.length : 0) * 0.5);
-    const emojiRatio = clamp(0, 1, emojiPts / MAX_EMOJI_PTS);
+    const pStats = computePassionStats(song.passion);
+    const isUnrated = ratedCoreCount === 0 && pStats.count === 0;
 
     const bonusPts =
       (song.bonus_sheets ? 1 : 0) +
@@ -418,8 +463,9 @@
     const w = mode.w;
     let total100 = null;
     if (!isUnrated) {
-      let weightedSum = marketRatio * w.market + emojiRatio * w.emoji + bonusRatio * w.bonus;
-      let activeWeight = w.market + w.emoji + w.bonus;
+      let weightedSum = marketRatio * w.market + bonusRatio * w.bonus;
+      let activeWeight = w.market + w.bonus;
+      if (pStats.count > 0) { weightedSum += pStats.ratio * w.passion; activeWeight += w.passion; }
       if (hype > 0) { weightedSum += clamp(0, 1, hype / 5) * w.hype; activeWeight += w.hype; }
       if (suit > 0) { weightedSum += clamp(0, 1, suit / 5) * w.suitability; activeWeight += w.suitability; }
       if (ident > 0) { weightedSum += clamp(0, 1, ident / 5) * w.identity; activeWeight += w.identity; }
@@ -430,7 +476,7 @@
     const displayMarket = state.marketScale === 'norm5' ? normMarket5 : rawMarket75;
     const displayMarketMax = state.marketScale === 'norm5' ? 5.0 : 7.5;
     const rawPointsSum = round1(
-      displayMarket + suit + ident + hype + feas + emojiPts + bonusPts
+      displayMarket + suit + ident + hype + feas + (pStats.avg !== null ? pStats.avg : 0) + bonusPts
     );
 
     let tierKey = 'park';
@@ -464,7 +510,7 @@
       displayMarket,
       displayMarketMax,
       marketRatio,
-      emojiPts,
+      passion: pStats,
       bonusPts,
       isUnrated,
       ratedCoreCount,
@@ -488,7 +534,9 @@
         if (a.metrics.total100 !== null && b.metrics.total100 !== null && b.metrics.total100 !== a.metrics.total100) {
           return b.metrics.total100 - a.metrics.total100;
         }
-        if (b.metrics.emojiPts !== a.metrics.emojiPts) return b.metrics.emojiPts - a.metrics.emojiPts;
+        const pa = a.metrics.passion.avg ?? -1;
+        const pb = b.metrics.passion.avg ?? -1;
+        if (pb !== pa) return pb - pa;
         if (b.metrics.marketRatio !== a.metrics.marketRatio) return b.metrics.marketRatio - a.metrics.marketRatio;
         return a.song.title.localeCompare(b.song.title);
       });
@@ -1986,12 +2034,23 @@
       .map(({ song, metrics }, idx) => {
         const isSel = song.id === state.selectedId;
         const inSet = setlistSongIds.has(song.id);
-        const emojisHtml = song.votes
-          .map((vid) => {
-            const m = MEMBERS.find((x) => x.id === vid);
-            return m ? `<span class="emoji-mini" title="${escapeHtml(m.name)} (+0.5)">${m.emoji}</span>` : '';
-          })
+        const pStats = metrics.passion;
+        const passionChipsHtml = pStats.entries
+          .map(
+            ({ member, score }) =>
+              `<span class="emoji-mini" title="${escapeHtml(member.name)}: ${score}/10">${member.emoji}${score}</span>`
+          )
           .join('');
+        const passionBadgeHtml =
+          pStats.avg !== null
+            ? `<span style="color: var(--accent-cyan); font-weight: 700;">❤️ ${pStats.avg.toFixed(1)}/10 (${pStats.count}/${MEMBERS.length})</span>`
+            : `<span style="opacity: 0.7;">❤️ TBD (0/${MEMBERS.length})</span>`;
+        const pendingFlagHtml = pStats.isPendingQuorum
+          ? `<span class="p-flag-pending" title="${pStats.count}/${MEMBERS.length} members rated — waiting for more ratings / 待更多成员打分">⏳ ${pStats.count}/${MEMBERS.length} Pending / 待打分</span>`
+          : '';
+        const polarFlagHtml = pStats.isPolarizing
+          ? `<span class="p-flag-polar" title="${pStats.lowCount} members rated <= ${PASSION_LOW_CUTOFF} / 有 ${pStats.lowCount} 位成员打 ≤${PASSION_LOW_CUTOFF} 分">⚡ Polarizing</span>`
+          : '';
         const hlIcons = [
           song.hl_violins ? '🎻' : '',
           song.hl_vocals ? '🎤' : '',
@@ -2010,6 +2069,8 @@
                   ${escapeHtml(song.title)}
                   <a class="yt-chip" href="${escapeHtml(getSongYoutubeHref(song))}" target="_blank" rel="noopener noreferrer" title="${song.youtube_url ? 'Open saved YouTube link / 打开指定油管视频' : 'Search song on YouTube / 新窗口在油管试听'}">▶ YT</a>
                   ${renderOriginBadgesHtml(song.origins, song.fan_requests)}
+                  ${pendingFlagHtml}
+                  ${polarFlagHtml}
                   ${inSet ? '<span class="p-pill ok" style="font-size: 0.6rem; padding: 0.06rem 0.36rem; margin-left: 0.2rem;">🎤 Setlist</span>' : ''}
                 </div>
                 <div class="cand-sub">
@@ -2023,14 +2084,15 @@
             </div>
             <div class="cand-bottom-row">
               <div class="p-meta" style="font-size: 0.69rem;">
-                🌐 ${metrics.displayMarket.toFixed(1)}/${metrics.displayMarketMax}
+                ${passionBadgeHtml}
+                · 🌐 ${metrics.displayMarket.toFixed(1)}/${metrics.displayMarketMax}
                 · 🎸${fmtHalf(song.suitability)} ✨${fmtHalf(song.identity)} 🔥${fmtHalf(song.hype)} ⏱${fmtHalf(song.feasibility)}
                 ${hlIcons ? ` · ${hlIcons}` : ''}
                 ${metrics.bonusPts ? ` · +${metrics.bonusPts}` : ''}
                 ${cmtCount ? ` · 💬${cmtCount}` : ''}
               </div>
               <div class="emoji-mini-strip">
-                ${emojisHtml || '<span class="p-meta" style="font-size: 0.68rem;">No votes / 暂无投票</span>'}
+                ${passionChipsHtml || '<span class="p-meta" style="font-size: 0.68rem;">No passion ratings / 暂无热爱度打分</span>'}
               </div>
             </div>
           </div>
@@ -2113,29 +2175,62 @@
       fanCountEl.value = String(song.fan_requests || 0);
     }
 
-    // 9-Member Emoji Voting Grid
-    const emojiPtsEl = document.getElementById('ed-emoji-pts');
-    if (emojiPtsEl) {
-      emojiPtsEl.textContent = `${metrics.emojiPts.toFixed(1)} / ${MAX_EMOJI_PTS.toFixed(1)} (${song.votes.length}/${MEMBERS.length})`;
+    // 9-Member 0-10 Passion Rating Grid (Unrated = —)
+    const pStats = metrics.passion;
+    const passionSummaryEl = document.getElementById('ed-emoji-pts');
+    if (passionSummaryEl) {
+      passionSummaryEl.textContent =
+        pStats.avg !== null
+          ? `${pStats.avg.toFixed(1)} / 10 (${pStats.count}/${MEMBERS.length} rated)`
+          : `TBD (0/${MEMBERS.length} rated)`;
+    }
+    const flagsEl = document.getElementById('ed-passion-flags');
+    if (flagsEl) {
+      const fHtml = [];
+      if (pStats.isPendingQuorum) {
+        fHtml.push(
+          `<span class="p-flag-pending">⏳ ${pStats.count}/${MEMBERS.length} rated · 待更多成员打分</span>`
+        );
+      }
+      if (pStats.isPolarizing) {
+        fHtml.push(
+          `<span class="p-flag-polar">⚡ Polarizing (${pStats.lowCount} rated ≤${PASSION_LOW_CUTOFF}) / 分歧较大</span>`
+        );
+      }
+      flagsEl.innerHTML = fHtml.join(' ');
     }
     const voteGrid = document.getElementById('emoji-vote-grid');
     if (voteGrid) {
+      const scoreOpts = (curVal) => {
+        const opts = [`<option value="" ${curVal === null ? 'selected' : ''}>—</option>`];
+        for (let n = 10; n >= 0; n--) {
+          opts.push(`<option value="${n}" ${curVal === n ? 'selected' : ''}>${n}</option>`);
+        }
+        return opts.join('');
+      };
       voteGrid.innerHTML = MEMBERS.map((m) => {
-        const voted = song.votes.includes(m.id);
+        const rawVal = song.passion && song.passion[m.id] !== undefined ? song.passion[m.id] : null;
+        const val = rawVal !== null && rawVal !== '' ? Number(rawVal) : null;
+        const tierCls = val === null ? '' : val >= 8 ? 'p-high' : val >= 4 ? 'p-mid' : 'p-low';
         return `
-          <button type="button" class="member-vote-btn ${voted ? 'voted' : ''}" data-member-id="${m.id}">
-            <span>${m.emoji}</span>
-            <span>${escapeHtml(m.name)}</span>
-          </button>
+          <div class="passion-tile ${tierCls}">
+            <span class="passion-name"><span>${m.emoji}</span><span>${escapeHtml(m.name)}</span></span>
+            <select class="passion-select" data-member-passion="${m.id}" aria-label="${escapeHtml(m.name)} Passion Score (0-10)">
+              ${scoreOpts(val)}
+            </select>
+          </div>
         `;
       }).join('');
-      voteGrid.querySelectorAll('[data-member-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const mid = btn.getAttribute('data-member-id');
+      voteGrid.querySelectorAll('[data-member-passion]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          const mid = sel.getAttribute('data-member-passion');
           if (!mid) return;
-          const idx = song.votes.indexOf(mid);
-          if (idx >= 0) song.votes.splice(idx, 1);
-          else song.votes.push(mid);
+          if (!song.passion || typeof song.passion !== 'object') song.passion = {};
+          if (sel.value === '') {
+            delete song.passion[mid];
+          } else {
+            song.passion[mid] = Math.round(clamp(0, 10, Number(sel.value)));
+          }
           onSongMutated();
         });
       });
@@ -2382,7 +2477,7 @@
       const cx = xToPx(metrics.quadX);
       const cy = yToPx(metrics.quadY);
       const isSel = song.id === state.selectedId;
-      const r = 7 + (song.votes.length / MEMBERS.length) * 10;
+      const r = 7 + metrics.passion.ratio * 10;
       const fill = metrics.tier.color;
       const baseName = song.title.length > 16 ? `${song.title.slice(0, 15)}…` : song.title;
       const shortName = metrics.isUnrated ? `${baseName} (TBD)` : baseName;
@@ -2440,7 +2535,7 @@
       { label: 'Identity / 辨识', key: 'identity' },
       { label: 'Hype / 燃度', key: 'hype' },
       { label: 'Feasibility / 排练', key: 'feasibility' },
-      { label: 'Votes / 成员投票', key: 'votes' },
+      { label: 'Passion / 热爱度', key: 'passion' },
     ];
 
     const pointFor = (idx, ratio) => {
@@ -2456,7 +2551,7 @@
         s.identity / 5,
         s.hype / 5,
         s.feasibility / 5,
-        m.emojiPts / MAX_EMOJI_PTS,
+        m.passion.ratio,
       ];
     };
 
@@ -2786,8 +2881,9 @@
       'Stage Identity (1-5)',
       'Crowd Hype (1-5)',
       'Feasibility (1-5)',
-      'Member Emojis',
-      'Emoji Pts (0-4.5)',
+      'Member Passion (0-10)',
+      'Passion Avg (0-10)',
+      'Passion Flags',
       'Priority Bonuses',
       'Weighted Total (0-100)',
       'Action Tier',
@@ -2798,12 +2894,14 @@
     ];
     const rows = [headers.join('\t')];
     getSortedCandidates(false).forEach(({ song, metrics }, idx) => {
-      const emojis = song.votes
-        .map((vid) => {
-          const m = MEMBERS.find((x) => x.id === vid);
-          return m ? m.emoji : '';
-        })
+      const pStats = metrics.passion;
+      const passionList = pStats.entries
+        .map(({ member, score }) => `${member.emoji}${member.name}:${score}`)
         .join(' ');
+      const passionFlags = [
+        pStats.isPendingQuorum ? `Pending (${pStats.count}/${MEMBERS.length})` : '',
+        pStats.isPolarizing ? `Polarizing (${pStats.lowCount} <= ${PASSION_LOW_CUTOFF})` : '',
+      ].filter(Boolean).join(', ');
       const bonuses = [
         song.bonus_sheets ? 'Sheets(+1)' : '',
         song.bonus_sequel ? 'Sequel(+1)' : '',
@@ -2827,8 +2925,9 @@
         fmtHalf(song.identity),
         fmtHalf(song.hype),
         fmtHalf(song.feasibility),
-        emojis,
-        metrics.emojiPts.toFixed(1),
+        passionList,
+        pStats.avg !== null ? `${pStats.avg.toFixed(1)} (${pStats.count}/${MEMBERS.length})` : 'TBD',
+        passionFlags,
         bonuses,
         metrics.total100 === null ? 'TBD' : metrics.total100.toFixed(1),
         metrics.tier.label,

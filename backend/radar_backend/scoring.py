@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from .artist_fame import estimate_artist_fame
-from .catalog import ANCHOR_CATALOG
+from .catalog import ANCHOR_CATALOG, DEFAULT_UPCOMING_CATALYSTS
 from .config import OVERSEAS_GLOBAL_WEIGHTS
 from .models import CanonicalEntity, PlatformSignal, RepertoireTrack
 from .repertoire import match_repertoire
@@ -66,6 +66,138 @@ def classify_trend_status(trendy: float, vel: float, classic_score: float) -> Tu
     if classic_score >= 85.0 and trendy < 60.0:
         return "evergreen", "⭐ Evergreen / 经典常青"
     return "steady", "⚡ Steady / 稳步流行"
+
+
+def classify_shelf_life(entity: CanonicalEntity) -> Tuple[str, str]:
+    """Estimate rehearsal ROI / trend half-life from 7d/3m/6m/classic trajectory."""
+    all_w = entity.region_scores.get("ALL") or {}
+    w7 = float(all_w.get("7d", 0.0))
+    w3m = float(all_w.get("3m", 0.0))
+    w6m = float(all_w.get("6m", 0.0))
+    wcl = float(all_w.get("classic", 0.0))
+    sf = float(entity.matrix.get("song_fame", 0.0))
+    tr = float(entity.matrix.get("trendy", 0.0))
+    tags = {t.lower() for t in (entity.tags or [])}
+
+    if ("meme" in tags or "viral" in tags) and wcl < 81.0 and tr >= 75.0:
+        return "short_flash", "⚡ Short Flash / 短期抢热"
+    if (w7 - wcl >= 14.0 and wcl < 78.0 and tr >= 80.0):
+        return "short_flash", "⚡ Short Flash / 短期抢热"
+    if wcl >= 86.0 and tr < 62.0:
+        return "classic", "⭐ Timeless Classic / 经典常青"
+    if (sf >= 82.0 and wcl >= 80.0) or (w3m >= 78.0 and w6m >= 76.0):
+        return "long_tail", "💎 Long-Tail ROI / 长期必排"
+    return "rising_watch", "🌱 Rising Watch / 潜力观察"
+
+
+def classify_audience_fit(entity: CanonicalEntity) -> Tuple[str, str]:
+    """Classify Sydney gig audience fit by comparing Greater China vs AU/US vs JP strength."""
+    rs = entity.region_scores or {}
+
+    def _blend(reg: str) -> float:
+        w = rs.get(reg) or {}
+        return float(w.get("7d", 0.0)) * 0.65 + float(w.get("classic", 0.0)) * 0.35
+
+    cn_score = max(_blend("CN"), _blend("TWHK"))
+    west_score = max(_blend("AU"), _blend("US"))
+    jp_score = _blend("JP")
+    diff = cn_score - west_score
+
+    if diff >= 12.0:
+        return "cn_heavy", "🏮 CN Crowd Bomb / 华语专场核弹"
+    if diff <= -12.0:
+        return "au_west", "🇦🇺 AU·West Con Bomb / 澳洲西人漫展核弹"
+    if jp_score - max(cn_score, west_score) >= 9.0:
+        return "jp_leading", "🇯🇵 JP Leading / 日本先行热曲"
+    if cn_score >= 68.0 and west_score >= 68.0:
+        return "dual", "🤝 Dual-Crowd Safe / 双圈通吃"
+    return "niche", "🎯 Cult / Niche / 特色选曲"
+
+
+def build_upcoming_catalysts(upcoming_signals: List[PlatformSignal]) -> List[Dict[str, Any]]:
+    """Build ranked list of upcoming anime sequels/movies combining live AniList + curated baseline."""
+    catalysts: List[Dict[str, Any]] = []
+    seen_norms: set[str] = set()
+
+    # Map curated baselines by franchise norm so live AniList items inherit CN titles & rehearsal tips
+    baseline_by_norm: Dict[str, Dict[str, Any]] = {}
+    for item in DEFAULT_UPCOMING_CATALYSTS:
+        for key in (item["title"], item.get("franchise_match", "")):
+            nk = normalize_for_fuzzy(key)
+            if len(nk) >= 4:
+                baseline_by_norm[nk] = item
+
+    # 1. Live AniList NOT_YET_RELEASED items first (sorted by popularity)
+    ordered_live = sorted(upcoming_signals, key=lambda s: float(s.raw_score or 0.0), reverse=True)
+    for sig in ordered_live[:12]:
+        title = (sig.entity_hint or "").strip()
+        nt = normalize_for_fuzzy(title)
+        if not nt or nt in seen_norms:
+            continue
+        matched_base = None
+        for bnorm, bitem in baseline_by_norm.items():
+            if bnorm in nt or nt in bnorm:
+                matched_base = bitem
+                break
+        seen_norms.add(nt)
+        if matched_base:
+            seen_norms.add(normalize_for_fuzzy(matched_base["title"]))
+
+        pop = float(sig.extra.get("popularity") or sig.raw_score or 20000.0)
+        hype = int(min(99, max(72, round(68 + (pop / 180000.0) * 30))))
+        franchise = matched_base["franchise_match"] if matched_base else title.split(":")[0].strip()
+        catalysts.append(
+            {
+                "title": title,
+                "title_cn": (matched_base or {}).get("title_cn") or sig.extra.get("title_native") or "",
+                "franchise_match": franchise,
+                "window": sig.extra.get("window") or "Upcoming / 即将开播",
+                "hype_score": hype,
+                "format": sig.extra.get("format") or "TV",
+                "rehearsal_tip": (matched_base or {}).get(
+                    "rehearsal_tip",
+                    "High-hype upcoming release — rehearse franchise OP/EDs early before premiere. / 高期待新作，建议提前排练同系列曲目抢占开播红利。",
+                ),
+                "url": sig.url or "",
+                "live": True,
+            }
+        )
+
+    # 2. Fill remaining slots with curated baseline catalysts (ensures rich preview even in seed mode)
+    for item in DEFAULT_UPCOMING_CATALYSTS:
+        nt = normalize_for_fuzzy(item["title"])
+        nf = normalize_for_fuzzy(item.get("franchise_match", ""))
+        if nt in seen_norms or any(nf and len(nf) >= 4 and (nf in sn or sn in nf) for sn in seen_norms):
+            continue
+        seen_norms.add(nt)
+        catalysts.append({**item, "live": False})
+
+    catalysts.sort(key=lambda c: int(c.get("hype_score", 0)), reverse=True)
+    return catalysts[:10]
+
+
+def attach_upcoming_catalysts(
+    entities: List[CanonicalEntity],
+    catalysts: List[Dict[str, Any]],
+) -> None:
+    """Tag entities whose franchise has a major upcoming sequel / movie release."""
+    cat_keys: List[Tuple[str, str]] = []
+    for cat in catalysts:
+        fm = normalize_for_fuzzy(cat.get("franchise_match") or cat.get("title") or "")
+        if len(fm) >= 4:
+            cat_keys.append((fm, f"⏳ Upcoming: {cat['title']} / 续作前瞻"))
+
+    if not cat_keys:
+        return
+
+    for ent in entities:
+        hay = normalize_for_fuzzy(f"{ent.tie_in_title} {ent.canonical_title}")
+        if not hay:
+            continue
+        for fm, label in cat_keys:
+            if fm in hay:
+                ent.catalyst_label = label
+                break
 
 
 def build_strategy_note(entity: CanonicalEntity) -> str:
@@ -206,6 +338,12 @@ def score_entities(
         status, label = classify_trend_status(entity.matrix["trendy"], entity.velocity_7d_pct, classic_all)
         entity.trend_status = status
         entity.trend_label = label
+        sl_code, sl_label = classify_shelf_life(entity)
+        entity.shelf_life = sl_code
+        entity.shelf_life_label = sl_label
+        af_code, af_label = classify_audience_fit(entity)
+        entity.audience_fit = af_code
+        entity.audience_fit_label = af_label
         entity.strategy_note = build_strategy_note(entity)
         scored.append(entity)
 

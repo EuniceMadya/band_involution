@@ -12,7 +12,13 @@ from .ingestors import ALL_INGESTORS, BaseIngestor
 from .models import CanonicalEntity, PlatformSignal, SourceHealth
 from .repertoire import parse_repertoire
 from .resolver import EntityResolver
-from .scoring import build_repertoire_gap_report, normalize_signals, score_entities
+from .scoring import (
+    attach_upcoming_catalysts,
+    build_repertoire_gap_report,
+    build_upcoming_catalysts,
+    normalize_signals,
+    score_entities,
+)
 from .storage import RadarStorage
 
 REGIONS_META: Dict[str, Dict[str, str]] = {
@@ -91,6 +97,9 @@ class TrendRadarPipeline:
             historical_lookup=history_lookup,
             use_seed_baselines=use_seed,
         )
+        upcoming_signals = [s for s in all_signals if s.domain == "upcoming"]
+        upcoming_catalysts = build_upcoming_catalysts(upcoming_signals)
+        attach_upcoming_catalysts(scored_entities, upcoming_catalysts)
 
         entity_dicts = [e.to_dict() for e in scored_entities]
         source_dicts = [s.to_dict() for s in source_health]
@@ -105,6 +114,7 @@ class TrendRadarPipeline:
             "sources": source_dicts,
             "repertoire_summary": repertoire_gaps,
             "repertoire_tracks": [t.to_dict() for t in repertoire],
+            "upcoming_catalysts": upcoming_catalysts,
             "entities": entity_dicts,
         }
 
@@ -129,6 +139,7 @@ class TrendRadarPipeline:
                 "sources": latest["sources"],
                 "repertoire_summary": repertoire_gaps,
                 "repertoire_tracks": [t.to_dict() for t in repertoire],
+                "upcoming_catalysts": build_upcoming_catalysts([]),
                 "entities": latest["entities"],
             }
         return self.run_sync(seed_only=True, export_json_path=None)

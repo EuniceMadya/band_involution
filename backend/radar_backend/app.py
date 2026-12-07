@@ -51,7 +51,7 @@ def list_regions() -> Dict[str, Any]:
 @app.get("/api/trends")
 def get_trends(
     item_type: str = Query("song", pattern="^(song|anime|game)$"),
-    sub_category: str = Query("all", pattern="^(all|anime|jrock|game|vocaloid)$"),
+    sub_category: str = Query("all", pattern="^(all|anime|jrock|game|vocaloid|crossover)$"),
     region: str = Query("ALL", pattern="^(ALL|CN|AU|JP|TWHK|US)$"),
     window: str = Query("7d", pattern="^(7d|3m|6m|classic)$"),
     q: Optional[str] = Query(None, max_length=80),

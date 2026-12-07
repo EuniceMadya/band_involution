@@ -32,6 +32,7 @@ _FILTER_TO_SUBCAT = {
     "anime": "anime",
     "vocaloid": "vocaloid",
     "game": "game",
+    "crossover": "crossover",
     "jmusic": "jrock",
 }
 
@@ -174,6 +175,8 @@ class EntityResolver:
         ordered = sorted(signals, key=lambda s: 0 if s.source_id in ("animethemes", "vocadb") else 1)
 
         for sig in ordered:
+            if sig.domain == "upcoming":
+                continue
             genres = sig.extra.get("genres") or ()
             if is_chinese_song_related(sig.entity_hint, sig.artist_hint, sig.anime_hint, genres):
                 continue

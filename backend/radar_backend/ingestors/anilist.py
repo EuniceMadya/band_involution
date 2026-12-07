@@ -45,6 +45,19 @@ query ($perPage: Int) {
       siteUrl
     }
   }
+  upcoming: Page(page: 1, perPage: 15) {
+    media(type: ANIME, status: NOT_YET_RELEASED, sort: [POPULARITY_DESC]) {
+      id
+      idMal
+      title { romaji english native }
+      popularity
+      format
+      season
+      seasonYear
+      startDate { year month }
+      siteUrl
+    }
+  }
 }
 """
 
@@ -119,6 +132,49 @@ class AniListIngestor(BaseIngestor):
                         "bucket": "evergreen",
                         "popularity": pop_val,
                         "season_year": item.get("seasonYear"),
+                    },
+                )
+            )
+
+        for item in root.get("upcoming", {}).get("media", []):
+            title_obj = item.get("title") or {}
+            title = title_obj.get("english") or title_obj.get("romaji") or title_obj.get("native") or ""
+            if not title:
+                continue
+            pop_val = float(item.get("popularity") or 0)
+            sd = item.get("startDate") or {}
+            season = item.get("season") or ""
+            syear = item.get("seasonYear") or sd.get("year") or ""
+            smonth = sd.get("month")
+            if season and syear:
+                window_str = f"{season.title()} {syear}"
+            elif syear and smonth:
+                window_str = f"{syear}-{int(smonth):02d}"
+            elif syear:
+                window_str = str(syear)
+            else:
+                window_str = "TBA / 待定"
+
+            signals.append(
+                PlatformSignal(
+                    source_id=self.source_id,
+                    market="OVERSEAS",
+                    region="GLOBAL",
+                    domain="upcoming",
+                    entity_hint=title,
+                    anime_hint=title,
+                    raw_score=pop_val,
+                    url=item.get("siteUrl") or "",
+                    extra={
+                        "anilist_id": item.get("id"),
+                        "mal_id": item.get("idMal"),
+                        "title_romaji": title_obj.get("romaji") or "",
+                        "title_native": title_obj.get("native") or "",
+                        "bucket": "upcoming",
+                        "popularity": pop_val,
+                        "format": item.get("format") or "TV",
+                        "window": window_str,
+                        "season_year": syear,
                     },
                 )
             )

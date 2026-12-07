@@ -33,6 +33,7 @@
     jrock: 'J-Rock / J-Pop',
     game: 'Game / 游戏曲',
     vocaloid: 'Vocaloid',
+    crossover: 'Crossover / 跨界漫展曲',
   };
 
   const REGION_LABELS = {
@@ -57,9 +58,12 @@
     snapshot: null,
     window: '7d', // '7d' | '3m' | '6m' | 'classic'
     itemType: 'song', // 'song' | 'anime' | 'game'
-    subCategory: 'all', // 'all' | 'anime' | 'jrock' | 'game' | 'vocaloid'
+    subCategory: 'all', // 'all' | 'anime' | 'jrock' | 'game' | 'vocaloid' | 'crossover'
     region: 'ALL', // 'ALL' | 'CN' | 'AU' | 'JP' | 'TWHK' | 'US'
     repertoireFilter: 'all',
+    audienceFilter: 'all', // 'all' | 'dual' | 'cn_heavy' | 'au_west' | 'jp_leading'
+    shelfLifeFilter: 'all', // 'all' | 'long_tail' | 'short_flash' | 'classic' | 'upcoming'
+    upcomingCollapsed: false,
     search: '',
     selectedId: null,
     matrixView: 'radar', // 'radar' | 'scatter'
@@ -160,10 +164,12 @@
       ? (state.subCategory === 'all' ? 'Songs' : state.subCategory.toUpperCase())
       : state.itemType.toUpperCase();
     const parts = [cat, state.region];
-    if (state.itemType === 'song' && state.repertoireFilter !== 'all') {
-      parts.push(state.repertoireFilter === 'gap' ? 'Gap' : 'Setlist');
-    }
-    el.textContent = `(${parts.join(' · ')})`;
+    let extras = 0;
+    if (state.itemType === 'song' && state.repertoireFilter !== 'all') extras++;
+    if (state.audienceFilter !== 'all') extras++;
+    if (state.shelfLifeFilter !== 'all') extras++;
+    if (extras > 0) parts.push(`+${extras}`);
+    el.textContent = `(${parts.join('·')})`;
   }
 
   // --- Data Loading ---
@@ -286,6 +292,40 @@
     state.benchmarksInitialized = true;
   }
 
+  function getShelfLife(entity) {
+    if (entity.shelf_life && entity.shelf_life_label) {
+      return { code: entity.shelf_life, label: entity.shelf_life_label };
+    }
+    const m = getMatrix(entity);
+    const w7 = getScore(entity, 'ALL', '7d');
+    const wcl = getScore(entity, 'ALL', 'classic');
+    if (w7 - wcl >= 14 && wcl < 78 && m.trendy >= 80) {
+      return { code: 'short_flash', label: '⚡ Short Flash / 短期抢热' };
+    }
+    if (wcl >= 86 && m.trendy < 62) {
+      return { code: 'classic', label: '⭐ Timeless Classic / 经典常青' };
+    }
+    if (m.song_fame >= 82 && wcl >= 80) {
+      return { code: 'long_tail', label: '💎 Long-Tail ROI / 长期必排' };
+    }
+    return { code: 'rising_watch', label: '🌱 Rising Watch / 潜力观察' };
+  }
+
+  function getAudienceFit(entity) {
+    if (entity.audience_fit && entity.audience_fit_label) {
+      return { code: entity.audience_fit, label: entity.audience_fit_label };
+    }
+    const blend = (r) => getScore(entity, r, '7d') * 0.65 + getScore(entity, r, 'classic') * 0.35;
+    const cn = Math.max(blend('CN'), blend('TWHK'));
+    const west = Math.max(blend('AU'), blend('US'));
+    const jp = blend('JP');
+    if (cn - west >= 12) return { code: 'cn_heavy', label: '🏮 CN Crowd Bomb / 华语专场核弹' };
+    if (west - cn >= 12) return { code: 'au_west', label: '🇦🇺 AU·West Con Bomb / 澳洲西人漫展核弹' };
+    if (jp - Math.max(cn, west) >= 9) return { code: 'jp_leading', label: '🇯🇵 JP Leading / 日本先行热曲' };
+    if (cn >= 68 && west >= 68) return { code: 'dual', label: '🤝 Dual-Crowd Safe / 双圈通吃' };
+    return { code: 'niche', label: '🎯 Cult / Niche / 特色选曲' };
+  }
+
   function getFilteredList() {
     const q = state.search.trim().toLowerCase();
     const filtered = getEntities().filter((e) => {
@@ -296,6 +336,16 @@
       if (state.itemType === 'song') {
         if (state.repertoireFilter === 'covered' && !e.in_repertoire) return false;
         if (state.repertoireFilter === 'gap' && e.in_repertoire) return false;
+      }
+      if (state.audienceFilter !== 'all' && getAudienceFit(e).code !== state.audienceFilter) {
+        return false;
+      }
+      if (state.shelfLifeFilter !== 'all') {
+        if (state.shelfLifeFilter === 'upcoming') {
+          if (!e.catalyst_label) return false;
+        } else if (getShelfLife(e).code !== state.shelfLifeFilter) {
+          return false;
+        }
       }
       if (q) {
         const hay = [
@@ -327,6 +377,12 @@
       let rel = state.relatedItems.slice();
       if (state.repertoireFilter === 'covered') rel = rel.filter((e) => e.in_repertoire);
       else if (state.repertoireFilter === 'gap') rel = rel.filter((e) => !e.in_repertoire);
+      if (state.audienceFilter !== 'all') rel = rel.filter((e) => getAudienceFit(e).code === state.audienceFilter);
+      if (state.shelfLifeFilter !== 'all') {
+        rel = state.shelfLifeFilter === 'upcoming'
+          ? rel.filter((e) => Boolean(e.catalyst_label))
+          : rel.filter((e) => getShelfLife(e).code === state.shelfLifeFilter);
+      }
 
       rel.sort((a, b) => {
         const diff = getScore(b) - getScore(a);
@@ -1039,6 +1095,7 @@
     document.getElementById('list-summary-meta').textContent = `${items.length} items / 共 ${items.length} 条`;
 
     renderRankList(items);
+    renderUpcomingCatalysts();
     updateMobileFilterSummary();
 
     const selected = findEntityById(state.selectedId);
@@ -1070,6 +1127,46 @@
       .join('');
   }
 
+  function renderUpcomingCatalysts() {
+    const panel = document.getElementById('upcoming-panel');
+    const strip = document.getElementById('upcoming-strip');
+    if (!panel || !strip) return;
+    const catalysts = (state.snapshot && state.snapshot.upcoming_catalysts) || [];
+    if (!catalysts.length) {
+      panel.style.display = 'none';
+      return;
+    }
+    panel.style.display = '';
+    strip.classList.toggle('collapsed', state.upcomingCollapsed);
+    const toggleBtn = document.getElementById('btn-toggle-upcoming');
+    if (toggleBtn) toggleBtn.textContent = state.upcomingCollapsed ? 'Show / 展开' : 'Hide / 收起';
+
+    strip.innerHTML = catalysts
+      .map((c) => {
+        const cn = c.title_cn && c.title_cn !== c.title ? c.title_cn : '';
+        const queryTarget = c.franchise_match || c.title;
+        return `
+          <button type="button" class="upcoming-card" data-upcoming-q="${escapeHtml(queryTarget)}" title="${escapeHtml(c.rehearsal_tip || c.title)}">
+            <div class="upcoming-card-top">
+              <span>${escapeHtml(c.window || 'Upcoming')}</span>
+              <span>🔥 ${Math.round(Number(c.hype_score || 90))}</span>
+            </div>
+            <div class="upcoming-card-title">${escapeHtml(c.title)}</div>
+            ${cn ? `<div class="upcoming-card-sub">${escapeHtml(cn)}</div>` : ''}
+            <div class="upcoming-card-tip">${escapeHtml(c.rehearsal_tip || '')}</div>
+          </button>
+        `;
+      })
+      .join('');
+
+    strip.querySelectorAll('.upcoming-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const q = card.getAttribute('data-upcoming-q');
+        if (q) runRelatedSearch(q);
+      });
+    });
+  }
+
   function renderRankList(items) {
     const list = document.getElementById('rank-list');
     if (!items.length) {
@@ -1096,6 +1193,9 @@
         const relTag = e.relation_tag
           ? `<span class="rel-badge">${escapeHtml(e.relation_tag)}</span>`
           : '';
+        const catTag = e.catalyst_label
+          ? '<span class="mini-cat-pill">⏳ Sequel / 续作</span>'
+          : '';
         const cnTitle = e.title_cn && e.title_cn !== e.canonical_title ? ` (${e.title_cn})` : '';
         const tieInLabel =
           e.tie_in_title && e.tie_in_title_cn && e.tie_in_title_cn !== e.tie_in_title
@@ -1114,6 +1214,7 @@
                 <span class="rank-title">${escapeHtml(e.canonical_title)}</span>
                 <span style="font-size:0.78rem; color:var(--text-secondary);">${escapeHtml(cnTitle)}</span>
                 ${subBadge}
+                ${catTag}
                 ${relTag}
                 ${repTag}
               </div>
@@ -1390,6 +1491,29 @@
     velEl.textContent = `Velocity / 趋势变化: ${vel >= 0 ? '+' : ''}${vel.toFixed(0)}%`;
     velEl.style.color = vel < 0 ? '#f59e0b' : '#10b981';
 
+    // Half-Life ROI + Dual-Crowd Audience Fit + Upcoming Sequel Catalyst pills
+    const sl = getShelfLife(entity);
+    const slEl = document.getElementById('det-shelflife');
+    if (slEl) {
+      slEl.textContent = sl.label;
+      slEl.className = `insight-chip roi-${sl.code}`;
+    }
+    const aud = getAudienceFit(entity);
+    const audEl = document.getElementById('det-audience');
+    if (audEl) {
+      audEl.textContent = aud.label;
+      audEl.className = `insight-chip aud-${aud.code}`;
+    }
+    const catEl = document.getElementById('det-catalyst');
+    if (catEl) {
+      if (entity.catalyst_label) {
+        catEl.textContent = entity.catalyst_label;
+        catEl.style.display = 'inline-flex';
+      } else {
+        catEl.style.display = 'none';
+      }
+    }
+
     const setBar = (valId, barId, val) => {
       const v = Math.max(0, Math.min(100, Math.round(val)));
       document.getElementById(valId).textContent = `${v} / 100`;
@@ -1454,6 +1578,43 @@
       state.repertoireFilter = e.target.value;
       renderAll();
     });
+
+    const selAudience = document.getElementById('sel-audience');
+    if (selAudience) {
+      selAudience.addEventListener('change', (e) => {
+        state.audienceFilter = e.target.value;
+        renderAll();
+      });
+    }
+
+    const selShelfLife = document.getElementById('sel-shelflife');
+    if (selShelfLife) {
+      selShelfLife.addEventListener('change', (e) => {
+        state.shelfLifeFilter = e.target.value;
+        renderAll();
+      });
+    }
+
+    const btnToggleUpcoming = document.getElementById('btn-toggle-upcoming');
+    if (btnToggleUpcoming) {
+      btnToggleUpcoming.addEventListener('click', () => {
+        state.upcomingCollapsed = !state.upcomingCollapsed;
+        renderUpcomingCatalysts();
+      });
+    }
+
+    const btnMobUpcoming = document.getElementById('btn-mobile-upcoming');
+    const upcomingPanel = document.getElementById('upcoming-panel');
+    if (btnMobUpcoming && upcomingPanel) {
+      btnMobUpcoming.addEventListener('click', () => {
+        const isOpen = upcomingPanel.classList.toggle('mobile-open');
+        btnMobUpcoming.classList.toggle('active', isOpen);
+        if (isOpen) {
+          state.upcomingCollapsed = false;
+          renderUpcomingCatalysts();
+        }
+      });
+    }
 
     const searchDesktop = document.getElementById('search-input');
     const searchMobile = document.getElementById('search-input-mobile');

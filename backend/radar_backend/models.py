@@ -101,6 +101,11 @@ class CanonicalEntity:
     velocity_7d_pct: float = 0.0
     trend_status: str = "steady"  # 'rising_fast', 'rising', 'evergreen', 'cooling', 'steady'
     trend_label: str = "⚡ Steady / 稳步流行"
+    shelf_life: str = "long_tail"  # 'long_tail', 'short_flash', 'classic', 'rising_watch'
+    shelf_life_label: str = "💎 Long-Tail ROI / 长期必排"
+    audience_fit: str = "dual"  # 'dual', 'cn_heavy', 'au_west', 'jp_leading', 'niche'
+    audience_fit_label: str = "🤝 Dual-Crowd Safe / 双圈通吃"
+    catalyst_label: str = ""  # Non-empty when linked to an upcoming sequel / movie
     benchmark_role: str = ""  # Non-empty for representative songs pinned as Matrix benchmarks
 
     # Platform breakdown & history

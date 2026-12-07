@@ -149,6 +149,27 @@ _ANIME_RE = re.compile(
     re.I,
 )
 
+# Explicit allowlist for Game-to-Animation Hybrids (Edgerunners / Arcane / Castlevania / DMC)
+# Checked BEFORE Western Pop blocklist so tracks like Arcane's "Enemy" pass while generic pop stays blocked.
+_GAME_CROSSOVER_RE = re.compile(
+    r"(?:\b(?:cyberpunk:?\s*edgerunners|cyberpunk\s*2077|i\s+really\s+want\s+to\s+stay\s+at\s+your\s+house|"
+    r"rosa\s+walton|hallie\s+coggins|this\s+fffire|arcane|ma\s+meilleure\s+ennemie|stromae.*pomme|"
+    r"enemy\s*.*arcane|arcane\s*.*enemy|wasteland\s*.*arcane|paint\s+the\s+town\s+blue|"
+    r"castlevania|bloody\s+tears|vampire\s+killer|devil\s+may\s+cry)\b|"
+    r"赛博朋克|边缘行者|双城之战|恶魔城)",
+    re.I,
+)
+
+# Western ACG / Con-Hit Animation & Co-Production Crossovers (Hazbin Hotel, Spider-Verse, To Be Hero X, Link Click)
+_CROSSOVER_CON_RE = re.compile(
+    r"(?:\b(?:hazbin\s+hotel|helluva\s+boss|loser,?\s*baby|hell\s+is\s+forever|poison\s*.*hazbin|blake\s+roman|"
+    r"spider-?verse|sunflower\s*.*spider|am\s+i\s+dreaming\s*.*spider|to\s+be\s+hero\s+x|inertia\s*.*sawano|"
+    r"link\s+click|dive\s+back\s+in\s+time|vortex\s*.*link\s+click|amazing\s+digital\s+circus|gooseworx|"
+    r"steven\s+universe|stronger\s+than\s+you|gravity\s+falls)\b|"
+    r"地狱客栈|蜘蛛侠.*纵横宇宙|凸变英雄\s*x|时光代理人|神奇数字马戏团)",
+    re.I,
+)
+
 # Strictly Japanese J-Pop / J-Rock artists (used ONLY after Western/K-Pop/C-Pop blocklists pass)
 _JMUSIC_RE = re.compile(
     r"(?:\b(?:j-?pop|j-?rock|first\s+take|yoasobi|ado|kenshi\s+yonezu|yorushika|king\s+gnu|"
@@ -199,6 +220,9 @@ def is_western_or_kpop_mainstream(title: str, artist: str = "", extra_text: str 
     combined = f"{title} {artist} {extra_text}".strip()
     if not combined:
         return False
+    # Never block verified Game-Animation Hybrids (Edgerunners, Arcane) or Western ACG Con Hits (Spider-Verse, Hazbin)
+    if _GAME_CROSSOVER_RE.search(combined) or _CROSSOVER_CON_RE.search(combined):
+        return False
     genre_lowers = {g.lower().strip() for g in genres if g}
     if genre_lowers & _FOREIGN_NON_JP_GENRES:
         return True
@@ -230,15 +254,21 @@ def classify_music_category(
     genres: Iterable[str] = (),
     from_animethemes: bool = False,
 ) -> Optional[str]:
-    """Classify a candidate track into 'anime' | 'vocaloid' | 'game' | 'jmusic', or None to reject."""
+    """Classify a candidate track into 'anime' | 'vocaloid' | 'game' | 'crossover' | 'jmusic', or None to reject."""
+    combined = f"{title} {artist} {anime}"
+    if is_chatter_or_noise_title(title):
+        return None
+    # Explicit allowlist for verified Game-Animation Hybrids & Western ACG / Con Crossovers
+    if _GAME_CROSSOVER_RE.search(combined):
+        return "game"
+    if _CROSSOVER_CON_RE.search(combined):
+        return "crossover"
+
     if is_chinese_song_related(title, artist, anime, genres):
         return None
     if is_western_or_kpop_mainstream(title, artist, anime, genres):
         return None
-    if is_chatter_or_noise_title(title):
-        return None
 
-    combined = f"{title} {artist} {anime}"
     genre_lowers = {g.lower().strip() for g in genres if g}
 
     # Priority order: Vocaloid -> Game-Tied -> Anime -> J-Music

@@ -329,6 +329,7 @@
     .sub-jrock { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.38); }
     .sub-game { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
     .sub-vocaloid { background: rgba(6, 182, 212, 0.16); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.38); }
+    .sub-crossover { background: rgba(236, 72, 153, 0.16); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.4); }
     .rel-badge {
       display: inline-block;
       padding: 0.08rem 0.44rem;
@@ -340,6 +341,126 @@
       color: #38bdf8;
       border: 1px solid rgba(56, 189, 248, 0.35);
       white-space: nowrap;
+    }
+
+    /* Trend Insight Pills (Half-Life ROI, Dual-Crowd Audience Fit, Upcoming Catalyst) */
+    .insight-pill-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.78rem;
+    }
+    .insight-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.18rem 0.56rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+    .roi-long_tail { border-color: rgba(16, 185, 129, 0.45); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .roi-short_flash { border-color: rgba(245, 158, 11, 0.5); color: #fbbf24; background: rgba(245, 158, 11, 0.14); }
+    .roi-classic { border-color: rgba(168, 85, 247, 0.45); color: #c084fc; background: rgba(168, 85, 247, 0.12); }
+    .roi-rising_watch { border-color: rgba(56, 189, 248, 0.45); color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+    .aud-dual { border-color: rgba(16, 185, 129, 0.45); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .aud-cn_heavy { border-color: rgba(239, 68, 68, 0.45); color: #f87171; background: rgba(239, 68, 68, 0.12); }
+    .aud-au_west { border-color: rgba(56, 189, 248, 0.45); color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+    .aud-jp_leading { border-color: rgba(236, 72, 153, 0.45); color: #f472b6; background: rgba(236, 72, 153, 0.12); }
+    .aud-niche { border-color: rgba(148, 163, 184, 0.4); color: #94a3b8; background: rgba(148, 163, 184, 0.12); }
+    .catalyst-chip {
+      border-color: rgba(255, 166, 0, 0.55);
+      color: var(--accent-cyan);
+      background: rgba(255, 166, 0, 0.12);
+    }
+    .mini-cat-pill {
+      display: inline-block;
+      padding: 0.06rem 0.36rem;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      background: rgba(255, 166, 0, 0.14);
+      border: 1px solid rgba(255, 166, 0, 0.38);
+      white-space: nowrap;
+    }
+
+    /* Upcoming Sequel Catalysts Strip */
+    .upcoming-panel {
+      margin-bottom: 1.15rem;
+      padding: 0.85rem 1.1rem;
+    }
+    .upcoming-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .upcoming-strip {
+      display: flex;
+      gap: 0.65rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 0.7rem 0 0.25rem;
+      scrollbar-width: thin;
+    }
+    .upcoming-strip.collapsed {
+      display: none;
+    }
+    .upcoming-card {
+      flex: 0 0 230px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 0.68rem 0.78rem;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      display: flex;
+      flex-direction: column;
+      gap: 0.26rem;
+      text-align: left;
+    }
+    .upcoming-card:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-2px);
+    }
+    .upcoming-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--accent-cyan);
+    }
+    .upcoming-card-title {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+    .upcoming-card-sub {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .upcoming-card-tip {
+      font-size: 0.69rem;
+      color: var(--text-secondary);
+      line-height: 1.32;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
     /* Real-Time Related Song Finder Bar */
@@ -614,27 +735,39 @@
       /* Compact 1-tap toggle pills so #1-#5 songs show immediately above the fold */
       .mobile-action-row {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.45rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.38rem;
         width: 100%;
       }
       .mobile-toggle-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.35rem;
-        padding: 0.5rem 0.6rem;
+        gap: 0.25rem;
+        padding: 0.46rem 0.32rem;
         border-radius: 9px;
         border: 1px solid var(--glass-border);
         background: var(--bg-secondary);
         color: var(--text-primary);
         font-family: var(--font-body);
-        font-size: 0.78rem;
+        font-size: 0.72rem;
         font-weight: 700;
         cursor: pointer;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+      }
+      /* Hide upcoming strip on mobile until user taps '⏳ Sequel / 续作' */
+      .upcoming-panel {
+        display: none;
+        margin-bottom: 0.8rem;
+        padding: 0.75rem 0.8rem;
+      }
+      .upcoming-panel.mobile-open {
+        display: block;
+      }
+      .upcoming-card {
+        flex: 0 0 215px;
       }
       .mobile-toggle-btn.active {
         border-color: var(--accent-primary);
@@ -955,8 +1088,9 @@
 
         <!-- Mobile-only 1-tap toggle pills (keeps chart visible above the fold on phones) -->
         <div class="mobile-action-row">
-          <button id="btn-mobile-filters" class="mobile-toggle-btn" type="button">🎛 Filters / 筛选 <span id="mobile-filter-summary" style="opacity:0.75;">(ALL)</span></button>
-          <button id="btn-mobile-related" class="mobile-toggle-btn" type="button">🔍 Related / 实时找相关曲</button>
+          <button id="btn-mobile-filters" class="mobile-toggle-btn" type="button">🎛 Filter / 筛选 <span id="mobile-filter-summary" style="opacity:0.75;">(ALL)</span></button>
+          <button id="btn-mobile-related" class="mobile-toggle-btn" type="button">🔍 Related / 找歌</button>
+          <button id="btn-mobile-upcoming" class="mobile-toggle-btn" type="button">⏳ Sequel / 续作</button>
         </div>
 
         <div class="controls-row mobile-filters-drawer" id="mobile-filters-drawer">
@@ -964,7 +1098,7 @@
           <input id="search-input-mobile" type="search" class="radar-input mobile-only-input"
             placeholder="Quick filter in list / 列表内关键词筛选...">
 
-          <!-- 2. Clean Dropdowns: Category (+ Song Sub-Category) + Region -->
+          <!-- 2. Clean Dropdowns: Category (+ Song Sub-Category) + Region + Audience + ROI -->
           <div class="dropdown-bar">
             <label class="ctrl-label">
               Category / 分类:
@@ -983,6 +1117,7 @@
                 <option value="jrock">J-Rock / J-Pop</option>
                 <option value="game">Game Songs / 游戏曲</option>
                 <option value="vocaloid">Vocaloid</option>
+                <option value="crossover">Crossover &amp; Con Hits / 跨界与欧美二次元</option>
               </select>
             </label>
 
@@ -1006,6 +1141,28 @@
                 <option value="covered">In Setlist / 仅看已收录</option>
               </select>
             </label>
+
+            <label class="ctrl-label">
+              Audience / 受众:
+              <select id="sel-audience" class="radar-select" aria-label="Audience Fit">
+                <option value="all" selected>All Crowds / 全部受众</option>
+                <option value="dual">🤝 Dual-Crowd / 双圈通吃</option>
+                <option value="cn_heavy">🏮 CN Crowd / 华语专场核弹</option>
+                <option value="au_west">🇦🇺 AU·West Con / 澳洲西人漫展</option>
+                <option value="jp_leading">🇯🇵 JP Leading / 日本先行热曲</option>
+              </select>
+            </label>
+
+            <label class="ctrl-label">
+              Half-Life / 周期:
+              <select id="sel-shelflife" class="radar-select" aria-label="Trend Half-Life">
+                <option value="all" selected>All ROI / 全部周期</option>
+                <option value="long_tail">💎 Long-Tail ROI / 长期必排</option>
+                <option value="short_flash">⚡ Short Flash / 短期抢热</option>
+                <option value="classic">⭐ Classic / 经典常青</option>
+                <option value="upcoming">⏳ Upcoming Sequel / 续作前瞻</option>
+              </select>
+            </label>
           </div>
 
           <span id="list-summary-meta" class="panel-meta">0 items / 共 0 条</span>
@@ -1015,7 +1172,7 @@
         <div class="related-bar" id="related-bar">
           <span class="ctrl-label desktop-only" style="font-weight: 700; color: var(--text-primary);">🔍 Related Finder / 实时相关曲排序:</span>
           <input id="related-query-input" type="search" class="radar-input" style="flex: 1; min-width: 250px;"
-            placeholder="Type any anime song, show, or artist (输入任意动漫曲/番剧/歌手，如 Idol / 孤独摇滚 / YOASOBI)...">
+            placeholder="Type any anime song, show, or artist (输入任意动漫曲/番剧/歌手，如 Idol / Edgerunners / Arcane)...">
           <div class="related-bar-actions">
             <button id="btn-find-related" class="radar-btn primary" type="button">Find &amp; Rank / 实时查找并排序</button>
             <button id="btn-exit-related" class="radar-btn" type="button" style="display: none;">✕ Back to Chart / 返回总榜</button>
@@ -1024,12 +1181,24 @@
             <span class="panel-meta">Try / 快捷试试:</span>
             <button type="button" class="quick-chip" data-rel-example="Idol">Idol</button>
             <button type="button" class="quick-chip" data-rel-example="孤独摇滚">孤独摇滚 / Bocchi</button>
-            <button type="button" class="quick-chip" data-rel-example="Frieren">Frieren / 芙莉莲</button>
-            <button type="button" class="quick-chip" data-rel-example="Honkai: Star Rail">Star Rail / 星穹铁道</button>
+            <button type="button" class="quick-chip" data-rel-example="Cyberpunk: Edgerunners">Edgerunners</button>
+            <button type="button" class="quick-chip" data-rel-example="Arcane">Arcane / 双城之战</button>
             <button type="button" class="quick-chip" data-rel-example="Mesmerizer">Mesmerizer</button>
           </div>
         </div>
         <div id="related-status" class="related-status"></div>
+      </section>
+
+      <!-- Upcoming Sequel & Movie Catalysts (Pre-rehearse ROI radar; swipeable horizontal strip) -->
+      <section class="radar-panel upcoming-panel" id="upcoming-panel">
+        <div class="upcoming-head">
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <span class="panel-title" style="font-size: 0.86rem;">⏳ Upcoming Catalysts / 即将开播续作前瞻</span>
+            <span class="panel-meta">Tap any card to rank its franchise tracks early / 点击卡片提前排练同系列热曲</span>
+          </div>
+          <button id="btn-toggle-upcoming" class="radar-btn desktop-only" type="button" style="padding: 0.24rem 0.58rem; font-size: 0.7rem;">Hide / 收起</button>
+        </div>
+        <div class="upcoming-strip" id="upcoming-strip"></div>
       </section>
 
       <!-- Main 2-Column Stage: Left Clean Leaderboard | Right 4-Dimension Evaluation Matrix -->
@@ -1113,6 +1282,13 @@
               </div>
             </div>
 
+            <!-- Trend Insights Strip: Half-Life ROI + Dual-Crowd Audience Fit + Upcoming Catalyst -->
+            <div class="insight-pill-row">
+              <span id="det-shelflife" class="insight-chip roi-long_tail">--</span>
+              <span id="det-audience" class="insight-chip aud-dual">--</span>
+              <span id="det-catalyst" class="insight-chip catalyst-chip" style="display: none;"></span>
+            </div>
+
             <!-- 4 Exact Matrix Metric Bars -->
             <div class="metric-bars">
               <div>
@@ -1163,6 +1339,6 @@
     <button id="btn-mnav-matrix" class="mobile-nav-btn" type="button">📊 Matrix / 4维矩阵</button>
   </nav>
 
-  <script src="radar.js?v=20261207-6"></script>
+  <script src="radar.js?v=20261207-7"></script>
 </body>
 </html>

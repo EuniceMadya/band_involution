@@ -242,11 +242,11 @@ class TrendRadarTests(unittest.TestCase):
             self.assertEqual(snap["version"], "2.0")
             self.assertEqual(snap["mode"], "live_sync")
 
-            # Ensure all 3 item types (song / anime / game) and all 4 song sub_categories exist
+            # Ensure all 3 item types (song / anime / game) and all 5 song sub_categories exist
             item_types = {e["item_type"] for e in snap["entities"]}
             self.assertEqual(item_types, {"song", "anime", "game"})
             song_subs = {e["sub_category"] for e in snap["entities"] if e["item_type"] == "song"}
-            self.assertEqual(song_subs, {"anime", "jrock", "game", "vocaloid"})
+            self.assertEqual(song_subs, {"anime", "jrock", "game", "vocaloid", "crossover"})
 
             # Ensure Ed Sheeran was completely blocked and KILLA was cleanly extracted
             titles = {e["canonical_title"] for e in snap["entities"]}
@@ -616,6 +616,48 @@ class TrendRadarTests(unittest.TestCase):
         sp_sigs = sp.fetch_signals()
         titles = {s.entity_hint for s in sp_sigs}
         self.assertEqual(titles, {"Idol", "IRIS OUT", "Otonoke"})
+
+    def test_crossover_filters_shelf_life_audience_fit_and_upcoming_catalysts(self) -> None:
+        # Game-Animation Hybrids & Western ACG Con Hits MUST pass while generic Western Pop stays blocked
+        self.assertEqual(classify_music_category("I Really Want to Stay at Your House", "Rosa Walton", anime="Cyberpunk: Edgerunners"), "game")
+        self.assertEqual(classify_music_category("Ma Meilleure Ennemie", "Stromae & Pomme", anime="Arcane"), "game")
+        self.assertEqual(classify_music_category("Enemy", "Imagine Dragons", anime="Arcane"), "game")
+        self.assertEqual(classify_music_category("Poison", "Blake Roman", anime="Hazbin Hotel"), "crossover")
+        self.assertEqual(classify_music_category("Sunflower", "Post Malone", anime="Spider-Verse"), "crossover")
+        self.assertEqual(classify_music_category("INERTIA", "Hiroyuki Sawano", anime="To Be Hero X"), "crossover")
+        self.assertEqual(classify_music_category("Dive Back In Time", "白鲨JAWS", anime="Link Click"), "crossover")
+        # Generic non-ACG tracks by Imagine Dragons / Post Malone / Ed Sheeran MUST stay blocked!
+        self.assertIsNone(classify_music_category("Believer", "Imagine Dragons"))
+        self.assertIsNone(classify_music_category("Circles", "Post Malone"))
+        self.assertIsNone(classify_music_category("Shape of You", "Ed Sheeran"))
+
+        # Verify Shelf-Life, Audience Fit, and Upcoming Sequel Catalysts populate in snapshot
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            settings = Settings(
+                db_path=tmp_path / "insights.db",
+                songs_html_path=DEFAULT_SONGS_HTML,
+                snapshot_output_path=tmp_path / "snap.json",
+            )
+            pipe = TrendRadarPipeline(settings=settings)
+            snap = pipe.run_sync(seed_only=True)
+
+            self.assertGreaterEqual(len(snap.get("upcoming_catalysts") or []), 6)
+            by_id = {e["entity_id"]: e for e in snap["entities"]}
+            # Edgerunners & Arcane & Hazbin entries present
+            self.assertIn("song-stay-at-your-house", by_id)
+            self.assertIn("song-ma-meilleure-ennemie", by_id)
+            self.assertIn("song-poison-hazbin", by_id)
+            # Check Dual-Crowd vs CN Crowd vs AU/West Audience Fit separation
+            self.assertEqual(by_id["song-haruhikage"]["audience_fit"], "cn_heavy")
+            self.assertEqual(by_id["song-poison-hazbin"]["audience_fit"], "au_west")
+            self.assertEqual(by_id["song-idol"]["audience_fit"], "dual")
+            # Check Shelf-Life ROI & Upcoming Sequel Catalyst tagging
+            self.assertTrue(by_id["song-stay-at-your-house"]["catalyst_label"].startswith("⏳ Upcoming:"))
+            self.assertTrue(by_id["song-constellation"]["catalyst_label"].startswith("⏳ Upcoming:"))
+            for ent in snap["entities"]:
+                self.assertIn(ent["shelf_life"], {"long_tail", "short_flash", "classic", "rising_watch"})
+                self.assertIn(ent["audience_fit"], {"dual", "cn_heavy", "au_west", "jp_leading", "niche"})
 
 
 if __name__ == "__main__":

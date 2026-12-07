@@ -6,7 +6,7 @@
  * - Auto Multi-Dimensional Market Scorer: Overseas (0-5.0) + China Circle (0-5.0 x 50% = 0-2.5)
  *   powered by Trend Radar snapshot + live AniList + Jikan + Apple iTunes AU/JP JSONP.
  * - 9-Member Emoji Voting (+0.5 each, max 4.5):
- *   Rynaldo, Eunice, Gloria, Justin, Chloe, Peter, Donggua, Lina, Even.
+ *   Rynaldo, Eunice, Gloria, Justin, Chloe, Icy, Donggua, Lina, Even.
  * - 4 Core 1-5 Band Ratings: Lineup Fit, Stage Identity, Crowd Hype, Rehearsal Feasibility.
  * - Origin Tags: Popular Song, Member Pick, Fan's Pick (+ IG Story batch paste & auto-score).
  * - 2D Quadrant & 6D Band Radar SVG Matrix, Setlist Builder + Health Check, TSV/JSON/URL Export & Share.
@@ -17,11 +17,11 @@
 
   const MEMBERS = [
     { id: 'rynaldo', emoji: '⚽️', name: 'Rynaldo' },
-    { id: 'eunice', emoji: '🧊', name: 'Eunice' },
+    { id: 'eunice', emoji: '❄️', name: 'Eunice' },
     { id: 'gloria', emoji: '🎀', name: 'Gloria' },
     { id: 'justin', emoji: '🍰', name: 'Justin' },
     { id: 'chloe', emoji: '🐈', name: 'Chloe' },
-    { id: 'peter', emoji: '🪨', name: 'Peter' },
+    { id: 'icy', emoji: '🧊', name: 'Icy' },
     { id: 'donggua', emoji: '🐭', name: 'Donggua' },
     { id: 'lina', emoji: '🍋', name: 'Lina' },
     { id: 'even', emoji: '🍉', name: 'Even' },

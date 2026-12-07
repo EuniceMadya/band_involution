@@ -1166,7 +1166,8 @@
           <label class="p-meta" style="display: inline-flex; align-items: center; gap: 0.35rem;">
             Gig Mode / 场景:
             <select id="sel-gig-mode" class="p-select" style="padding: 0.34rem 0.55rem; font-size: 0.78rem;">
-              <option value="balanced" selected>Sydney Balanced / 悉尼均衡</option>
+              <option value="passion" selected>❤️ Passion Based / 热爱优先 (40%)</option>
+              <option value="balanced">Sydney Balanced / 悉尼均衡</option>
               <option value="au_con">🇦🇺 AU Con Stage / 澳洲漫展模式</option>
               <option value="cn_live">🏮 CN Livehouse / 华语专场模式</option>
               <option value="rush">⏱️ Tight Deadline / 赶场速成</option>
@@ -1446,7 +1447,7 @@
           <div><strong>❤️ Band Passion (Top Pillar)</strong> = Average of all rated members (0–10) &nbsp;<em>[Unrated "—" excluded; any &lt;9/9 shows Pending (X/9); ≥2 ratings ≤2 flags ⚡ Polarizing]</em></div>
           <div><strong>🌐 Market Score</strong> = Overseas (0.0–5.0) + China Circle (0.0–5.0) × 50%  &nbsp;<em>[Max 7.5 raw, or toggle to Normalized 5.0]</em></div>
           <div><strong>⚡ Objective Priority Bonuses</strong> = Sheets Ready (+1) + Upcoming Sequel (+1) + Setlist Slot Gap (+1)  &nbsp;<em>[Max +3.0]</em></div>
-          <div style="margin-top: 0.35rem; color: var(--accent-cyan);"><strong>Total Weighted Score (0–100)</strong> = Passion-First blend of Band Passion (30%) + Stage Identity (16%) + Market (14%) + Crowd Hype (14%) + Lineup Fit (11%) + Feasibility (10%) + Bonuses (5%) in Sydney Balanced mode.</div>
+          <div style="margin-top: 0.35rem; color: var(--accent-cyan);"><strong>Total Weighted Score (0–100)</strong> = Passion-First blend (default <em>Passion Based</em>: Passion 40% + Stage Identity 15% + Market 13% + Crowd Hype 11% + Lineup Fit 9% + Feasibility 8% + Bonuses 4%).</div>
         </div>
         <div class="p-meta" style="line-height: 1.45;">
           <strong>How Auto Market Score Works (Replaces Raw YouTube View Buckets):</strong><br>
@@ -1551,6 +1552,16 @@
             </thead>
             <tbody>
               <tr>
+                <td><strong>❤️ Passion Based (Default)</strong></td>
+                <td><strong>40%</strong></td>
+                <td><strong>15%</strong></td>
+                <td><strong>13%</strong> (OS+CN×.5)</td>
+                <td>11%</td>
+                <td>9%</td>
+                <td>8%</td>
+                <td>4%</td>
+              </tr>
+              <tr>
                 <td><strong>Sydney Balanced</strong></td>
                 <td><strong>30%</strong></td>
                 <td><strong>16%</strong></td>
@@ -1618,6 +1629,6 @@
     <button id="mnav-setlist" class="mobile-nav-btn" type="button">🎤 Setlist / 歌单</button>
   </nav>
 
-  <script src="planner.js?v=20261207-10"></script>
+  <script src="planner.js?v=20261207-12"></script>
 </body>
 </html>

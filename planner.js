@@ -68,6 +68,13 @@
       cnFactor: 0.5,
       marketDenom: 7.5,
     },
+    passion: {
+      label: 'Passion Based / 热爱优先',
+      w: { passion: 40, identity: 15, market: 13, hype: 11, suitability: 9, feasibility: 8, bonus: 4 },
+      osFactor: 1.0,
+      cnFactor: 0.5,
+      marketDenom: 7.5,
+    },
     au_con: {
       label: 'AU Con Stage / 澳洲漫展模式',
       w: { passion: 24, market: 19, hype: 17, identity: 15, suitability: 11, feasibility: 9, bonus: 5 },
@@ -113,7 +120,7 @@
     candidates: [],
     setlist: [], // [{ uid, songId, title, artist, source: 'candidate'|'repertoire', role, os, cn, identity, feasibility, hl_violins, hl_vocals, origin }]
     selectedId: null,
-    gigMode: 'balanced',
+    gigMode: 'passion',
     marketScale: 'raw75', // 'raw75' | 'norm5'
     originFilter: 'all', // 'all' | 'popular' | 'member' | 'fan'
     desktopView: 'pool', // 'pool' | 'setlist'
@@ -435,7 +442,7 @@
   }
 
   function scoreCandidate(song) {
-    const mode = GIG_MODES[state.gigMode] || GIG_MODES.balanced;
+    const mode = GIG_MODES[state.gigMode] || GIG_MODES.passion;
     const os = clamp(0, 5, song.market_os);
     const cn = clamp(0, 5, song.market_cn);
     const cnHalf = round1(cn * 0.5);

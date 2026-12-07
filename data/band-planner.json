@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "updated_at": "2026-12-07T04:00:00Z",
+  "updated_at": "2026-12-07T04:15:16.859Z",
   "updated_by": "eunice",
   "gigMode": "balanced",
   "marketScale": "raw75",
@@ -11,20 +11,29 @@
       "title": "Pretender",
       "artist": "Official HIGE DANdism",
       "tie_in": "J-Pop Classic / Confidence Man JP",
-      "origins": ["popular", "member"],
+      "origins": [
+        "popular",
+        "member"
+      ],
       "fan_requests": 0,
-      "market_os": 4.3,
-      "market_cn": 4.6,
-      "auto_os": 4.3,
-      "auto_cn": 4.6,
+      "market_os": 3.7,
+      "market_cn": 3.9,
+      "auto_os": 3.7,
+      "auto_cn": 3.9,
       "market_manual": false,
       "market_source": "Radar Auto / 雷达多维测算",
-      "market_breakdown": "Hydrates live from Trend Radar Snapshot (song-pretender)",
+      "market_breakdown": "AU 83 · US 81 · JP 92 | CN Mainland 88 · CN TW&HK 90 | Fame 94 · Buzz 22 · Trendy 65",
       "suitability": 4,
       "identity": 0,
       "hype": 3,
       "feasibility": 4,
-      "votes": ["justin", "rynaldo", "donggua", "even", "chloe"],
+      "votes": [
+        "justin",
+        "rynaldo",
+        "donggua",
+        "even",
+        "chloe"
+      ],
       "hl_violins": false,
       "hl_vocals": false,
       "hl_choreo": false,
@@ -41,7 +50,10 @@
       "title": "可愛くてごめん (Kawaikute Gomen)",
       "artist": "HoneyWorks feat. Capi",
       "tie_in": "Confession Executive Committee / Viral Hit",
-      "origins": ["popular", "member"],
+      "origins": [
+        "popular",
+        "member"
+      ],
       "fan_requests": 0,
       "market_os": 4.3,
       "market_cn": 4.7,
@@ -54,7 +66,12 @@
       "identity": 0,
       "hype": 4,
       "feasibility": 4,
-      "votes": ["eunice", "rynaldo", "chloe", "justin"],
+      "votes": [
+        "eunice",
+        "rynaldo",
+        "chloe",
+        "justin"
+      ],
       "hl_violins": false,
       "hl_vocals": false,
       "hl_choreo": false,
@@ -71,7 +88,9 @@
       "title": "「stone cold」",
       "artist": "FictionJunction",
       "tie_in": "Sacred Seven (OP)",
-      "origins": ["member"],
+      "origins": [
+        "member"
+      ],
       "fan_requests": 0,
       "market_os": 3.2,
       "market_cn": 3.8,
@@ -84,7 +103,12 @@
       "identity": 0,
       "hype": 3,
       "feasibility": 3,
-      "votes": ["eunice", "gloria", "chloe", "rynaldo"],
+      "votes": [
+        "eunice",
+        "gloria",
+        "chloe",
+        "rynaldo"
+      ],
       "hl_violins": false,
       "hl_vocals": false,
       "hl_choreo": false,
@@ -101,7 +125,9 @@
       "title": "Being low as dirt, taking what's important from me",
       "artist": "TUYU (ツユ)",
       "tie_in": "J-Rock / TUYU",
-      "origins": ["member"],
+      "origins": [
+        "member"
+      ],
       "fan_requests": 0,
       "market_os": 3.8,
       "market_cn": 4.1,
@@ -114,7 +140,13 @@
       "identity": 0,
       "hype": 2,
       "feasibility": 1.5,
-      "votes": ["eunice", "justin", "even", "rynaldo", "chloe"],
+      "votes": [
+        "eunice",
+        "justin",
+        "even",
+        "rynaldo",
+        "chloe"
+      ],
       "hl_violins": false,
       "hl_vocals": false,
       "hl_choreo": false,
@@ -138,7 +170,9 @@
       "title": "Gate of Steiner (S;G Zero)",
       "artist": "Takeshi Abo / Eri Sasaki",
       "tie_in": "Steins;Gate 0",
-      "origins": ["member"],
+      "origins": [
+        "member"
+      ],
       "fan_requests": 0,
       "market_os": 2.4,
       "market_cn": 2.8,
@@ -151,7 +185,11 @@
       "identity": 0,
       "hype": 2,
       "feasibility": 4.5,
-      "votes": ["eunice", "justin", "even"],
+      "votes": [
+        "eunice",
+        "justin",
+        "even"
+      ],
       "hl_violins": false,
       "hl_vocals": false,
       "hl_choreo": false,
@@ -175,18 +213,21 @@
       "title": "Idol (アイドル)",
       "artist": "YOASOBI",
       "tie_in": "Oshi no Ko (OP1)",
-      "origins": ["popular", "member"],
+      "origins": [
+        "popular",
+        "member"
+      ],
       "fan_requests": 0,
-      "market_os": 4.8,
-      "market_cn": 4.8,
-      "auto_os": 4.8,
-      "auto_cn": 4.8,
+      "market_os": 4.5,
+      "market_cn": 4.6,
+      "auto_os": 4.5,
+      "auto_cn": 4.6,
       "market_manual": false,
       "market_source": "Radar Auto / 雷达多维测算",
-      "market_breakdown": "Hydrates live from Trend Radar Snapshot (song-idol)",
+      "market_breakdown": "AU 90 · US 89 · JP 92 | CN Mainland 91 · CN TW&HK 91 | Fame 98 · Buzz 90 · Trendy 78",
       "suitability": 0,
       "identity": 0,
-      "hype": 0,
+      "hype": 5,
       "feasibility": 0,
       "votes": [],
       "hl_violins": false,
@@ -212,11 +253,13 @@
       "title": "Rhapsody of Blue Sky (青空のラプソディ)",
       "artist": "fhána",
       "tie_in": "Miss Kobayashi's Dragon Maid (OP1)",
-      "origins": ["member"],
+      "origins": [
+        "member"
+      ],
       "fan_requests": 0,
-      "market_os": 4.0,
+      "market_os": 4,
       "market_cn": 4.2,
-      "auto_os": 4.0,
+      "auto_os": 4,
       "auto_cn": 4.2,
       "market_manual": false,
       "market_source": "Initial Estimate / 点击 ↺ Auto 实时测算",
@@ -249,7 +292,9 @@
       "title": "moonfesta (ムーンフェスタ)",
       "artist": "Kalafina",
       "tie_in": "Kalafina / Yuki Kajiura",
-      "origins": ["member"],
+      "origins": [
+        "member"
+      ],
       "fan_requests": 0,
       "market_os": 2.6,
       "market_cn": 3.2,

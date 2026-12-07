@@ -37,10 +37,10 @@
 
   const REGION_LABELS = {
     ALL: 'All / 全部地区',
-    CN: 'CN / 中国',
+    CN: 'China Mainland / 中国大陆',
+    TWHK: 'China Taiwan & HK / 中国台湾香港',
     AU: 'AU / 澳洲',
     JP: 'JP / 日本',
-    TWHK: 'TW·HK / 港台',
     US: 'US / 欧美',
   };
 
@@ -1401,14 +1401,15 @@
     setBar('m-trendy', 'bar-trendy', m.trendy);
 
     // Regional mini strip for the current leaderboard window
-    const regs = ['CN', 'AU', 'JP', 'TWHK', 'US'];
+    const regs = ['CN', 'TWHK', 'AU', 'JP', 'US'];
+    const regMiniNames = { CN: 'CN 中国大陆', TWHK: 'CN 中国台湾香港', AU: 'AU 澳洲', JP: 'JP 日本', US: 'US 欧美' };
     document.getElementById('region-mini-strip').innerHTML = regs
       .map((r) => {
         const val = Math.round(getScore(entity, r, state.window));
         const activeCls = state.region === r ? 'active-reg' : '';
         return `
           <div class="region-mini-box ${activeCls}">
-            <div class="region-mini-lbl">${r === 'TWHK' ? 'TW/HK' : r}</div>
+            <div class="region-mini-lbl">${regMiniNames[r] || r}</div>
             <div class="region-mini-val">${val}</div>
           </div>
         `;

@@ -40,11 +40,11 @@ OVERSEAS_REGIONS: Dict[str, Dict[str, str]] = {
     },
     "TWHK": {
         "code": "TWHK",
-        "label": "TW / HK / SEA",
-        "short": "TW/HK",
+        "label": "China (Taiwan & Hong Kong)",
+        "short": "CN-TW/HK",
         "youtube_region": "TW",
         "apple_storefront": "tw",
-        "description": "Sinophone overseas bridge between China and Australia",
+        "description": "China Taiwan & Hong Kong ACG charts (YouTube / Spotify / Apple Music)",
     },
     "GLOBAL": {
         "code": "GLOBAL",
@@ -52,7 +52,7 @@ OVERSEAS_REGIONS: Dict[str, Dict[str, str]] = {
         "short": "Global",
         "youtube_region": "US",
         "apple_storefront": "us",
-        "description": "Weighted blend across AU, US, JP, and TW/HK",
+        "description": "Weighted blend across AU, US, JP, and China (Taiwan & Hong Kong)",
     },
 }
 
@@ -132,9 +132,16 @@ SOURCES_META: Dict[str, Dict[str, str]] = {
     "apple_music": {
         "id": "apple_music",
         "name": "Apple Music",
-        "market": "OVERSEAS",
+        "market": "BOTH",
         "signal_type": "music",
-        "notes": "Official free Apple Music RSS regional top charts (AU/US/JP/TW)",
+        "notes": "Apple Music Top 100 RSS + public Anime/J-Pop web charts (AU/US/JP/China CN·HK·TW)",
+    },
+    "spotify": {
+        "id": "spotify",
+        "name": "Spotify Charts",
+        "market": "BOTH",
+        "signal_type": "music",
+        "notes": "Free Spotify Daily Top 200 regional charts via Kworb + public Spotify JSON (AU/US/JP/China HK·TW)",
     },
     "animethemes": {
         "id": "animethemes",

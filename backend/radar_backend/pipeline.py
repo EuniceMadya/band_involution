@@ -16,12 +16,12 @@ from .scoring import build_repertoire_gap_report, normalize_signals, score_entit
 from .storage import RadarStorage
 
 REGIONS_META: Dict[str, Dict[str, str]] = {
-    "ALL": {"code": "ALL", "label": "全部地区 (All Regions)", "short": "ALL"},
-    "CN": {"code": "CN", "label": "中国 China (CN)", "short": "CN"},
-    "AU": {"code": "AU", "label": "澳洲 Australia (AU)", "short": "AU"},
-    "JP": {"code": "JP", "label": "日本 Japan (JP)", "short": "JP"},
-    "TWHK": {"code": "TWHK", "label": "港台/东南亚 (TW/HK)", "short": "TW/HK"},
-    "US": {"code": "US", "label": "欧美 US / Western", "short": "US"},
+    "ALL": {"code": "ALL", "label": "All Regions / 全部地区", "short": "ALL"},
+    "CN": {"code": "CN", "label": "China (Mainland) / 中国大陆", "short": "CN"},
+    "TWHK": {"code": "TWHK", "label": "China (Taiwan & Hong Kong) / 中国台湾香港", "short": "CN-TW/HK"},
+    "AU": {"code": "AU", "label": "Australia / 澳洲 (AU)", "short": "AU"},
+    "JP": {"code": "JP", "label": "Japan / 日本 (JP)", "short": "JP"},
+    "US": {"code": "US", "label": "US & West / 欧美 (US)", "short": "US"},
 }
 
 

@@ -25,7 +25,7 @@ from .song_cleaner import (
     normalize_for_fuzzy,
 )
 
-DYNAMIC_SONG_SPAWN_SOURCES = {"animethemes", "vocadb", "apple_music", "apple_music_cn", "youtube", "netease"}
+DYNAMIC_SONG_SPAWN_SOURCES = {"animethemes", "vocadb", "apple_music", "apple_music_cn", "spotify", "youtube", "netease"}
 DYNAMIC_MEDIA_SPAWN_SOURCES = {"anilist", "bangumi"}
 
 _FILTER_TO_SUBCAT = {

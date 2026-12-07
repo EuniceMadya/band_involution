@@ -104,7 +104,7 @@ class YouTubeRegionalIngestor(BaseIngestor):
                     signals.append(
                         PlatformSignal(
                             source_id=self.source_id,
-                            market="OVERSEAS",
+                            market="CN" if reg_code == "TWHK" else "OVERSEAS",
                             region=reg_code,
                             domain="song",
                             entity_hint=title,
@@ -147,7 +147,7 @@ class YouTubeRegionalIngestor(BaseIngestor):
         is_meme = bool(_MEME_WORD_RE.search(f"{title} {' '.join(tags)}"))
         return PlatformSignal(
             source_id=self.source_id,
-            market="OVERSEAS",
+            market="CN" if reg_code == "TWHK" else "OVERSEAS",
             region=reg_code,
             domain="meme" if is_meme else "music",
             entity_hint=title,

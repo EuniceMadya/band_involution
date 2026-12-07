@@ -115,8 +115,8 @@ def build_strategy_note(entity: CanonicalEntity) -> str:
         )
     if cn7 - au7 >= 25:
         return (
-            f"{en_prefix}Huge in China/TW (CN {int(cn7)} vs AU {int(au7)}) — killer for Chinese-heavy gigs; pair with mainstream hits at Western cons. / "
-            f"{cn_prefix}中区/港台热度极高 (CN {int(cn7)} vs AU {int(au7)})，华语二次元场大杀器，纯西人漫展需搭配大众曲。"
+            f"{en_prefix}Huge across China (Mainland, Taiwan & Hong Kong) (CN {int(cn7)} vs AU {int(au7)}) — killer for Chinese-heavy gigs; pair with mainstream hits at Western cons. / "
+            f"{cn_prefix}中国大陆及中国台湾香港热度极高 (CN {int(cn7)} vs AU {int(au7)})，华语二次元场大杀器，纯西人漫展需搭配大众曲。"
         )
     if au7 - cn7 >= 20:
         return (

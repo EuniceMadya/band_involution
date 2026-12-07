@@ -23,9 +23,15 @@ from radar_backend.filters import (
 )
 from radar_backend.ingestors import BaseIngestor, derive_mixin_key, sign_wbi_params
 from radar_backend.ingestors.animethemes import parse_jikan_theme_line
+from radar_backend.ingestors.apple_music import AppleMusicRSSIngestor, parse_apple_music_web_tracks
 from radar_backend.ingestors.bangumi import BangumiIngestor
 from radar_backend.ingestors.netease import NetEaseSidecarIngestor
 from radar_backend.ingestors.reddit import RedditIngestor, parse_pullpush_submissions, parse_reddit_atom_rss
+from radar_backend.ingestors.spotify import (
+    SpotifyChartsIngestor,
+    parse_kworb_spotify_daily_html,
+    parse_spotify_public_charts_json,
+)
 from radar_backend.ingestors.vocadb import VocaDBIngestor
 from radar_backend.models import PlatformSignal
 from radar_backend.pipeline import TrendRadarPipeline
@@ -487,6 +493,129 @@ class TrendRadarTests(unittest.TestCase):
             self.assertEqual(set(mephisto["matrix"].keys()), {"song_fame", "tie_in_buzz", "artist_fame", "trendy"})
             self.assertEqual(set(mephisto["region_scores"]["ALL"].keys()), {"7d", "3m", "6m", "classic"})
             self.assertIn(" / ", mephisto["strategy_note"])
+
+    def test_apple_music_top100_and_web_anime_chart_parser(self) -> None:
+        sample_html = """
+        <html><body>
+        <script type="application/json" id="serialized-server-data">
+        [
+          {
+            "data": {
+              "sections": [
+                {
+                  "items": [
+                    {
+                      "itemKind": "trackLockup",
+                      "title": "IRIS OUT",
+                      "subtitleLinks": [{"title": "Kenshi Yonezu"}],
+                      "contentDescriptor": {"kind": "song", "url": "https://music.apple.com/au/song/1"}
+                    },
+                    {
+                      "itemKind": "trackLockup",
+                      "title": "Otonoke",
+                      "artistName": "Creepy Nuts",
+                      "contentDescriptor": {"kind": "song", "url": "https://music.apple.com/au/song/2"}
+                    }
+                  ]
+                }
+              ],
+              "resources": {
+                "songs": {
+                  "3": {
+                    "type": "songs",
+                    "attributes": {"name": "lulu.", "artistName": "Mrs. GREEN APPLE", "url": "https://music.apple.com/au/song/3"}
+                  }
+                }
+              }
+            }
+          }
+        ]
+        </script>
+        </body></html>
+        """
+        tracks = parse_apple_music_web_tracks(sample_html)
+        self.assertEqual(len(tracks), 3)
+        self.assertEqual(tracks[0][:2], ("IRIS OUT", "Kenshi Yonezu"))
+        self.assertEqual(tracks[1][:2], ("Otonoke", "Creepy Nuts"))
+        self.assertEqual(tracks[2][:2], ("lulu.", "Mrs. GREEN APPLE"))
+
+        # Verify AppleMusicRSSIngestor calls /100/songs.json and tags tw/hk under market='CN'
+        ing = AppleMusicRSSIngestor(Settings())
+        requested_urls: List[str] = []
+
+        def fake_get_json(url: str, params=None, headers=None):
+            requested_urls.append(url)
+            if "/tw/" in url:
+                return {
+                    "feed": {
+                        "results": [
+                            {"name": "Idol", "artistName": "YOASOBI", "genres": [{"name": "Anime"}]},
+                            {"name": "晴天", "artistName": "周杰倫", "genres": [{"name": "Mandopop"}]},
+                        ]
+                    }
+                }
+            return {"feed": {"results": []}}
+
+        ing._get_json = fake_get_json  # type: ignore[method-assign]
+        ing._fetch_web_genre_chart = lambda sf, mkt, reg, gl: []  # type: ignore[method-assign]
+        sigs = ing.fetch_signals()
+        self.assertTrue(all("/most-played/100/songs.json" in u for u in requested_urls))
+        self.assertEqual(len(sigs), 1)
+        self.assertEqual(sigs[0].region, "TWHK")
+        self.assertEqual(sigs[0].market, "CN")
+
+    def test_spotify_kworb_html_and_public_json_parsers(self) -> None:
+        sample_kworb = """
+        <table><tbody>
+          <tr><td>1</td><td>=</td><td><div><a href="#">Ed Sheeran</a> - <a href="#">Shape of You</a></div></td><td>500</td><td>1</td><td>(x10)</td><td>250,000</td></tr>
+          <tr><td>12</td><td>+3</td><td><div><a href="#">YOASOBI</a> - <a href="#">Idol</a></div></td><td>120</td><td>5</td><td>(x2)</td><td>88,400</td></tr>
+          <tr><td>44</td><td>NEW</td><td><div><a href="#">Kenshi Yonezu</a> - <a href="#">IRIS OUT</a></div></td><td>15</td><td>44</td><td></td><td>41,200</td></tr>
+          <tr><td>60</td><td>=</td><td><div><a href="#">周杰倫</a> - <a href="#">晴天</a></div></td><td>999</td><td>1</td><td></td><td>35,000</td></tr>
+        </tbody></table>
+        """
+        rows = parse_kworb_spotify_daily_html(sample_kworb)
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(rows[1]["artist"], "YOASOBI")
+        self.assertEqual(rows[1]["title"], "Idol")
+        self.assertEqual(rows[1]["streams"], 88400)
+
+        sample_public = {
+            "chartEntryViewResponses": [
+                {
+                    "displayChart": {"chartMetadata": {"uri": "spotify:chart:regional-au-weekly-latest"}},
+                    "entries": [
+                        {
+                            "trackMetadata": {"trackName": "Otonoke", "artists": [{"name": "Creepy Nuts"}], "trackUri": "spotify:track:xyz"},
+                            "chartEntryData": {"currentRank": 25, "streams": 92000},
+                        },
+                        {
+                            "trackMetadata": {"trackName": "Shape of You", "artists": [{"name": "Ed Sheeran"}], "trackUri": "spotify:track:abc"},
+                            "chartEntryData": {"currentRank": 1, "streams": 500000},
+                        },
+                    ],
+                }
+            ]
+        }
+        pub_sigs = parse_spotify_public_charts_json(sample_public)
+        self.assertEqual(len(pub_sigs), 1)
+        self.assertEqual(pub_sigs[0].region, "AU")
+        self.assertEqual(pub_sigs[0].entity_hint, "Otonoke")
+
+        # End-to-end SpotifyChartsIngestor filter verification
+        sp = SpotifyChartsIngestor(Settings())
+
+        class _FakeResp:
+            def __init__(self, text: str):
+                self.text = text
+
+            def raise_for_status(self) -> None:
+                return None
+
+        sp.session.get = lambda url, headers=None, timeout=12: _FakeResp(sample_kworb) if "au_daily" in url else _FakeResp("<table></table>")  # type: ignore[method-assign]
+        sp._get_json = lambda url, params=None, headers=None: sample_public  # type: ignore[method-assign]
+        sp_sigs = sp.fetch_signals()
+        titles = {s.entity_hint for s in sp_sigs}
+        self.assertEqual(titles, {"Idol", "IRIS OUT", "Otonoke"})
 
 
 if __name__ == "__main__":

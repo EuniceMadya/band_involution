@@ -1011,13 +1011,13 @@
     const pin = state.bandPin.trim();
     const ghToken = state.ghToken.trim();
 
-    if (mode === 'worker' && (!workerUrl || !pin)) {
+    if (mode === 'worker' && !workerUrl) {
       document.getElementById('sync-drawer')?.classList.add('open');
       setSyncFeedback(
-        'Enter the Band PIN once to save to GitHub (your device will remember it)! / 首次保存请输入一次乐队口令（本机会自动记住）！',
+        'Enter the Cloudflare Worker URL to save to GitHub! / 请先填写 Cloudflare Worker 地址！',
         true
       );
-      (workerUrl ? document.getElementById('cloud-band-pin') : document.getElementById('cloud-worker-url'))?.focus();
+      document.getElementById('cloud-worker-url')?.focus();
       return;
     }
     if (mode === 'github' && !ghToken) {

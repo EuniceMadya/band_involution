@@ -115,8 +115,13 @@ export default {
     }
 
     if (request.method === 'POST') {
-      if (!env.GITHUB_TOKEN || !env.BAND_PIN) {
-        return jsonResp({ ok: false, error: 'Worker secrets GITHUB_TOKEN / BAND_PIN not configured' }, 500, origin);
+      if (!env.GITHUB_TOKEN) {
+        return jsonResp({ ok: false, error: 'Worker secret GITHUB_TOKEN not configured' }, 500, origin);
+      }
+      // Reject cross-site POSTs from untrusted origins
+      const isLocalOrigin = origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+      if (origin && !ALLOWED_ORIGINS.includes(origin) && !isLocalOrigin) {
+        return jsonResp({ ok: false, error: 'Origin not allowed' }, 403, origin);
       }
       let body;
       try {
@@ -125,7 +130,8 @@ export default {
         return jsonResp({ ok: false, error: 'Invalid JSON payload' }, 400, origin);
       }
 
-      if (!timingSafeEqual(body.pin, env.BAND_PIN)) {
+      // Optional Band PIN: only enforced if BAND_PIN secret is configured in Cloudflare
+      if (env.BAND_PIN && !timingSafeEqual(body.pin, env.BAND_PIN)) {
         return jsonResp({ ok: false, error: 'Invalid Band PIN / 乐队口令错误' }, 403, origin);
       }
 

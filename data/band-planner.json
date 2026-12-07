@@ -1,10 +1,78 @@
 {
   "v": 2,
-  "updated_at": "2026-12-07T04:15:16.859Z",
+  "updated_at": "2026-12-07T04:28:20.767Z",
   "updated_by": "eunice",
   "gigMode": "balanced",
   "marketScale": "raw75",
   "candidates": [
+    {
+      "id": "cand-mxcrry28-tony2",
+      "radar_entity_id": "",
+      "title": "美しき残酷な世界",
+      "artist": "Made In Japan Production",
+      "tie_in": "Anime",
+      "origins": [
+        "member"
+      ],
+      "fan_requests": 0,
+      "market_os": 3.9,
+      "market_cn": 4.1,
+      "auto_os": 3.9,
+      "auto_cn": 4.1,
+      "market_manual": false,
+      "market_source": "Live Auto / 实时多维测算",
+      "market_breakdown": "iTunes AU #6 · iTunes JP #1 · Anime",
+      "suitability": 0,
+      "identity": 0,
+      "hype": 0,
+      "feasibility": 0,
+      "votes": [
+        "lina"
+      ],
+      "hl_violins": false,
+      "hl_vocals": false,
+      "hl_choreo": false,
+      "bonus_sheets": false,
+      "bonus_sequel": false,
+      "bonus_gap": false,
+      "bottleneck": "",
+      "youtube_url": "",
+      "notes": "",
+      "comments": []
+    },
+    {
+      "id": "cand-mxcrra4w-8o2ug",
+      "radar_entity_id": "",
+      "title": "Akuma no Ko",
+      "artist": "Ai Higuchi",
+      "tie_in": "J-Pop",
+      "origins": [
+        "member"
+      ],
+      "fan_requests": 0,
+      "market_os": 4.9,
+      "market_cn": 4,
+      "auto_os": 4.9,
+      "auto_cn": 4,
+      "market_manual": false,
+      "market_source": "Live Auto / 实时多维测算",
+      "market_breakdown": "iTunes AU #1 · iTunes JP #4 · J-Pop",
+      "suitability": 0,
+      "identity": 0,
+      "hype": 0,
+      "feasibility": 0,
+      "votes": [],
+      "hl_violins": false,
+      "hl_vocals": false,
+      "hl_choreo": false,
+      "bonus_sheets": false,
+      "bonus_sequel": false,
+      "bonus_gap": false,
+      "bottleneck": "",
+      "youtube_url": "",
+      "notes": "",
+      "comments": []
+    },
     {
       "id": "band-pretender",
       "radar_entity_id": "song-pretender",
@@ -41,6 +109,7 @@
       "bonus_sequel": false,
       "bonus_gap": false,
       "bottleneck": "",
+      "youtube_url": "",
       "notes": "2024 Sheet scores: Feasibility 4, Lineup Fit 4, Crowd Hype 3, Legacy Pop 5.",
       "comments": []
     },
@@ -79,6 +148,7 @@
       "bonus_sequel": false,
       "bonus_gap": false,
       "bottleneck": "",
+      "youtube_url": "",
       "notes": "2024 Sheet scores: Feasibility 4, Lineup Fit 4, Crowd Hype 4, Legacy Pop 5.",
       "comments": []
     },
@@ -116,6 +186,7 @@
       "bonus_sequel": false,
       "bonus_gap": false,
       "bottleneck": "",
+      "youtube_url": "",
       "notes": "2024 Sheet scores: Feasibility 3, Lineup Fit 3, Crowd Hype 3, Legacy Pop 4.",
       "comments": []
     },
@@ -154,6 +225,7 @@
       "bonus_sequel": false,
       "bonus_gap": false,
       "bottleneck": "Keyboard",
+      "youtube_url": "",
       "notes": "Justin has the piano part transcribed already.",
       "comments": [
         {
@@ -197,6 +269,7 @@
       "bonus_sequel": false,
       "bonus_gap": false,
       "bottleneck": "",
+      "youtube_url": "",
       "notes": "2024 Sheet scores: Feasibility 4.5, Lineup Fit 3.5, Crowd Hype 2, Legacy Pop 2.",
       "comments": [
         {
@@ -237,6 +310,7 @@
       "bonus_sequel": false,
       "bonus_gap": false,
       "bottleneck": "",
+      "youtube_url": "",
       "notes": "Chloe pick — awaiting band votes & evaluation.",
       "comments": [
         {
@@ -276,6 +350,7 @@
       "bonus_sequel": false,
       "bonus_gap": false,
       "bottleneck": "",
+      "youtube_url": "",
       "notes": "Rynaldo pick — brand-new candidate awaiting band votes & evaluation.",
       "comments": [
         {
@@ -315,6 +390,7 @@
       "bonus_sequel": false,
       "bonus_gap": false,
       "bottleneck": "",
+      "youtube_url": "",
       "notes": "Kalafina candidate — awaiting band votes & evaluation.",
       "comments": []
     }

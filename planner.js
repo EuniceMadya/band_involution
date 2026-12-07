@@ -2127,7 +2127,7 @@
         song.title,
         song.artist,
         song.tie_in,
-        (ORIGIN_META[song.origin] || ORIGIN_META.popular).label,
+        (song.origins || []).map((k) => (ORIGIN_META[k] ? ORIGIN_META[k].label : '')).filter(Boolean).join(', '),
         song.fan_requests || 0,
         metrics.os.toFixed(1),
         metrics.cn.toFixed(1),
@@ -2366,13 +2366,21 @@
       });
     });
 
-    // Editor controls: Origin Tag pills, Fan Count, Market sliders, Reset Auto, Flags, Bottleneck, Notes, Setlist & Delete
+    // Editor controls: Origin Tag pills (Multi-select toggle), Fan Count, Market sliders, Reset Auto, Flags, Bottleneck, Notes, Setlist & Delete
     document.querySelectorAll('#origin-tag-pills [data-origin]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const song = getSelectedSong();
         if (!song) return;
-        song.origin = btn.getAttribute('data-origin') || 'popular';
-        if (song.origin === 'fan' && !song.fan_requests) song.fan_requests = 1;
+        const code = btn.getAttribute('data-origin');
+        if (!code || !ORIGIN_META[code]) return;
+        const set = new Set(song.origins || []);
+        if (set.has(code)) {
+          set.delete(code);
+        } else {
+          set.add(code);
+          if (code === 'fan' && !song.fan_requests) song.fan_requests = 1;
+        }
+        song.origins = ORIGIN_ORDER.filter((k) => set.has(k));
         onSongMutated();
       });
     });
@@ -2380,6 +2388,9 @@
       const song = getSelectedSong();
       if (!song) return;
       song.fan_requests = Math.max(0, Math.round(Number(ev.target.value || 0)));
+      if (song.fan_requests > 0) {
+        song.origins = addOriginTag(song.origins, 'fan');
+      }
       onSongMutated();
     });
 

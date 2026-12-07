@@ -14,6 +14,17 @@
 
 (() => {
   const STORAGE_KEY = 'involution-band-planner-v2';
+  const STORAGE_DIRTY_KEY = 'involution-band-planner-v2-dirty';
+  const STORAGE_CLOUD_MODE = 'involution-planner-cloud-mode';
+  const STORAGE_WORKER_URL = 'involution-planner-worker-url';
+  const STORAGE_BAND_PIN = 'involution-planner-band-pin';
+  const STORAGE_GH_TOKEN = 'involution-planner-gh-token';
+  const STORAGE_AUTHOR = 'involution-planner-author';
+
+  const GITHUB_REPO = 'EuniceMadya/band_involution';
+  const GITHUB_FILE_PATH = 'data/band-planner.json';
+  const GITHUB_BRANCH = 'main';
+  const DEFAULT_WORKER_URL = 'https://invoplanner.bhixval.workers.dev';
 
   const MEMBERS = [
     { id: 'rynaldo', emoji: '⚽️', name: 'Rynaldo' },
@@ -111,6 +122,16 @@
     rubricOpen: false,
     searchResults: [],
     searchSeq: 0,
+    cloudSha: '',
+    cloudUpdatedAt: '',
+    cloudUpdatedBy: '',
+    dirty: localStorage.getItem(STORAGE_DIRTY_KEY) === '1',
+    saving: false,
+    cloudMode: localStorage.getItem(STORAGE_CLOUD_MODE) || 'worker', // 'worker' | 'github'
+    workerUrl: localStorage.getItem(STORAGE_WORKER_URL) || DEFAULT_WORKER_URL,
+    bandPin: localStorage.getItem(STORAGE_BAND_PIN) || '',
+    ghToken: localStorage.getItem(STORAGE_GH_TOKEN) || '',
+    authorId: localStorage.getItem(STORAGE_AUTHOR) || 'eunice',
   };
 
   // --- Utilities ---
@@ -719,10 +740,26 @@
     });
   }
 
-  // --- Persistence & URL Hash Sharing ---
+  // --- Persistence, GitHub Cloud Sync (data/band-planner.json) & URL Hash Sharing ---
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  function base64ToUtf8(b64) {
+    const clean = String(b64 || '').replace(/\s+/g, '');
+    const binary = atob(clean);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
   function serializeState() {
     return {
-      v: 1,
+      v: 2,
+      updated_at: new Date().toISOString(),
+      updated_by: state.authorId || 'band',
       gigMode: state.gigMode,
       marketScale: state.marketScale,
       candidates: state.candidates,
@@ -730,28 +767,73 @@
     };
   }
 
-  function saveLocalState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeState()));
-    } catch (err) {
-      console.warn('localStorage save failed:', err);
+  function updateSaveStatusUI() {
+    const pill = document.getElementById('save-status-pill');
+    const topBtn = document.getElementById('btn-cloud-save');
+    const drawerBtn = document.getElementById('btn-drawer-save');
+    const metaEl = document.getElementById('cloud-meta-info');
+
+    if (state.saving) {
+      if (pill) {
+        pill.textContent = '⏳ Saving...';
+        pill.className = 'p-pill warn';
+      }
+      if (topBtn) topBtn.disabled = true;
+      if (drawerBtn) drawerBtn.disabled = true;
+      return;
+    }
+
+    if (topBtn) {
+      topBtn.disabled = false;
+      topBtn.innerHTML = state.dirty
+        ? '💾 <span class="desktop-only">Save* / 保存*</span>'
+        : '💾 <span class="desktop-only">Save / 保存</span>';
+    }
+    if (drawerBtn) drawerBtn.disabled = false;
+
+    if (pill) {
+      if (state.dirty) {
+        pill.textContent = '● Unsaved / 未点保存';
+        pill.className = 'p-pill warn';
+      } else if (state.cloudSha) {
+        pill.textContent = '✓ Cloud Synced / 已同步';
+        pill.className = 'p-pill ok';
+      } else {
+        pill.textContent = 'Local / 本地模式';
+        pill.className = 'p-pill';
+      }
+    }
+
+    if (metaEl && state.cloudUpdatedAt) {
+      const ts = state.cloudUpdatedAt.replace('T', ' ').slice(0, 16) + ' UTC';
+      const who = state.cloudUpdatedBy ? formatAuthorLabel(state.cloudUpdatedBy) : '';
+      metaEl.textContent = `Last GitHub save / 上次云端保存: ${ts}${who ? ` (${who})` : ''}`;
     }
   }
 
+  function saveLocalState(markDirty = true) {
+    if (markDirty) {
+      state.dirty = true;
+    } else {
+      state.dirty = false;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeState()));
+      localStorage.setItem(STORAGE_DIRTY_KEY, state.dirty ? '1' : '0');
+    } catch (err) {
+      console.warn('localStorage save failed:', err);
+    }
+    updateSaveStatusUI();
+  }
+
   function encodeStateToHash(obj) {
-    const json = JSON.stringify(obj);
-    const bytes = new TextEncoder().encode(json);
-    let binary = '';
-    bytes.forEach((b) => { binary += String.fromCharCode(b); });
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return utf8ToBase64(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
   function decodeStateFromHash(b64url) {
     const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
     const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
-    const binary = atob(b64 + pad);
-    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
+    return JSON.parse(base64ToUtf8(b64 + pad));
   }
 
   function hydrateFromPayload(payload) {
@@ -780,42 +862,360 @@
     if (payload.marketScale === 'norm5' || payload.marketScale === 'raw75') {
       state.marketScale = payload.marketScale;
     }
+    if (payload.updated_at) state.cloudUpdatedAt = String(payload.updated_at);
+    if (payload.updated_by) state.cloudUpdatedBy = String(payload.updated_by);
     const sorted = getSortedCandidates(false);
     state.selectedId = sorted[0] ? sorted[0].song.id : null;
     return true;
   }
 
+  function applyUrlWorkerParam() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const w = (params.get('worker') || '').trim();
+      if (w && /^https?:\/\//i.test(w)) {
+        state.workerUrl = w.replace(/\/+$/, '');
+        state.cloudMode = 'worker';
+        localStorage.setItem(STORAGE_WORKER_URL, state.workerUrl);
+        localStorage.setItem(STORAGE_CLOUD_MODE, 'worker');
+      }
+    } catch (_e) {}
+  }
+
   function loadInitialState() {
+    applyUrlWorkerParam();
     // 1. Shared URL hash takes priority if present
     const hash = window.location.hash || '';
     if (hash.startsWith('#state=')) {
       try {
         const parsed = decodeStateFromHash(hash.slice('#state='.length));
         if (hydrateFromPayload(parsed)) {
-          saveLocalState();
+          saveLocalState(true);
           setSyncFeedback(
-            `Loaded ${state.candidates.length} songs from shared link! / 已从分享链接导入 ${state.candidates.length} 首候选曲！`
+            `Loaded ${state.candidates.length} songs from shared link — click 💾 Save to push to GitHub! / 已从分享链接导入 ${state.candidates.length} 首歌，点 💾 保存即可同步到云端！`
           );
-          return true;
+          return 'hash';
         }
       } catch (err) {
         console.warn('Invalid #state hash:', err);
       }
     }
 
-    // 2. Saved localStorage state
+    // 2. Saved localStorage state (kept if unsaved local draft exists, or as instant boot cache)
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (hydrateFromPayload(parsed) && state.candidates.length > 0) {
-          return true;
+          return state.dirty ? 'dirty_local' : 'clean_local';
         }
       }
     } catch (err) {
       console.warn('localStorage load failed:', err);
     }
-    return false;
+    return 'empty';
+  }
+
+  async function fetchCloudPlannerJson() {
+    const workerUrl = state.workerUrl.trim().replace(/\/+$/, '');
+    // 1. Cloudflare Worker GET (instant, no rate limit, returns sha + state)
+    if (state.cloudMode === 'worker' && workerUrl) {
+      try {
+        const resp = await fetch(workerUrl, { cache: 'no-store' });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.ok && data.state) {
+            return { sha: data.sha || '', state: data.state, source: 'worker' };
+          }
+        }
+      } catch (err) {
+        console.warn('Worker GET fallback to GitHub API:', err);
+      }
+    }
+
+    // 2. GitHub Contents API directly (zero CDN lag vs GitHub Pages; works unauthenticated on public repo)
+    try {
+      const headers = {
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      };
+      if (state.ghToken.trim()) {
+        headers.Authorization = `Bearer ${state.ghToken.trim()}`;
+      }
+      const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_FILE_PATH}?ref=${GITHUB_BRANCH}&t=${Date.now()}`;
+      const resp = await fetch(apiUrl, { headers, cache: 'no-store' });
+      if (resp.ok) {
+        const data = await resp.json();
+        const parsed = JSON.parse(base64ToUtf8(data.content || ''));
+        return { sha: data.sha || '', state: parsed, source: 'github_api' };
+      }
+    } catch (err) {
+      console.warn('GitHub Contents API GET fallback to static file:', err);
+    }
+
+    // 3. Static relative file fallback (data/band-planner.json)
+    try {
+      const resp = await fetch(`${GITHUB_FILE_PATH}?t=${Date.now()}`, { cache: 'no-store' });
+      if (resp.ok) {
+        const parsed = await resp.json();
+        return { sha: '', state: parsed, source: 'static' };
+      }
+    } catch (err) {
+      console.warn('Static data/band-planner.json fetch failed:', err);
+    }
+    return null;
+  }
+
+  async function loadCloudPlannerState(forceReplace = false) {
+    const cloud = await fetchCloudPlannerJson();
+    if (!cloud || !cloud.state) {
+      if (!state.candidates.length) {
+        state.candidates = buildStarterCandidates();
+        const sorted = getSortedCandidates(false);
+        state.selectedId = sorted[0] ? sorted[0].song.id : null;
+        saveLocalState(false);
+      }
+      updateSaveStatusUI();
+      renderAll();
+      return false;
+    }
+
+    state.cloudSha = cloud.sha || state.cloudSha;
+
+    // Keep user's unsaved local draft on initial load unless they explicitly clicked Reload Cloud
+    if (!forceReplace && state.dirty && state.candidates.length > 0) {
+      updateSaveStatusUI();
+      setSyncFeedback(
+        'Kept your unsaved local edits. Click 💾 Save to push to GitHub, or ↻ Reload Cloud to pull latest. / 保留了你本地未上传的修改：点 💾 保存到云端，或点 ↻ 拉取云端最新。'
+      );
+      return true;
+    }
+
+    hydrateFromPayload(cloud.state);
+    saveLocalState(false);
+    renderAll();
+    if (forceReplace) {
+      setSyncFeedback(
+        `Reloaded ${state.candidates.length} songs from GitHub (data/band-planner.json)! / 已从 GitHub 拉取最新 ${state.candidates.length} 首候选曲！`
+      );
+    }
+    return true;
+  }
+
+  async function saveToCloud(forceOverwrite = false) {
+    // Sync inputs from drawer before saving
+    syncCloudInputsToState();
+
+    const mode = state.cloudMode;
+    const workerUrl = state.workerUrl.trim().replace(/\/+$/, '');
+    const pin = state.bandPin.trim();
+    const ghToken = state.ghToken.trim();
+
+    if (mode === 'worker' && (!workerUrl || !pin)) {
+      document.getElementById('sync-drawer')?.classList.add('open');
+      setSyncFeedback(
+        'Enter the Band PIN once to save to GitHub (your device will remember it)! / 首次保存请输入一次乐队口令（本机会自动记住）！',
+        true
+      );
+      (workerUrl ? document.getElementById('cloud-band-pin') : document.getElementById('cloud-worker-url'))?.focus();
+      return;
+    }
+    if (mode === 'github' && !ghToken) {
+      document.getElementById('sync-drawer')?.classList.add('open');
+      setSyncFeedback(
+        'Paste a GitHub Fine-Grained Token (scoped ONLY to band_involution Contents R/W) to save! / 请先粘贴仅限本仓库读写权限的 GitHub Token！',
+        true
+      );
+      document.getElementById('cloud-gh-token')?.focus();
+      return;
+    }
+
+    state.saving = true;
+    updateSaveStatusUI();
+    setSyncFeedback('Saving to GitHub data/band-planner.json... / 正在保存到 GitHub 云端...');
+
+    const payloadState = serializeState();
+    const authorMember = MEMBERS.find((m) => m.id === state.authorId);
+    const authorName = authorMember ? authorMember.name : 'band';
+
+    try {
+      if (mode === 'worker') {
+        const resp = await fetch(workerUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pin,
+            sha: state.cloudSha || undefined,
+            force: Boolean(forceOverwrite),
+            author: authorName,
+            state: payloadState,
+          }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.status === 409 && data.conflict) {
+          state.saving = false;
+          updateSaveStatusUI();
+          const reload = window.confirm(
+            'Another bandmate saved newer changes to GitHub while your page was open!\n\nClick OK to reload their latest version (recommended), or Cancel to keep your edits.\n\n有队友刚保存了更新版本！点「确定」先拉取队友最新数据（推荐），点「取消」保留你当前页面内容。'
+          );
+          if (reload) {
+            if (data.latest_state) {
+              state.cloudSha = data.latest_sha || '';
+              hydrateFromPayload(data.latest_state);
+              saveLocalState(false);
+              renderAll();
+            } else {
+              await loadCloudPlannerState(true);
+            }
+            setSyncFeedback('Reloaded bandmate’s latest version! Please re-apply your edits & Save. / 已拉取队友最新版，请补上你的修改后再点保存。');
+          } else {
+            const force = window.confirm(
+              'Force overwrite GitHub with your version? / 确定要用你的版本强行覆盖云端吗？'
+            );
+            if (force) await saveToCloud(true);
+          }
+          return;
+        }
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || `Worker HTTP ${resp.status}`);
+        }
+        state.cloudSha = data.sha || state.cloudSha;
+        state.cloudUpdatedAt = payloadState.updated_at;
+        state.cloudUpdatedBy = state.authorId;
+        state.saving = false;
+        saveLocalState(false);
+        setSyncFeedback(
+          `Saved ${state.candidates.length} songs to GitHub (data/band-planner.json)! Everyone sees this immediately. / 已保存 ${state.candidates.length} 首歌到 GitHub 云端，全队打开即同步！`
+        );
+        return;
+      }
+
+      // Direct GitHub Contents API mode (Fine-Grained PAT scoped only to band_involution Contents R/W)
+      const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_FILE_PATH}`;
+      const ghHeaders = {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${ghToken}`,
+        'Content-Type': 'application/json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      };
+
+      // Check latest remote SHA first for safe conflict detection
+      let remoteSha = state.cloudSha;
+      const headResp = await fetch(`${apiUrl}?ref=${GITHUB_BRANCH}&t=${Date.now()}`, {
+        headers: ghHeaders,
+        cache: 'no-store',
+      });
+      if (headResp.ok) {
+        const headData = await headResp.json();
+        if (state.cloudSha && headData.sha && headData.sha !== state.cloudSha && !forceOverwrite) {
+          state.saving = false;
+          updateSaveStatusUI();
+          const reload = window.confirm(
+            'Another bandmate saved newer changes to GitHub!\n\nClick OK to reload latest (recommended), or Cancel to overwrite.\n\n有队友刚保存了新版！点「确定」先拉取最新（推荐），点「取消」决定是否覆盖。'
+          );
+          if (reload) {
+            await loadCloudPlannerState(true);
+            return;
+          }
+          if (!window.confirm('Force overwrite GitHub with your version? / 确定强行覆盖云端吗？')) {
+            return;
+          }
+        }
+        remoteSha = headData.sha || remoteSha;
+      }
+
+      const prettyJson = `${JSON.stringify(payloadState, null, 2)}\n`;
+      const putBody = {
+        message: `chore(planner): update ratings & comments by ${authorName}`,
+        content: utf8ToBase64(prettyJson),
+        branch: GITHUB_BRANCH,
+      };
+      if (remoteSha) putBody.sha = remoteSha;
+
+      const putResp = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: ghHeaders,
+        body: JSON.stringify(putBody),
+      });
+      const putData = await putResp.json().catch(() => ({}));
+      if (!putResp.ok) {
+        throw new Error(putData.message || `GitHub PUT HTTP ${putResp.status}`);
+      }
+
+      state.cloudSha = (putData.content && putData.content.sha) || remoteSha;
+      state.cloudUpdatedAt = payloadState.updated_at;
+      state.cloudUpdatedBy = state.authorId;
+      state.saving = false;
+      saveLocalState(false);
+      setSyncFeedback(
+        `Committed ${state.candidates.length} songs to GitHub (data/band-planner.json)! / 已提交保存 ${state.candidates.length} 首歌到 GitHub 云端！`
+      );
+    } catch (err) {
+      state.saving = false;
+      updateSaveStatusUI();
+      setSyncFeedback(`Save failed: ${err.message} / 保存失败，请检查链接、口令或 Token 权限`, true);
+      document.getElementById('sync-drawer')?.classList.add('open');
+    }
+  }
+
+  function syncCloudInputsToState() {
+    const modeSel = document.getElementById('cloud-mode-select');
+    const wInput = document.getElementById('cloud-worker-url');
+    const pInput = document.getElementById('cloud-band-pin');
+    const tInput = document.getElementById('cloud-gh-token');
+    const aSel = document.getElementById('cloud-author-select');
+    if (modeSel) {
+      state.cloudMode = modeSel.value === 'github' ? 'github' : 'worker';
+      localStorage.setItem(STORAGE_CLOUD_MODE, state.cloudMode);
+    }
+    if (wInput) {
+      state.workerUrl = wInput.value.trim() || DEFAULT_WORKER_URL;
+      localStorage.setItem(STORAGE_WORKER_URL, state.workerUrl);
+    }
+    if (pInput) {
+      state.bandPin = pInput.value.trim();
+      localStorage.setItem(STORAGE_BAND_PIN, state.bandPin);
+    }
+    if (tInput) {
+      state.ghToken = tInput.value.trim();
+      localStorage.setItem(STORAGE_GH_TOKEN, state.ghToken);
+    }
+    if (aSel && aSel.value) {
+      state.authorId = aSel.value;
+      localStorage.setItem(STORAGE_AUTHOR, state.authorId);
+    }
+  }
+
+  function initCloudConfigUI() {
+    const authorSel = document.getElementById('cloud-author-select');
+    if (authorSel && authorSel.options.length === 0) {
+      authorSel.innerHTML = MEMBERS.map(
+        (m) => `<option value="${m.id}">${m.emoji} Save as ${escapeHtml(m.name)}</option>`
+      ).join('');
+      authorSel.value = MEMBERS.some((m) => m.id === state.authorId) ? state.authorId : 'eunice';
+    }
+    const modeSel = document.getElementById('cloud-mode-select');
+    const wRow = document.getElementById('cloud-worker-row');
+    const gRow = document.getElementById('cloud-github-row');
+    const wInput = document.getElementById('cloud-worker-url');
+    const pInput = document.getElementById('cloud-band-pin');
+    const tInput = document.getElementById('cloud-gh-token');
+
+    if (modeSel) modeSel.value = state.cloudMode;
+    if (wInput) wInput.value = state.workerUrl;
+    if (pInput) pInput.value = state.bandPin;
+    if (tInput) tInput.value = state.ghToken;
+
+    const toggleRows = () => {
+      const isGh = (modeSel ? modeSel.value : state.cloudMode) === 'github';
+      if (wRow) wRow.style.display = isGh ? 'none' : 'flex';
+      if (gRow) gRow.style.display = isGh ? 'flex' : 'none';
+    };
+    toggleRows();
+    modeSel?.addEventListener('change', () => {
+      syncCloudInputsToState();
+      toggleRows();
+    });
   }
 
   // --- Load Radar Snapshot (174-song DB + songs.html repertoire) ---
@@ -854,9 +1254,9 @@
         state.candidates = buildStarterCandidates();
         const sorted = getSortedCandidates(false);
         state.selectedId = sorted[0] ? sorted[0].song.id : null;
-        saveLocalState();
+        saveLocalState(false);
       } else if (refreshed) {
-        saveLocalState();
+        saveLocalState(state.dirty);
       }
 
       populateRepertoireDropdown();
@@ -2532,9 +2932,27 @@
 
   // --- Wire All Events ---
   function bindEvents() {
-    // Export & Share Drawer
+    // Cloud Save & Export Drawer
+    initCloudConfigUI();
     document.getElementById('btn-toggle-sync')?.addEventListener('click', () => {
       document.getElementById('sync-drawer')?.classList.toggle('open');
+    });
+    document.getElementById('btn-cloud-save')?.addEventListener('click', () => saveToCloud(false));
+    document.getElementById('btn-drawer-save')?.addEventListener('click', () => saveToCloud(false));
+    document.getElementById('btn-cloud-reload')?.addEventListener('click', async () => {
+      if (state.dirty && !window.confirm('Discard your unsaved local edits and reload latest from GitHub? / 确定放弃本地未上传的修改，拉取 GitHub 云端最新版吗？')) {
+        return;
+      }
+      await loadCloudPlannerState(true);
+    });
+    ['cloud-worker-url', 'cloud-band-pin', 'cloud-gh-token', 'cloud-author-select'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', syncCloudInputsToState);
+    });
+    document.getElementById('cloud-author-select')?.addEventListener('change', () => {
+      const cmtAuthor = document.getElementById('ed-comment-author');
+      if (cmtAuthor && MEMBERS.some((m) => m.id === state.authorId)) {
+        cmtAuthor.value = state.authorId;
+      }
     });
 
     document.getElementById('btn-copy-tsv')?.addEventListener('click', () => {
@@ -2833,15 +3251,27 @@
       if (!isMobileViewport() && state.mobileSheetOpen) closeMobileSheet();
       renderMatrixSvg();
     });
+
+    window.addEventListener('beforeunload', (ev) => {
+      if (state.dirty) {
+        ev.preventDefault();
+        ev.returnValue = '';
+      }
+    });
   }
 
   // --- Boot ---
-  function init() {
+  async function init() {
     initThemeSwitcher();
     bindEvents();
-    loadInitialState();
+    const initMode = loadInitialState();
     renderAll();
-    loadRadarSnapshot();
+    updateSaveStatusUI();
+    // Always load canonical data/band-planner.json from GitHub unless user opened a #state= share URL
+    if (initMode !== 'hash') {
+      await loadCloudPlannerState(false);
+    }
+    await loadRadarSnapshot();
   }
 
   if (document.readyState === 'loading') {

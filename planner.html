@@ -974,13 +974,15 @@
         <a href="index.html" class="planner-brand" title="Back to !NVOLUTION">
           <img src="logos/involution%20band%20logo%20bright.png" alt="!NVOLUTION" class="logo-img">
         </a>
-        <span class="p-pill accent desktop-only">// BAND_PLANNER (1D·1K·1G·1B·2V·3Vo)</span>
-        <span id="radar-sync-pill" class="p-pill warn">Loading Radar...</span>
+        <span class="p-pill accent desktop-only">// BAND_PLANNER</span>
+        <span id="radar-sync-pill" class="p-pill warn desktop-only">Loading Radar...</span>
+        <span id="save-status-pill" class="p-pill warn" title="Cloud Sync Status / 云端保存状态">Loading Cloud...</span>
       </div>
-      <div style="display: flex; align-items: center; gap: 0.45rem;">
-        <button id="btn-open-rubric" class="p-btn" type="button" title="Scoring Formula & Rubric (English)">📖 <span class="desktop-only">Scoring Rubric</span></button>
-        <a href="radar.html" class="p-btn" title="Trend Radar / 趋势雷达">📡 <span class="desktop-only">Trend Radar / 趋势雷达</span></a>
-        <button id="btn-toggle-sync" class="p-btn" type="button" title="Export & Share / 导出与分享">📤 <span class="desktop-only">Export &amp; Share / 导出分享</span></button>
+      <div style="display: flex; align-items: center; gap: 0.4rem;">
+        <button id="btn-cloud-save" class="p-btn primary" type="button" title="Save to GitHub data/band-planner.json / 保存到云端">💾 <span class="desktop-only">Save / 保存</span></button>
+        <button id="btn-open-rubric" class="p-btn" type="button" title="Scoring Formula & Rubric (English)">📖 <span class="desktop-only">Rubric</span></button>
+        <a href="radar.html" class="p-btn" title="Trend Radar / 趋势雷达">📡 <span class="desktop-only">Radar</span></a>
+        <button id="btn-toggle-sync" class="p-btn" type="button" title="Cloud Save & Export / 云端设置与导出">⚙ <span class="desktop-only">Cloud &amp; Export</span></button>
         <div class="theme-switcher" id="theme-switcher">
           <button class="theme-btn" data-theme="dark" aria-label="Dark Theme" title="Dark Theme"></button>
           <button class="theme-btn" data-theme="bright" aria-label="Bright Theme" title="Bright Theme"></button>
@@ -993,11 +995,34 @@
   <main class="planner-main">
     <div class="container">
 
-      <!-- Collapsible Export & Share Drawer (Zero-Permission Local + TSV + Share Link) -->
+      <!-- Collapsible Cloud Save (GitHub data/band-planner.json) & Offline Export Drawer -->
       <section class="p-panel sync-drawer" id="sync-drawer">
         <div class="sync-row">
+          <strong class="p-meta" style="color: var(--text-primary);">☁️ CLOUD SAVE TO GITHUB (<code>data/band-planner.json</code>) / 保存到 GitHub 云端:</strong>
+          <select id="cloud-author-select" class="p-select" style="padding: 0.34rem 0.5rem; font-size: 0.78rem;" title="Commit author name / 保存署名"></select>
+          <select id="cloud-mode-select" class="p-select" style="padding: 0.34rem 0.5rem; font-size: 0.78rem;">
+            <option value="worker">⚡ Cloudflare Worker + PIN (All 9 Members / 全员口令模式)</option>
+            <option value="github">🔑 GitHub Fine-Grained Token (Direct / 直连模式)</option>
+          </select>
+        </div>
+        <div class="sync-row" id="cloud-worker-row">
+          <input id="cloud-worker-url" type="url" class="p-input" style="flex: 1; min-width: 220px;"
+            placeholder="Cloudflare Worker URL (e.g. https://involution-planner.xxx.workers.dev)">
+          <input id="cloud-band-pin" type="password" class="p-input" style="width: 155px;"
+            placeholder="Band PIN / 乐队口令">
+        </div>
+        <div class="sync-row" id="cloud-github-row" style="display: none;">
+          <input id="cloud-gh-token" type="password" class="p-input" style="flex: 1; min-width: 240px;"
+            placeholder="Fine-Grained GitHub Token (scoped ONLY to band_involution Contents R/W — stored locally only)">
+        </div>
+        <div class="sync-row">
+          <button id="btn-drawer-save" class="p-btn primary" type="button">💾 Save to GitHub / 保存到云端</button>
+          <button id="btn-cloud-reload" class="p-btn" type="button">↻ Reload Latest Cloud / 拉取云端最新</button>
+          <span class="p-meta" id="cloud-meta-info">Credentials stay only in your browser localStorage / 凭证仅保存在本机浏览器</span>
+        </div>
+        <div class="sync-row" style="padding-top: 0.6rem; border-top: 1px dashed var(--glass-border);">
           <strong class="p-meta" style="color: var(--text-primary);">EXPORT &amp; SHARE / 导出与分享:</strong>
-          <button id="btn-copy-tsv" class="p-btn primary" type="button">📋 Copy for Google Sheets (TSV) / 复制粘贴到表格</button>
+          <button id="btn-copy-tsv" class="p-btn" type="button">📋 Copy for Google Sheets (TSV) / 复制表格</button>
           <button id="btn-share-link" class="p-btn" type="button">🔗 Copy Share URL / 复制分享链接</button>
           <button id="btn-export-json" class="p-btn" type="button">⬇ Export JSON / 导出</button>
           <label class="p-btn" style="cursor: pointer;">
@@ -1485,6 +1510,6 @@
     <button id="mnav-setlist" class="mobile-nav-btn" type="button">🎤 Setlist / 歌单</button>
   </nav>
 
-  <script src="planner.js?v=20261207-4"></script>
+  <script src="planner.js?v=20261207-6"></script>
 </body>
 </html>

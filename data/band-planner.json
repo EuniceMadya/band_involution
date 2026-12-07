@@ -1,10 +1,76 @@
 {
   "v": 2,
-  "updated_at": "2026-12-07T10:04:07.502Z",
+  "updated_at": "2026-12-07T10:11:50.144Z",
   "updated_by": "eunice",
   "gigMode": "balanced",
   "marketScale": "raw75",
   "candidates": [
+    {
+      "id": "cand-mxd41zm9-yh1ey",
+      "radar_entity_id": "",
+      "title": "サインはB -アイ Solo Ver.-",
+      "artist": "B小町 アイ(CV:高橋李依)",
+      "tie_in": "Anime",
+      "origins": [
+        "member"
+      ],
+      "fan_requests": 0,
+      "market_os": 4.4,
+      "market_cn": 4,
+      "auto_os": 4.4,
+      "auto_cn": 4,
+      "market_manual": false,
+      "market_source": "Live Auto / 实时多维测算",
+      "market_breakdown": "iTunes AU #1 · iTunes JP #4 · Anime",
+      "suitability": 0,
+      "identity": 0,
+      "hype": 0,
+      "feasibility": 0,
+      "votes": [],
+      "hl_violins": false,
+      "hl_vocals": false,
+      "hl_choreo": false,
+      "bonus_sheets": false,
+      "bonus_sequel": false,
+      "bonus_gap": false,
+      "bottleneck": "",
+      "youtube_url": "",
+      "notes": "",
+      "comments": []
+    },
+    {
+      "id": "cand-mxd3yuyu-zgshk",
+      "radar_entity_id": "",
+      "title": "Watashiwa Watashino Kotoga Suki",
+      "artist": "TAKANE NO NADESHIKO",
+      "tie_in": "J-Pop",
+      "origins": [
+        "member"
+      ],
+      "fan_requests": 0,
+      "market_os": 3.9,
+      "market_cn": 2.9,
+      "auto_os": 3.9,
+      "auto_cn": 2.9,
+      "market_manual": false,
+      "market_source": "Live Auto / 实时多维测算",
+      "market_breakdown": "iTunes AU #1 · J-Pop",
+      "suitability": 0,
+      "identity": 0,
+      "hype": 0,
+      "feasibility": 0,
+      "votes": [],
+      "hl_violins": false,
+      "hl_vocals": false,
+      "hl_choreo": false,
+      "bonus_sheets": false,
+      "bonus_sequel": false,
+      "bonus_gap": false,
+      "bottleneck": "",
+      "youtube_url": "",
+      "notes": "",
+      "comments": []
+    },
     {
       "id": "cand-mxd2iv6b-sw772",
       "radar_entity_id": "",
@@ -630,24 +696,5 @@
       "comments": []
     }
   ],
-  "setlist": [
-    {
-      "uid": "rep-mxcwexhy-02cq1",
-      "songId": "rep-1",
-      "title": "Call of Silence",
-      "artist": "Hiroyuki Sawano",
-      "source": "repertoire",
-      "role": "opener",
-      "os": 4,
-      "cn": 4.2,
-      "identity": 4,
-      "feasibility": 5,
-      "hl_violins": true,
-      "hl_vocals": true,
-      "origins": [
-        "popular"
-      ],
-      "youtube_url": ""
-    }
-  ]
+  "setlist": []
 }

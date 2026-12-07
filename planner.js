@@ -331,6 +331,21 @@
       }));
   }
 
+  function sanitizeExternalUrl(url) {
+    const u = String(url || '').trim();
+    if (/^https?:\/\//i.test(u)) return u;
+    return '';
+  }
+
+  function getSongYoutubeHref(song) {
+    const custom = sanitizeExternalUrl(song && song.youtube_url);
+    if (custom) return custom;
+    const title = String((song && song.title) || '').trim();
+    const artist = String((song && song.artist) || '').replace(/^(Custom|Unknown Artist|IG Fan Request).*$/i, '').trim();
+    const q = `${title} ${artist}`.trim() || 'anime song';
+    return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+  }
+
   function normalizeCandidate(raw) {
     const votes = Array.isArray(raw.votes)
       ? raw.votes.filter((v) => MEMBERS.some((m) => m.id === v))
@@ -367,6 +382,7 @@
       bonus_sequel: Boolean(raw.bonus_sequel),
       bonus_gap: Boolean(raw.bonus_gap),
       bottleneck: String(raw.bottleneck || ''),
+      youtube_url: sanitizeExternalUrl(raw.youtube_url),
       notes: String(raw.notes || ''),
       comments: normalizeComments(raw.comments),
     };
@@ -856,6 +872,7 @@
         hl_violins: Boolean(item.hl_violins),
         hl_vocals: Boolean(item.hl_vocals),
         origins: normalizeOrigins(item.origins, item.origin),
+        youtube_url: sanitizeExternalUrl(item.youtube_url),
       }));
     }
     if (GIG_MODES[payload.gigMode]) state.gigMode = payload.gigMode;
@@ -1671,6 +1688,7 @@
             <div style="min-width: 0;">
               <div style="font-weight: 800; font-size: 0.9rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                 ${escapeHtml(item.title)}
+                <a class="yt-chip" href="${escapeHtml(getSongYoutubeHref(item))}" target="_blank" rel="noopener noreferrer" title="Preview on YouTube / 新窗口试听">▶ YT</a>
                 ${item.has_sequel ? '<span class="p-pill accent" style="font-size: 0.62rem; margin-left: 0.3rem;">⏳ Sequel</span>' : ''}
               </div>
               <div class="p-meta" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
@@ -1990,6 +2008,7 @@
               <div style="min-width: 0;">
                 <div class="cand-title">
                   ${escapeHtml(song.title)}
+                  <a class="yt-chip" href="${escapeHtml(getSongYoutubeHref(song))}" target="_blank" rel="noopener noreferrer" title="${song.youtube_url ? 'Open saved YouTube link / 打开指定油管视频' : 'Search song on YouTube / 新窗口在油管试听'}">▶ YT</a>
                   ${renderOriginBadgesHtml(song.origins, song.fan_requests)}
                   ${inSet ? '<span class="p-pill ok" style="font-size: 0.6rem; padding: 0.06rem 0.36rem; margin-left: 0.2rem;">🎤 Setlist</span>' : ''}
                 </div>
@@ -2018,6 +2037,10 @@
         `;
       })
       .join('');
+
+    container.querySelectorAll('.yt-chip').forEach((a) => {
+      a.addEventListener('click', (ev) => ev.stopPropagation());
+    });
 
     container.querySelectorAll('[data-cand-id]').forEach((card) => {
       card.addEventListener('click', () => {
@@ -2068,7 +2091,12 @@
         `${song.artist}${song.tie_in ? ` · ${song.tie_in}` : ''} · Raw Sum / 原始分: ${metrics.rawPointsSum.toFixed(1)}`;
     }
 
-    // Setlist toggle button
+    // YouTube link button + Setlist toggle button
+    const ytBtn = document.getElementById('ed-yt-link');
+    if (ytBtn) {
+      ytBtn.href = getSongYoutubeHref(song);
+      ytBtn.textContent = song.youtube_url ? '▶ YouTube MV' : '▶ YouTube';
+    }
     const inSetlist = state.setlist.some((s) => s.source === 'candidate' && s.songId === song.id);
     const setBtn = document.getElementById('btn-toggle-setlist');
     if (setBtn) {
@@ -2161,7 +2189,9 @@
       btn.classList.toggle('active', Boolean(song[flag]));
     });
 
-    // Bottleneck & Notes
+    // YouTube URL, Bottleneck & Notes
+    const ytInput = document.getElementById('ed-youtube-url');
+    if (ytInput && document.activeElement !== ytInput) ytInput.value = song.youtube_url || '';
     const bnEl = document.getElementById('ed-bottleneck');
     if (bnEl && bnEl.value !== song.bottleneck) bnEl.value = song.bottleneck || '';
     const notesEl = document.getElementById('ed-notes');
@@ -2247,6 +2277,7 @@
         slot.hl_violins = song.hl_violins;
         slot.hl_vocals = song.hl_vocals;
         slot.origins = [...song.origins];
+        slot.youtube_url = song.youtube_url || '';
       }
     });
   }
@@ -2512,6 +2543,7 @@
         hl_violins: song.hl_violins,
         hl_vocals: song.hl_vocals,
         origins: [...song.origins],
+        youtube_url: song.youtube_url || '',
       });
     }
     saveLocalState();
@@ -2579,7 +2611,7 @@
               <span class="p-meta" style="font-weight: 800; text-align: center;">${i + 1}</span>
               <div style="min-width: 0;">
                 <div style="font-weight: 800; font-size: 0.88rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                  ${escapeHtml(slot.title)} ${srcTag}
+                  ${escapeHtml(slot.title)} <a class="yt-chip" href="${escapeHtml(getSongYoutubeHref(slot))}" target="_blank" rel="noopener noreferrer">▶ YT</a> ${srcTag}
                 </div>
                 <div class="p-meta" style="font-size: 0.7rem;">
                   ${escapeHtml(slot.artist)} · OS ${Number(slot.os).toFixed(1)} · CN ${Number(slot.cn).toFixed(1)}
@@ -2762,6 +2794,7 @@
       'Bottleneck',
       'Notes',
       'Comments',
+      'YouTube',
     ];
     const rows = [headers.join('\t')];
     getSortedCandidates(false).forEach(({ song, metrics }, idx) => {
@@ -2802,6 +2835,7 @@
         song.bottleneck,
         song.notes,
         commentsStr,
+        getSongYoutubeHref(song),
       ].map((v) => String(v ?? '').replace(/[\t\r\n]+/g, ' '));
       rows.push(cols.join('\t'));
     });
@@ -3161,6 +3195,21 @@
         song[flag] = !song[flag];
         onSongMutated();
       });
+    });
+
+    document.getElementById('ed-youtube-url')?.addEventListener('input', (ev) => {
+      const song = getSelectedSong();
+      if (!song) return;
+      song.youtube_url = sanitizeExternalUrl(ev.target.value);
+      syncSetlistFromCandidate(song);
+      const ytBtn = document.getElementById('ed-yt-link');
+      if (ytBtn) {
+        ytBtn.href = getSongYoutubeHref(song);
+        ytBtn.textContent = song.youtube_url ? '▶ YouTube MV' : '▶ YouTube';
+      }
+      saveLocalState();
+      renderCandidateList();
+      renderSetlistStage();
     });
 
     document.getElementById('ed-bottleneck')?.addEventListener('change', (ev) => {

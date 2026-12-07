@@ -85,6 +85,38 @@
     .p-btn.primary { background: var(--accent-gradient); color: #ffffff; border-color: transparent; }
     .p-btn.primary:hover { opacity: 0.92; color: #ffffff; }
     .p-btn.danger:hover { border-color: #ef4444; color: #ef4444; }
+    .p-btn.yt-btn {
+      border-color: rgba(239, 68, 68, 0.48);
+      color: #f87171;
+      background: rgba(239, 68, 68, 0.1);
+    }
+    .p-btn.yt-btn:hover {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+    }
+    .yt-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.18rem;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 0.08rem 0.42rem;
+      border-radius: 999px;
+      text-decoration: none;
+      vertical-align: middle;
+      white-space: nowrap;
+      color: #f87171;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.38);
+      transition: var(--transition-fast);
+    }
+    .yt-chip:hover {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: #ef4444;
+      color: #ffffff;
+    }
 
     .p-input, .p-select {
       background: var(--bg-secondary);
@@ -1147,6 +1179,7 @@
                 <div class="p-meta" id="ed-sub" style="margin-top: 0.18rem;"></div>
               </div>
               <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                <a id="ed-yt-link" class="p-btn yt-btn" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" title="Open on YouTube in a new tab / 新窗口打开油管">▶ YouTube</a>
                 <button id="btn-toggle-setlist" class="p-btn primary" type="button">＋ Add to Setlist / 加入歌单</button>
                 <button id="btn-delete-song" class="p-btn danger" type="button" title="Remove / 移除">🗑</button>
               </div>
@@ -1261,6 +1294,11 @@
                 <button type="button" class="toggle-pill" data-flag="bonus_gap">🎯 Slot Gap / 补歌单空缺 (+1)</button>
               </div>
             </div>
+
+            <label class="p-meta" style="display: flex; flex-direction: column; gap: 0.25rem;">
+              ▶ YouTube Reference Link / 油管参考链接 (optional — blank auto-searches YouTube / 可选，留空自动搜油管):
+              <input id="ed-youtube-url" type="url" class="p-input" placeholder="https://www.youtube.com/watch?v=... (optional / 可粘贴指定 MV 或翻弹链接)">
+            </label>
 
             <div style="display: grid; grid-template-columns: minmax(140px, 0.7fr) minmax(0, 1.3fr); gap: 0.55rem;">
               <label class="p-meta" style="display: flex; flex-direction: column; gap: 0.25rem;">
@@ -1510,6 +1548,6 @@
     <button id="mnav-setlist" class="mobile-nav-btn" type="button">🎤 Setlist / 歌单</button>
   </nav>
 
-  <script src="planner.js?v=20261207-7"></script>
+  <script src="planner.js?v=20261207-8"></script>
 </body>
 </html>

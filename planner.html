@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Band Song Planner &amp; Setlist Health | !NVOLUTION</title>
+  <link rel="shortcut icon" type="image/png" href="logos/involution%20band%20logo%20dark.png">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .planner-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 0.65rem 0;
+    }
+    .planner-topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      flex-wrap: nowrap;
+    }
+    .planner-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+    }
+    .planner-brand img {
+      height: 26px;
+      filter: var(--logo-shadow);
+    }
+    .p-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.2rem 0.58rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.04);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .p-pill.ok { border-color: rgba(16, 185, 129, 0.5); color: #10b981; }
+    .p-pill.warn { border-color: rgba(245, 158, 11, 0.5); color: #f59e0b; }
+    .p-pill.err { border-color: rgba(239, 68, 68, 0.5); color: #ef4444; }
+    .p-pill.accent { border-color: var(--accent-primary); color: var(--accent-primary); }
+
+    .planner-main {
+      padding: 1.25rem 0 4rem;
+    }
+    .p-panel {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 1.05rem 1.2rem;
+      box-shadow: var(--glass-shadow);
+    }
+    .p-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.42rem 0.78rem;
+      border-radius: 8px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: var(--transition-fast);
+      white-space: nowrap;
+    }
+    .p-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+    .p-btn.primary { background: var(--accent-gradient); color: #ffffff; border-color: transparent; }
+    .p-btn.primary:hover { opacity: 0.92; color: #ffffff; }
+    .p-btn.danger:hover { border-color: #ef4444; color: #ef4444; }
+
+    .p-input, .p-select {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 0.44rem 0.7rem;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      outline: none;
+      transition: var(--transition-fast);
+    }
+    .p-input:focus, .p-select:focus { border-color: var(--accent-primary); }
+    .p-meta {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+    }
+    .p-title {
+      font-family: var(--font-headings);
+      font-size: 0.94rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    /* Collapsible Sync & Export Drawer */
+    .sync-drawer {
+      display: none;
+      margin-bottom: 1rem;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+    .sync-drawer.open { display: flex; }
+    .sync-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Search & Auto-Score Bar */
+    .search-hero {
+      margin-bottom: 1.05rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .search-input-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .search-results-tray {
+      display: none;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding-top: 0.65rem;
+      border-top: 1px dashed var(--glass-border);
+      max-height: 310px;
+      overflow-y: auto;
+    }
+    .search-results-tray.open { display: flex; }
+    .search-res-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.58rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+    }
+    .market-mini-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      white-space: nowrap;
+    }
+
+    /* Controls & Gig Mode Strip */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.05rem;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 0.2rem;
+      gap: 0.2rem;
+      flex-wrap: wrap;
+    }
+    .seg-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 0.4rem 0.78rem;
+      border-radius: 7px;
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      white-space: nowrap;
+    }
+    .seg-tab:hover { color: var(--text-primary); }
+    .seg-tab.active { background: var(--accent-gradient); color: #ffffff; }
+
+    /* Main Workspace Tabs (Desktop: Pool + Matrix side-by-side; Setlist tab switchable) */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 1.02fr) minmax(380px, 1.08fr);
+      gap: 1.15rem;
+      align-items: start;
+    }
+    .stage-grid.hidden-view { display: none; }
+    .setlist-stage {
+      display: none;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(320px, 0.95fr);
+      gap: 1.15rem;
+      align-items: start;
+    }
+    .setlist-stage.active-view { display: grid; }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Candidate Pool List */
+    .cand-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      max-height: 760px;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+    }
+    .cand-card {
+      padding: 0.75rem 0.85rem;
+      border-radius: 11px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      cursor: pointer;
+      transition: var(--transition-fast);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .cand-card:hover { border-color: var(--accent-primary); }
+    .cand-card.selected {
+      border-color: var(--accent-primary);
+      background: rgba(230, 25, 0, 0.11);
+      box-shadow: 0 0 0 1px var(--accent-primary);
+    }
+    .cand-top {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 0.55rem;
+    }
+    .cand-rank {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+      text-align: center;
+      padding-top: 0.1rem;
+    }
+    .cand-rank.top3 { color: var(--accent-cyan); }
+    .cand-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+    .cand-sub {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-top: 0.12rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cand-score-col {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.18rem;
+    }
+    .cand-total {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .tier-chip {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.1rem 0.42rem;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .tier-lock { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .tier-quick { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .tier-stretch { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+    .tier-warn { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .tier-park { background: rgba(148, 163, 184, 0.18); color: #94a3b8; }
+
+    /* Song Origin Tags: Popular Song / Member Pick / Fan's Pick */
+    .origin-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      padding: 0.08rem 0.42rem;
+      border-radius: 999px;
+      vertical-align: middle;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .origin-popular {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .origin-member {
+      background: rgba(168, 85, 247, 0.16);
+      color: #c084fc;
+      border-color: rgba(168, 85, 247, 0.35);
+    }
+    .origin-fan {
+      background: rgba(236, 72, 153, 0.18);
+      color: #f472b6;
+      border-color: rgba(236, 72, 153, 0.4);
+    }
+    .tag-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 0.32rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.65rem;
+    }
+    .fan-import-box {
+      display: none;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-top: 0.65rem;
+      border-top: 1px dashed var(--glass-border);
+    }
+    .fan-import-box.open { display: flex; }
+    .fan-textarea {
+      width: 100%;
+      min-height: 82px;
+      resize: vertical;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      outline: none;
+    }
+    .fan-textarea:focus { border-color: #f472b6; }
+    @media (max-width: 900px) {
+      .fan-textarea { font-size: 16px; }
+    }
+
+    .cand-bottom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      padding-left: 34px;
+    }
+    .emoji-mini-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.22rem;
+      flex-wrap: wrap;
+    }
+    .emoji-mini {
+      font-size: 0.78rem;
+      padding: 0.08rem 0.3rem;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--glass-border);
+    }
+
+    /* Right Editor & Matrix Panel */
+    .matrix-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 0.65rem;
+      margin-bottom: 0.9rem;
+    }
+    .editor-section {
+      border-top: 1px dashed var(--glass-border);
+      padding-top: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .editor-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .editor-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    /* Emoji Member Voting Grid (9 Members, 0.5 pts each) */
+    .emoji-vote-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.42rem;
+    }
+    .member-vote-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      padding: 0.44rem 0.38rem;
+      border-radius: 9px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .member-vote-btn:hover { border-color: var(--accent-cyan); color: var(--text-primary); }
+    .member-vote-btn.voted {
+      border-color: var(--accent-cyan);
+      background: rgba(255, 166, 0, 0.16);
+      color: var(--text-primary);
+      box-shadow: 0 0 0 1px rgba(255, 166, 0, 0.45);
+    }
+
+    /* 1-5 Rating Sliders */
+    .slider-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem 0.95rem;
+    }
+    .slider-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 0.6rem 0.72rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+    .slider-top strong {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--text-primary);
+    }
+    .score-pills {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.24rem;
+    }
+    .score-num-btn {
+      border: 1px solid var(--glass-border);
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 0.28rem 0;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .score-num-btn:hover { border-color: var(--accent-primary); color: var(--text-primary); }
+    .score-num-btn.active {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .slider-hint {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      opacity: 0.85;
+      line-height: 1.3;
+    }
+
+    /* Market Auto-Score Breakdown Card */
+    .market-card {
+      background: var(--bg-secondary);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 10px;
+      padding: 0.7rem 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .market-sliders {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+    .range-input {
+      width: 100%;
+      accent-color: var(--accent-primary);
+      cursor: pointer;
+    }
+
+    /* Checkboxes (Identity Highlights & Priority Bonuses) */
+    .check-strip {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.28rem 0.58rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .toggle-pill.active {
+      border-color: #10b981;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    /* Setlist Health Check */
+    .setlist-row {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.62rem 0.72rem;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+    }
+    .health-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem;
+      margin-bottom: 0.85rem;
+    }
+    .health-kpi {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 0.6rem 0.5rem;
+      text-align: center;
+    }
+    .health-kpi-val {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .health-kpi-lbl {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 0.15rem;
+    }
+    .health-check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .health-item {
+      padding: 0.58rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      background: var(--bg-secondary);
+      border-left: 3px solid #38bdf8;
+    }
+    .health-item.ok { border-left-color: #10b981; }
+    .health-item.warn { border-left-color: #f59e0b; }
+    .health-item.err { border-left-color: #ef4444; }
+
+    /* Always-Accessible English Scoring Formula & Rubric Popup Modal */
+    .rubric-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .rubric-backdrop.open {
+      display: flex;
+    }
+    .rubric-dialog {
+      width: min(860px, 100%);
+      max-height: 88dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg-primary);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      padding: 1.25rem 1.35rem 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .rubric-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: sticky;
+      top: -1.25rem;
+      margin: -1.25rem -1.35rem 0;
+      padding: 1rem 1.35rem 0.85rem;
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--glass-border);
+      z-index: 4;
+    }
+    .rubric-sec {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .rubric-sec h3 {
+      font-family: var(--font-headings);
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin: 0;
+    }
+    .rubric-formula-box {
+      background: var(--bg-secondary);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: var(--text-primary);
+    }
+    .rubric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+    .rubric-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 0.72rem 0.82rem;
+      font-size: 0.79rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+    .rubric-card h4 {
+      margin: 0 0 0.42rem;
+      font-size: 0.84rem;
+      color: var(--text-primary);
+    }
+    .rubric-card ul {
+      margin: 0;
+      padding-left: 1.05rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.24rem;
+    }
+    .rubric-card strong {
+      color: var(--text-primary);
+    }
+    .rubric-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      background: var(--bg-secondary);
+    }
+    .rubric-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+    }
+    .rubric-table th,
+    .rubric-table td {
+      padding: 0.48rem 0.6rem;
+      text-align: left;
+      border-bottom: 1px solid var(--glass-border);
+      white-space: nowrap;
+    }
+    .rubric-table th {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .rubric-table td {
+      color: var(--text-secondary);
+    }
+    .rubric-table tr:last-child td { border-bottom: none; }
+    @media (max-width: 720px) {
+      .rubric-backdrop { padding: 0.5rem; align-items: flex-end; }
+      .rubric-dialog { max-height: 90dvh; border-radius: 16px 16px 0 0; padding: 1rem 0.95rem 1.25rem; }
+      .rubric-head { top: -1rem; margin: -1rem -0.95rem 0; padding: 0.85rem 0.95rem 0.75rem; }
+      .rubric-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Mobile-only chrome hidden on desktop */
+    .mobile-sheet-backdrop,
+    .mobile-sheet-header,
+    .mobile-bottom-nav {
+      display: none;
+    }
+
+    /* Mobile-First Responsive Adaptation (<= 900px) */
+    @media (max-width: 900px) {
+      .planner-topbar .container,
+      .planner-main .container {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+      }
+      .desktop-only { display: none !important; }
+      .planner-topbar { padding: 0.46rem 0; }
+      .planner-brand img { height: 22px; }
+      .planner-main { padding: 0.7rem 0 calc(5.4rem + env(safe-area-inset-bottom, 0px)); }
+      .p-panel { padding: 0.85rem 0.85rem; border-radius: 12px; }
+      .p-input, .p-select {
+        font-size: 16px; /* Prevents iOS Safari auto-zoom */
+        width: 100%;
+      }
+      .search-input-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .search-res-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      .stage-grid,
+      .setlist-stage {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+      }
+      .cand-list {
+        max-height: none;
+        overflow-y: visible;
+        padding-right: 0;
+      }
+      .cand-bottom-row { padding-left: 0; }
+      .slider-grid,
+      .market-sliders {
+        grid-template-columns: 1fr;
+      }
+      .emoji-vote-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .health-kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.35rem;
+      }
+      .setlist-row {
+        grid-template-columns: 22px minmax(0, 1fr) auto;
+      }
+      .setlist-row .setlist-role-sel {
+        grid-column: 1 / -1;
+      }
+
+      /* Mobile Slide-Up Bottom Sheet for Rating Editor & Decision Matrix */
+      .mobile-sheet-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 110;
+        background: rgba(0, 0, 0, 0.64);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 220ms ease;
+      }
+      .mobile-sheet-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      #editor-matrix-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 120;
+        max-height: 91dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 18px 18px 0 0;
+        padding: 0 0.85rem calc(1.3rem + env(safe-area-inset-bottom, 0px));
+        background: var(--bg-primary);
+        border: 1px solid var(--glass-border);
+        border-bottom: none;
+        box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.58);
+        transform: translateY(105%);
+        transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #editor-matrix-panel.mobile-sheet-open {
+        transform: translateY(0);
+      }
+      .mobile-sheet-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--bg-primary);
+        padding: 0.55rem 0 0.6rem;
+        margin: 0 -0.85rem 0.65rem;
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+        border-bottom: 1px solid var(--glass-border);
+        touch-action: none;
+      }
+      .sheet-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--text-secondary);
+        opacity: 0.45;
+        margin-bottom: 0.45rem;
+      }
+      .sheet-head-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 0.5rem;
+      }
+
+      /* Mobile Sticky 3-Tab Bottom Navigation */
+      .mobile-bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.38rem;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 95;
+        background: var(--glass-bg);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-top: 1px solid var(--glass-border);
+        padding: 0.46rem 0.65rem calc(0.46rem + env(safe-area-inset-bottom, 0px));
+      }
+      .mobile-nav-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        padding: 0.52rem 0.35rem;
+        border-radius: 10px;
+        border: 1px solid var(--glass-border);
+        background: var(--bg-secondary);
+        color: var(--text-secondary);
+        font-family: var(--font-body);
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .mobile-nav-btn.active {
+        background: var(--accent-gradient);
+        color: #ffffff;
+        border-color: transparent;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Unlisted Top Bar -->
+  <header class="planner-topbar">
+    <div class="container planner-topbar-inner">
+      <div style="display: flex; align-items: center; gap: 0.55rem; min-width: 0;">
+        <a href="index.html" class="planner-brand" title="Back to !NVOLUTION">
+          <img src="logos/involution%20band%20logo%20bright.png" alt="!NVOLUTION" class="logo-img">
+        </a>
+        <span class="p-pill accent desktop-only">// BAND_PLANNER (1D·1K·1G·1B·2V·3Vo)</span>
+        <span id="radar-sync-pill" class="p-pill warn">Loading Radar...</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.45rem;">
+        <button id="btn-open-rubric" class="p-btn" type="button" title="Scoring Formula & Rubric (English)">📖 <span class="desktop-only">Scoring Rubric</span></button>
+        <a href="radar.html" class="p-btn" title="Trend Radar / 趋势雷达">📡 <span class="desktop-only">Trend Radar / 趋势雷达</span></a>
+        <button id="btn-toggle-sync" class="p-btn" type="button" title="Export & Share / 导出与分享">📤 <span class="desktop-only">Export &amp; Share / 导出分享</span></button>
+        <div class="theme-switcher" id="theme-switcher">
+          <button class="theme-btn" data-theme="dark" aria-label="Dark Theme" title="Dark Theme"></button>
+          <button class="theme-btn" data-theme="bright" aria-label="Bright Theme" title="Bright Theme"></button>
+          <button class="theme-btn" data-theme="pink" aria-label="Pink Theme" title="Pink Theme"></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="planner-main">
+    <div class="container">
+
+      <!-- Collapsible Export & Share Drawer (Zero-Permission Local + TSV + Share Link) -->
+      <section class="p-panel sync-drawer" id="sync-drawer">
+        <div class="sync-row">
+          <strong class="p-meta" style="color: var(--text-primary);">EXPORT &amp; SHARE / 导出与分享:</strong>
+          <button id="btn-copy-tsv" class="p-btn primary" type="button">📋 Copy for Google Sheets (TSV) / 复制粘贴到表格</button>
+          <button id="btn-share-link" class="p-btn" type="button">🔗 Copy Share URL / 复制分享链接</button>
+          <button id="btn-export-json" class="p-btn" type="button">⬇ Export JSON / 导出</button>
+          <label class="p-btn" style="cursor: pointer;">
+            ⬆ Import JSON / 导入
+            <input id="file-import-json" type="file" accept="application/json" style="display: none;">
+          </label>
+          <button id="btn-reset-starter" class="p-btn danger" type="button">↺ Reset Sample / 重置示例</button>
+        </div>
+        <div id="sync-feedback" class="p-meta" style="color: var(--accent-cyan);"></div>
+      </section>
+
+      <!-- Live Song Search & Auto Multi-Dimensional Market Scorer -->
+      <section class="p-panel search-hero">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+          <span class="p-title" style="font-size: 0.86rem;">🔍 Search Any Song &amp; Auto-Score Market / 搜任意歌曲自动算市场分</span>
+          <span class="p-meta">Overseas (0–5) + China × 50% (0–2.5) via Radar + AniList + Jikan + iTunes AU/JP / 多维算法自动打分</span>
+        </div>
+        <div class="search-input-row">
+          <input id="planner-search-input" type="search" class="p-input" style="flex: 1; min-width: 230px;"
+            placeholder="Type any song, anime, game, or artist (搜任意动漫/游戏/日摇/欧美歌，如 IRIS OUT / Edgerunners / Silhouette)...">
+          <button id="btn-planner-search" class="p-btn primary" type="button">🔍 Search &amp; Score / 搜索并测算</button>
+          <button id="btn-manual-add" class="p-btn" type="button">＋ Manual Add / 手动添加</button>
+          <button id="btn-toggle-fan-import" class="p-btn" type="button" title="Batch paste IG Story fan requests / 批量粘贴 IG 粉丝点歌">💌 IG Fan Picks / 粉丝点歌</button>
+        </div>
+        <div id="fan-import-box" class="fan-import-box">
+          <div class="p-meta" style="line-height: 1.45;">
+            Paste IG Story fan replies below (one song per line, optional <code>Song - Artist</code>). Duplicates auto-increment fan request count &amp; auto-score Market Score! / 粘贴 IG 粉丝点歌（每行一首，支持「歌名 - 歌手」），重复曲目自动累加点歌次数并自动测算市场分！
+          </div>
+          <textarea id="fan-import-textarea" class="fan-textarea"
+            placeholder="Unravel - TK&#10;Gurenge - LiSA&#10;I Really Want to Stay at Your House"></textarea>
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <button id="btn-run-fan-import" class="p-btn primary" type="button">💌 Import as Fan's Pick &amp; Auto-Score / 导入并自动算分</button>
+            <button id="btn-close-fan-import" class="p-btn" type="button">Close / 收起</button>
+          </div>
+        </div>
+        <div id="search-status" class="p-meta" style="color: var(--accent-cyan); display: none;"></div>
+        <div id="search-results-tray" class="search-results-tray"></div>
+      </section>
+
+      <!-- View Switcher (Desktop) + Gig Mode Weight Presets + Market Scale -->
+      <div class="mode-bar">
+        <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+          <div class="seg-group desktop-only" id="desktop-view-tabs">
+            <button class="seg-tab active" data-view="pool" type="button">📋 Candidate Matrix / 候选打分池</button>
+            <button class="seg-tab" data-view="setlist" type="button">🎤 Setlist Health Check / 演出歌单体检 (<span id="setlist-count-badge">0</span>)</button>
+          </div>
+
+          <label class="p-meta" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+            Gig Mode / 场景:
+            <select id="sel-gig-mode" class="p-select" style="padding: 0.34rem 0.55rem; font-size: 0.78rem;">
+              <option value="balanced" selected>Sydney Balanced / 悉尼均衡</option>
+              <option value="au_con">🇦🇺 AU Con Stage / 澳洲漫展模式</option>
+              <option value="cn_live">🏮 CN Livehouse / 华语专场模式</option>
+              <option value="rush">⏱️ Tight Deadline / 赶场速成</option>
+            </select>
+          </label>
+
+          <label class="p-meta" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+            Market Scale / 市场满分:
+            <select id="sel-market-scale" class="p-select" style="padding: 0.34rem 0.55rem; font-size: 0.78rem;">
+              <option value="raw75" selected>OS 5 + CN×50% (7.5 max / 原版叠加)</option>
+              <option value="norm5">Normalized (5.0 max / 折算5分)</option>
+            </select>
+          </label>
+        </div>
+
+        <span id="pool-count-meta" class="p-meta">0 songs / 共 0 首候选</span>
+      </div>
+
+      <!-- VIEW 1: Candidate Pool (Left) + Decision Matrix & Rating Editor (Right / Mobile Bottom Sheet) -->
+      <section class="stage-grid" id="pool-stage">
+        <!-- Left: Ranked Candidate Pool -->
+        <div class="p-panel">
+          <div class="panel-header">
+            <h2 class="p-title">Songs To Do Next / 候选曲排名</h2>
+            <span class="p-meta">Tap any song to rate &amp; emoji-vote / 点任意曲目打分投票</span>
+          </div>
+          <div class="tag-filter-row" id="origin-filter-tabs">
+            <button class="toggle-pill active" data-origin-filter="all" type="button">All / 全部</button>
+            <button class="toggle-pill" data-origin-filter="popular" type="button">🔥 Popular Song / 热门</button>
+            <button class="toggle-pill" data-origin-filter="member" type="button">🎸 Member Pick / 成员选</button>
+            <button class="toggle-pill" data-origin-filter="fan" type="button">💌 Fan's Pick / 粉丝点歌</button>
+          </div>
+          <div class="cand-list" id="cand-list"></div>
+        </div>
+
+        <!-- Mobile Backdrop -->
+        <div id="mobile-sheet-backdrop" class="mobile-sheet-backdrop"></div>
+
+        <!-- Right (Desktop) / Slide-Up Bottom Sheet (Mobile): Band Decision Matrix + Interactive Scorer -->
+        <div class="p-panel" id="editor-matrix-panel">
+          <div class="mobile-sheet-header" id="mobile-sheet-header">
+            <div class="sheet-handle"></div>
+            <div class="sheet-head-row">
+              <span id="sheet-preview-title" style="font-weight: 800; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Song Scorer / 歌曲打分</span>
+              <button id="btn-close-sheet" class="p-btn" type="button">✕ Close / 返回</button>
+            </div>
+          </div>
+
+          <div class="panel-header">
+            <h2 class="p-title">Band Decision Matrix / 乐队决策矩阵</h2>
+            <div class="seg-group" id="chart-mode-tabs">
+              <button class="seg-tab active" data-cmode="quadrant" type="button" style="padding: 0.26rem 0.6rem; font-size: 0.72rem;">2D Quadrant / 四象限</button>
+              <button class="seg-tab" data-cmode="radar6" type="button" style="padding: 0.26rem 0.6rem; font-size: 0.72rem;">6D Radar / 6维雷达</button>
+            </div>
+          </div>
+
+          <div class="matrix-box">
+            <svg id="planner-svg" viewBox="0 0 520 300" style="width: 100%; height: auto; display: block;"
+              aria-label="Band Song Decision Matrix"></svg>
+          </div>
+
+          <!-- Interactive Rating Editor for Selected Song -->
+          <div class="editor-section" id="song-editor">
+            <div class="editor-head">
+              <div style="min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                  <span class="editor-title" id="ed-title">Select a song / 请选择一首歌</span>
+                  <span id="ed-origin-badges" style="display: inline-flex; align-items: center; gap: 0.25rem; flex-wrap: wrap;"></span>
+                  <span id="ed-tier" class="tier-chip tier-lock">--</span>
+                </div>
+                <div class="p-meta" id="ed-sub" style="margin-top: 0.18rem;"></div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                <button id="btn-toggle-setlist" class="p-btn primary" type="button">＋ Add to Setlist / 加入歌单</button>
+                <button id="btn-delete-song" class="p-btn danger" type="button" title="Remove / 移除">🗑</button>
+              </div>
+            </div>
+
+            <!-- 0. Source / Origin Tags (Multi-Select: Popular Song / Member Pick / Fan's Pick) -->
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; flex-wrap: wrap;">
+              <div class="check-strip" id="origin-tag-pills">
+                <span class="p-meta" style="align-self: center;">Tags (Multi / 可多选):</span>
+                <button type="button" class="toggle-pill" data-origin="popular">🔥 Popular Song / 热门曲</button>
+                <button type="button" class="toggle-pill" data-origin="member">🎸 Member Pick / 成员选</button>
+                <button type="button" class="toggle-pill" data-origin="fan">💌 Fan's Pick / 粉丝点歌</button>
+              </div>
+              <label class="p-meta" style="display: inline-flex; align-items: center; gap: 0.3rem;">
+                Fan Req / 粉丝数:
+                <input id="ed-fan-count" type="number" min="0" max="999" value="0" class="p-input" style="width: 64px; padding: 0.22rem 0.4rem; font-size: 0.78rem; text-align: center;">
+              </label>
+            </div>
+
+            <!-- 1. Member Emoji Voting (0.5 pts each) -->
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">Member Preference / 成员投票 (+0.5 each / 每人0.5分):</span>
+                <strong id="ed-emoji-pts" class="p-meta" style="color: var(--accent-cyan);">0.0 / 4.5</strong>
+              </div>
+              <div class="emoji-vote-grid" id="emoji-vote-grid"></div>
+            </div>
+
+            <!-- 2. Auto Multi-Dimensional Market Score (OS 0-5 + CN x 50% 0-2.5) -->
+            <div class="market-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                <span class="p-meta" style="font-weight: 700; color: #38bdf8;">🌐 Market Score / 市场多维分 (OS 0–5 + CN×50%): <strong id="ed-market-total" style="color: var(--text-primary);">--</strong></span>
+                <div style="display: flex; align-items: center; gap: 0.35rem;">
+                  <span id="ed-market-src" class="p-pill ok" style="font-size: 0.64rem;">Auto / 自动测算</span>
+                  <button id="btn-reset-market" class="p-btn" type="button" style="padding: 0.16rem 0.45rem; font-size: 0.66rem;">↺ Auto</button>
+                </div>
+              </div>
+              <div class="market-sliders">
+                <div>
+                  <div class="slider-top">
+                    <span>Overseas / 海外 (0–5.0)</span>
+                    <strong id="ed-os-val">3.5</strong>
+                  </div>
+                  <input id="rng-os" class="range-input" type="range" min="0" max="5" step="0.1" value="3.5">
+                </div>
+                <div>
+                  <div class="slider-top">
+                    <span>China Circle / 华语圈 (0–5.0 × 50%)</span>
+                    <strong id="ed-cn-val">3.5 (+1.8)</strong>
+                  </div>
+                  <input id="rng-cn" class="range-input" type="range" min="0" max="5" step="0.1" value="3.5">
+                </div>
+              </div>
+              <div id="ed-market-breakdown" class="slider-hint"></div>
+            </div>
+
+            <!-- 3. Four Core Band 1-5 Ratings (Lineup Fit, Stage Identity, Crowd Hype, Feasibility) -->
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; gap: 0.4rem; flex-wrap: wrap;">
+                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">Core Band Ratings / 乐队核心四维打分 (1–5):</span>
+                <button id="btn-open-rubric-inline" class="p-btn" type="button" style="padding: 0.16rem 0.5rem; font-size: 0.68rem;">📖 Scoring Guide (EN)</button>
+              </div>
+              <div class="slider-grid">
+                <div class="slider-card">
+                  <div class="slider-top">
+                    <span>🎸 Lineup Fit / 编制适配</span>
+                    <strong id="val-suitability">3 / 5</strong>
+                  </div>
+                  <div class="score-pills" data-field="suitability"></div>
+                  <div class="slider-hint">Smoothness &amp; vocal range for 1D·1K·1G·1B·2V·3Vo / 整体编排顺滑度与音域适配</div>
+                </div>
+                <div class="slider-card">
+                  <div class="slider-top">
+                    <span>✨ Stage Identity / 舞台辨识度</span>
+                    <strong id="val-identity">3 / 5</strong>
+                  </div>
+                  <div class="score-pills" data-field="identity"></div>
+                  <div class="slider-hint">Signature 2 Violins + 3 Female Vocals showcase / 双小提琴与三女主唱招牌表现力</div>
+                </div>
+                <div class="slider-card">
+                  <div class="slider-top">
+                    <span>🔥 Crowd Hype / 现场互动燃度</span>
+                    <strong id="val-hype">3 / 5</strong>
+                  </div>
+                  <div class="score-pills" data-field="hype"></div>
+                  <div class="slider-hint">BPM groove, crowd chants &amp; chorus sing-along / 律动、打 Call 与副歌大合唱感</div>
+                </div>
+                <div class="slider-card">
+                  <div class="slider-top">
+                    <span>⏱ Feasibility / 排练可控度</span>
+                    <strong id="val-feasibility">3 / 5</strong>
+                  </div>
+                  <div class="score-pills" data-field="feasibility"></div>
+                  <div class="slider-hint">1=Hard (2mo+) → 5=Easy (1–2 rehearsals), rate by hardest part / 按最难声部评</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Signature Highlights + Priority Bonuses + Bottleneck Note -->
+            <div>
+              <div class="p-meta" style="margin-bottom: 0.35rem; font-weight: 700; color: var(--text-primary);">Stage Highlights &amp; Priority Bonuses / 舞台亮点与战略加分:</div>
+              <div class="check-strip" id="bonus-strip">
+                <button type="button" class="toggle-pill" data-flag="hl_violins">🎻 2 Violins / 双小提琴高光</button>
+                <button type="button" class="toggle-pill" data-flag="hl_vocals">🎤 3 Female Vocals / 三女声和声</button>
+                <button type="button" class="toggle-pill" data-flag="hl_choreo">💃 Choreo / 编舞走位</button>
+                <button type="button" class="toggle-pill" data-flag="bonus_sheets">📄 Sheets Ready / 已有谱子 (+1)</button>
+                <button type="button" class="toggle-pill" data-flag="bonus_sequel">⏳ Upcoming Sequel / 续作红利 (+1)</button>
+                <button type="button" class="toggle-pill" data-flag="bonus_gap">🎯 Slot Gap / 补歌单空缺 (+1)</button>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(140px, 0.7fr) minmax(0, 1.3fr); gap: 0.55rem;">
+              <label class="p-meta" style="display: flex; flex-direction: column; gap: 0.25rem;">
+                Bottleneck / 瓶颈声部:
+                <select id="ed-bottleneck" class="p-select" style="padding: 0.38rem 0.55rem; font-size: 0.8rem;">
+                  <option value="">None / 无明显卡点</option>
+                  <option value="Vocals / Transpose">Vocals / 主唱音域或移调</option>
+                  <option value="Violins (2)">Violins / 双小提琴扒谱或难度</option>
+                  <option value="Guitar">Guitar / 单吉他铺底或Solo</option>
+                  <option value="Drums">Drums / 鼓速或复杂节奏</option>
+                  <option value="Keyboard">Keyboard / 键盘音色或编制</option>
+                  <option value="Bass">Bass / 贝斯高难段落</option>
+                </select>
+              </label>
+              <label class="p-meta" style="display: flex; flex-direction: column; gap: 0.25rem;">
+                Notes / 排练备注 (Key, BPM, Transposition...):
+                <input id="ed-notes" type="text" class="p-input" placeholder="e.g. +2 key for female vocals, Violin 2 covers synth lead...">
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Gig Setlist Builder & Health Check -->
+      <section class="setlist-stage" id="setlist-stage">
+        <div class="p-panel">
+          <div class="panel-header">
+            <h2 class="p-title">🎤 Gig Setlist Builder / 演出歌单编排</h2>
+            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+              <select id="sel-add-repertoire" class="p-select" style="padding: 0.32rem 0.55rem; font-size: 0.76rem; max-width: 210px;">
+                <option value="">＋ Add from songs.html / 导入已会曲目...</option>
+              </select>
+              <button id="btn-clear-setlist" class="p-btn danger" type="button">Clear / 清空</button>
+            </div>
+          </div>
+          <div id="setlist-items" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+        </div>
+
+        <div class="p-panel">
+          <div class="panel-header">
+            <h2 class="p-title">🩺 Setlist Health Check / 歌单体检报告</h2>
+            <span class="p-meta">Lineup: 1D·1K·1G·1B·2V·3Vo</span>
+          </div>
+          <div class="health-kpi-grid" id="health-kpis"></div>
+          <div class="health-check-list" id="health-checks"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Always-Accessible English Scoring Formula & Rubric Popup Window -->
+  <div id="rubric-modal" class="rubric-backdrop" role="dialog" aria-modal="true" aria-labelledby="rubric-modal-title">
+    <div class="rubric-dialog">
+      <div class="rubric-head">
+        <div>
+          <h2 id="rubric-modal-title" class="p-title" style="font-size: 1.02rem; margin: 0;">📖 !NVOLUTION Song Scoring Formula &amp; Rubric</h2>
+          <div class="p-meta" style="margin-top: 0.22rem;">Transparent Band Matrix (Upgraded from Rynaldo 2024) · Lineup: 1 Drummer · 1 Keyboard · 1 Guitar · 1 Bass · 2 Violins · 3 Female Vocalists</div>
+        </div>
+        <button id="btn-close-rubric" class="p-btn" type="button" aria-label="Close Scoring Rubric">✕ Close</button>
+      </div>
+
+      <!-- 1. Formula Overview -->
+      <section class="rubric-sec">
+        <h3>1. Transparent Scoring Formula (No Black Box)</h3>
+        <div class="rubric-formula-box">
+          <div><strong>Market Score</strong> = Overseas (0.0–5.0) + China Circle (0.0–5.0) × 50%  &nbsp;<em>[Max 7.5 raw, or toggle to Normalized 5.0]</em></div>
+          <div><strong>Member Preference</strong> = (# of Member Emojis) × 0.5  &nbsp;<em>[9 members → 0.0 to 4.5 pts]</em></div>
+          <div><strong>Objective Priority Bonuses</strong> = Sheets Ready (+1) + Upcoming Sequel (+1) + Setlist Slot Gap (+1)  &nbsp;<em>[Max +3.0]</em></div>
+          <div style="margin-top: 0.35rem; color: var(--accent-cyan);"><strong>Total Weighted Score (0–100)</strong> = Weighted blend of Market + Lineup Fit + Stage Identity + Crowd Hype + Feasibility + Member Votes + Priority Bonuses (controlled by Gig Mode preset).</div>
+        </div>
+        <div class="p-meta" style="line-height: 1.45;">
+          <strong>How Auto Market Score Works (Replaces Raw YouTube View Buckets):</strong><br>
+          • <strong>Overseas (0–5.0)</strong>: Derived from AU/US/JP regional rankings + Song Fame + Tie-In Buzz + Trendy momentum (via Trend Radar snapshot, or live AniList + Jikan + Apple iTunes AU/JP lookup for any non-chart song).<br>
+          • <strong>China Circle (0–5.0 × 50%)</strong>: Derived from <code>max(China Mainland, China Taiwan &amp; HK)</code> + Song Fame + Tie-In Buzz, weighted at 50%. You can manually override either slider anytime or click <code>↺ Auto</code> to reset.
+        </div>
+      </section>
+
+      <!-- 2. Four Core 1-5 Anchors -->
+      <section class="rubric-sec">
+        <h3>2. Core Band Ratings — 1 to 5 Calibration Anchors</h3>
+        <div class="rubric-grid">
+          <div class="rubric-card">
+            <h4>🎸 Lineup Fit (1–5) — Structural Suitability</h4>
+            <ul>
+              <li><strong>5 — Native Fit:</strong> Strings/synths map naturally to 2 Violins, vocal range fits our 3 female vocalists, all 9 roles click.</li>
+              <li><strong>4 — Minor Tweaks:</strong> Easy ±1–2 key transpose or light string voicing needed.</li>
+              <li><strong>3 — Playable w/ Re-arrangement:</strong> e.g. dual-guitar track adapted cleanly to 1 Guitar + 1 Keys + 2 Violins.</li>
+              <li><strong>2 — Awkward Fit:</strong> Heavy male rap/scream or sparse parts leaving violins/vocals idle.</li>
+              <li><strong>1 — Structural Mismatch:</strong> Breaks lineup or unplayable key (triggers Caution flag).</li>
+            </ul>
+          </div>
+          <div class="rubric-card">
+            <h4>✨ Stage Identity (1–5) — Signature !NVOLUTION Factor</h4>
+            <ul>
+              <li><strong>5 — Signature Showstopper:</strong> Dual-violin harmony/duel + 3-part female vocals or choreo ("Only !NVOLUTION pulls this off").</li>
+              <li><strong>4 — Strong Highlight:</strong> Memorable violin hook or 2–3 vocalist trade-offs / rich chorus harmonies.</li>
+              <li><strong>3 — Solid Full-Band Cover:</strong> Sounds tight together, moderate visual distinction.</li>
+              <li><strong>2 — Generic Cover:</strong> Violins or extra vocalists mostly double existing parts in unison.</li>
+              <li><strong>1 — Zero Showcase:</strong> Doesn't leverage our unique 2-Violin / 3-Vocalist identity.</li>
+            </ul>
+          </div>
+          <div class="rubric-card">
+            <h4>🔥 Crowd Hype &amp; Engagement (1–5)</h4>
+            <ul>
+              <li><strong>5 — Instant Anthem:</strong> Crowd jumps, claps, or chants within 10s (e.g. <em>Shinzou wo Sasageyo</em>, <em>Idol</em>, <em>Viva La Vida</em> ending).</li>
+              <li><strong>4 — High Energy:</strong> Driving BPM or iconic chorus hook that reliably lifts a standing crowd.</li>
+              <li><strong>3 — Groove / Vibe Track:</strong> Head-bop / sway energy; great mid-set pacing.</li>
+              <li><strong>2 — Listening Piece:</strong> Emotional ballad or slower showcase; best placed intentionally as a Vocal-Rest slot.</li>
+              <li><strong>1 — Low Live Pull:</strong> Hard to engage an anime/livehouse crowd on stage.</li>
+            </ul>
+          </div>
+          <div class="rubric-card">
+            <h4>⏱ Rehearsal Feasibility (1–5) — Rate by Hardest Part</h4>
+            <ul>
+              <li><strong>5 — Quick Win:</strong> Stage-ready in 1–2 rehearsals; easy to lock tight.</li>
+              <li><strong>4 — Smooth:</strong> Stage-ready in 3–4 rehearsals; builds solid band tight-play.</li>
+              <li><strong>3 — Standard Project:</strong> ~1–1.5 months; manageable solo/arrangement work.</li>
+              <li><strong>2 — Heavy Lift:</strong> 2+ months; serious bottleneck (cap at 1–2 per gig cycle).</li>
+              <li><strong>1 — Redline Risk:</strong> Unlikely to be clean before gig deadline (triggers Caution flag).</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Member Emojis & Priority Bonuses -->
+      <section class="rubric-sec">
+        <h3>3. Member Preference (+0.5 Each) &amp; Priority Bonuses (+1.0 Each)</h3>
+        <div class="rubric-grid">
+          <div class="rubric-card">
+            <h4>🎭 Band Emoji Votes (0.0 – 4.5 pts)</h4>
+            <div style="line-height: 1.75;">
+              ⚽️ <strong>Rynaldo</strong> · 🧊 <strong>Eunice</strong> · 🎀 <strong>Gloria</strong><br>
+              🍰 <strong>Justin</strong> · 🐈 <strong>Chloe</strong> · 🪨 <strong>Peter</strong><br>
+              🐭 <strong>Donggua</strong> · 🍋 <strong>Lina</strong> · 🍉 <strong>Even</strong>
+            </div>
+            <div style="margin-top: 0.35rem;">Click your emoji if you want to play the song. Each vote adds <strong>+0.5 pts</strong> (max 4.5 pts when all 9 vote).</div>
+          </div>
+          <div class="rubric-card">
+            <h4>⚡ Objective Priority Bonuses (Max +3.0 pts)</h4>
+            <ul>
+              <li><strong>📄 Sheets Ready (+1):</strong> Verified sheets / transcriptions or stems already in hand.</li>
+              <li><strong>⏳ Upcoming Sequel (+1):</strong> New season, movie, or game expansion coming within 6 months.</li>
+              <li><strong>🎯 Slot Gap (+1):</strong> Fills a missing setlist role (Opener, Encore, Vocal-Rest Ballad, or 2V+3Vo Showcase).</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Gig Mode Weights & Decision Tiers -->
+      <section class="rubric-sec">
+        <h3>4. Gig Mode Weight Presets &amp; Action Tiers</h3>
+        <div class="rubric-table-wrap">
+          <table class="rubric-table">
+            <thead>
+              <tr>
+                <th>Gig Mode</th>
+                <th>Market (OS+CN×.5)</th>
+                <th>Crowd Hype</th>
+                <th>Lineup Fit</th>
+                <th>Stage Identity</th>
+                <th>Feasibility</th>
+                <th>Emoji Votes</th>
+                <th>Bonuses</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Sydney Balanced</strong></td>
+                <td>22% (OS+CN×.5)</td>
+                <td>18%</td>
+                <td>16%</td>
+                <td>15%</td>
+                <td>13%</td>
+                <td>10%</td>
+                <td>6%</td>
+              </tr>
+              <tr>
+                <td><strong>🇦🇺 AU Con Stage</strong></td>
+                <td>26% (OS heavy)</td>
+                <td>22%</td>
+                <td>14%</td>
+                <td>14%</td>
+                <td>10%</td>
+                <td>8%</td>
+                <td>6%</td>
+              </tr>
+              <tr>
+                <td><strong>🏮 CN Livehouse</strong></td>
+                <td>26% (CN boosted)</td>
+                <td>18%</td>
+                <td>15%</td>
+                <td>16%</td>
+                <td>11%</td>
+                <td>8%</td>
+                <td>6%</td>
+              </tr>
+              <tr>
+                <td><strong>⏱️ Tight Deadline</strong></td>
+                <td>16%</td>
+                <td>16%</td>
+                <td>20%</td>
+                <td>10%</td>
+                <td>24%</td>
+                <td>8%</td>
+                <td>6%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="p-meta" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.25rem;">
+          <span class="tier-chip tier-lock">🟢 Lock In (≥74, no redline)</span>
+          <span class="tier-chip tier-quick">🟡 Quick Win (≥62 &amp; Feas ≥4)</span>
+          <span class="tier-chip tier-stretch">🟣 Stretch Showcase (≥62 &amp; Feas ≤3)</span>
+          <span class="tier-chip tier-warn">🔴 Caution (Fit=1 or Feas=1)</span>
+          <span class="tier-chip tier-park">⚪ Park (&lt;62)</span>
+        </div>
+        <div class="p-meta" style="display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; margin-top: 0.35rem;">
+          <span><strong>Source Tags (Multi-select):</strong></span>
+          <span class="origin-tag origin-popular">🔥 Popular Song</span>
+          <span class="origin-tag origin-member">🎸 Member Pick</span>
+          <span class="origin-tag origin-fan">💌 Fan's Pick (IG Story Requests)</span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Mobile-Only Sticky 3-Tab Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile Planner Navigation">
+    <button id="mnav-pool" class="mobile-nav-btn active" type="button">📋 Pool / 候选池</button>
+    <button id="mnav-matrix" class="mobile-nav-btn" type="button">📊 Rate / 打分矩阵</button>
+    <button id="mnav-setlist" class="mobile-nav-btn" type="button">🎤 Setlist / 歌单</button>
+  </nav>
+
+  <script src="planner.js?v=20261207-2"></script>
+</body>
+</html>

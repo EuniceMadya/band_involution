@@ -1,0 +1,2523 @@
+/**
+ * !NVOLUTION Band Song Planner & Setlist Health Check (Unlisted)
+ * Lineup: 1 Drummer · 1 Keyboard · 1 Guitar · 1 Bass · 2 Violins · 3 Female Vocalists
+ *
+ * Features:
+ * - Auto Multi-Dimensional Market Scorer: Overseas (0-5.0) + China Circle (0-5.0 x 50% = 0-2.5)
+ *   powered by Trend Radar snapshot + live AniList + Jikan + Apple iTunes AU/JP JSONP.
+ * - 9-Member Emoji Voting (+0.5 each, max 4.5):
+ *   Rynaldo, Eunice, Gloria, Justin, Chloe, Peter, Donggua, Lina, Even.
+ * - 4 Core 1-5 Band Ratings: Lineup Fit, Stage Identity, Crowd Hype, Rehearsal Feasibility.
+ * - Origin Tags: Popular Song, Member Pick, Fan's Pick (+ IG Story batch paste & auto-score).
+ * - 2D Quadrant & 6D Band Radar SVG Matrix, Setlist Builder + Health Check, TSV/JSON/URL Export & Share.
+ */
+
+(() => {
+  const STORAGE_KEY = 'involution-band-planner-v1';
+
+  const MEMBERS = [
+    { id: 'rynaldo', emoji: '⚽️', name: 'Rynaldo' },
+    { id: 'eunice', emoji: '🧊', name: 'Eunice' },
+    { id: 'gloria', emoji: '🎀', name: 'Gloria' },
+    { id: 'justin', emoji: '🍰', name: 'Justin' },
+    { id: 'chloe', emoji: '🐈', name: 'Chloe' },
+    { id: 'peter', emoji: '🪨', name: 'Peter' },
+    { id: 'donggua', emoji: '🐭', name: 'Donggua' },
+    { id: 'lina', emoji: '🍋', name: 'Lina' },
+    { id: 'even', emoji: '🍉', name: 'Even' },
+  ];
+  const MAX_EMOJI_PTS = MEMBERS.length * 0.5; // 4.5
+
+  const ORIGIN_META = {
+    popular: {
+      code: 'popular',
+      label: '🔥 Popular Song',
+      bilingual: '🔥 Popular Song / 热门曲',
+      cls: 'origin-popular',
+    },
+    member: {
+      code: 'member',
+      label: '🎸 Member Pick',
+      bilingual: '🎸 Member Pick / 成员选',
+      cls: 'origin-member',
+    },
+    fan: {
+      code: 'fan',
+      label: "💌 Fan's Pick",
+      bilingual: "💌 Fan's Pick / 粉丝点歌",
+      cls: 'origin-fan',
+    },
+  };
+
+  const GIG_MODES = {
+    balanced: {
+      label: 'Sydney Balanced / 悉尼均衡',
+      w: { market: 22, hype: 18, suitability: 16, identity: 15, feasibility: 13, emoji: 10, bonus: 6 },
+      osFactor: 1.0,
+      cnFactor: 0.5,
+      marketDenom: 7.5,
+    },
+    au_con: {
+      label: 'AU Con Stage / 澳洲漫展模式',
+      w: { market: 26, hype: 22, suitability: 14, identity: 14, feasibility: 10, emoji: 8, bonus: 6 },
+      osFactor: 1.0,
+      cnFactor: 0.25,
+      marketDenom: 6.25,
+    },
+    cn_live: {
+      label: 'CN Livehouse / 华语专场模式',
+      w: { market: 26, hype: 18, suitability: 15, identity: 16, feasibility: 11, emoji: 8, bonus: 6 },
+      osFactor: 0.65,
+      cnFactor: 0.85,
+      marketDenom: 7.5,
+    },
+    rush: {
+      label: 'Tight Deadline / 赶场速成',
+      w: { market: 16, hype: 16, suitability: 20, identity: 10, feasibility: 24, emoji: 8, bonus: 6 },
+      osFactor: 1.0,
+      cnFactor: 0.5,
+      marketDenom: 7.5,
+    },
+  };
+
+  const SETLIST_ROLES = [
+    { id: 'opener', label: '🔥 Opener / 开场炸场', energy: 'high' },
+    { id: 'hype', label: '⚡ Hype / 燃曲推进', energy: 'high' },
+    { id: 'showcase', label: '🎻 2V+3Vo Showcase / 双提琴三女声高光', energy: 'mid' },
+    { id: 'ballad', label: '🌙 Ballad · Rest / 主唱喘气慢歌', energy: 'rest' },
+    { id: 'encore', label: '🎉 Encore / 安可压轴', energy: 'high' },
+  ];
+
+  const TIER_META = {
+    lock: { label: '🟢 Lock In / 优先定曲', cls: 'tier-lock', color: '#10b981' },
+    quick: { label: '🟡 Quick Win / 速成高性价比', cls: 'tier-quick', color: '#f59e0b' },
+    stretch: { label: '🟣 Stretch / 招牌硬核曲', cls: 'tier-stretch', color: '#c084fc' },
+    warn: { label: '🔴 Caution / 需改编解决卡点', cls: 'tier-warn', color: '#ef4444' },
+    park: { label: '⚪ Park / 暂缓备选', cls: 'tier-park', color: '#94a3b8' },
+  };
+
+  const state = {
+    snapshot: null,
+    candidates: [],
+    setlist: [], // [{ uid, songId, title, artist, source: 'candidate'|'repertoire', role, os, cn, identity, feasibility, hl_violins, hl_vocals, origin }]
+    selectedId: null,
+    gigMode: 'balanced',
+    marketScale: 'raw75', // 'raw75' | 'norm5'
+    originFilter: 'all', // 'all' | 'popular' | 'member' | 'fan'
+    desktopView: 'pool', // 'pool' | 'setlist'
+    chartMode: 'quadrant', // 'quadrant' | 'radar6'
+    mobileSheetOpen: false,
+    rubricOpen: false,
+    searchResults: [],
+    searchSeq: 0,
+  };
+
+  // --- Utilities ---
+  function clamp(min, max, val) {
+    return Math.max(min, Math.min(max, Number(val) || 0));
+  }
+
+  function round1(val) {
+    return Math.round((Number(val) || 0) * 10) / 10;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function normKey(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\u4e00-\u9fff\u3040-\u30ff]+/g, '');
+  }
+
+  function fuzzyScore(query, target) {
+    const q = normKey(query);
+    const t = normKey(target);
+    if (!q || !t) return 0;
+    if (q === t) return 1.0;
+    if (t.includes(q)) return Math.min(0.95, 0.72 + (q.length / Math.max(t.length, 1)) * 0.23);
+    if (q.includes(t) && t.length >= 3) return 0.7;
+    let hits = 0;
+    const tokens = String(query || '').toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
+    if (tokens.length > 1) {
+      tokens.forEach((tok) => {
+        if (t.includes(normKey(tok))) hits++;
+      });
+      if (hits > 0) return (hits / tokens.length) * 0.78;
+    }
+    return 0;
+  }
+
+  function makeId(prefix = 'cand') {
+    return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function isMobileViewport() {
+    return window.matchMedia('(max-width: 900px)').matches;
+  }
+
+  function isCompactChart() {
+    return window.matchMedia('(max-width: 640px)').matches;
+  }
+
+  function setSyncFeedback(msg, isError = false) {
+    const el = document.getElementById('sync-feedback');
+    if (!el) return;
+    el.style.color = isError ? '#f87171' : 'var(--accent-cyan)';
+    el.textContent = msg;
+  }
+
+  function setSearchStatus(msg) {
+    const el = document.getElementById('search-status');
+    if (!el) return;
+    if (!msg) {
+      el.style.display = 'none';
+      el.textContent = '';
+    } else {
+      el.style.display = 'block';
+      el.textContent = msg;
+    }
+  }
+
+  // --- Theme Engine (shared with layout-loader.js and radar.js) ---
+  function applyTheme(theme) {
+    document.body.classList.remove('theme-dark', 'theme-bright', 'theme-pink');
+    document.body.classList.add(`theme-${theme}`);
+    const logo = document.querySelector('.logo-img');
+    if (logo) {
+      if (theme === 'dark') logo.src = 'logos/involution%20band%20logo%20bright.png';
+      else if (theme === 'bright') logo.src = 'logos/involution%20band%20logo%20dark.png';
+      else if (theme === 'pink') logo.src = 'logos/involution%20band%20logo%20pink.png';
+    }
+  }
+
+  function initThemeSwitcher() {
+    const saved = localStorage.getItem('selected-theme') || 'dark';
+    applyTheme(saved);
+    const buttons = document.querySelectorAll('#theme-switcher .theme-btn');
+    buttons.forEach((btn) => {
+      const t = btn.getAttribute('data-theme');
+      btn.classList.toggle('active', t === saved);
+      btn.addEventListener('click', () => {
+        localStorage.setItem('selected-theme', t);
+        applyTheme(t);
+        buttons.forEach((b) => b.classList.toggle('active', b === btn));
+        renderMatrixSvg();
+      });
+    });
+  }
+
+  // --- Multi-Dimensional Market Auto-Scorer ---
+  function peakRegionScore(regionScores, code) {
+    const r = (regionScores && regionScores[code]) || {};
+    return Math.max(
+      Number(r['7d'] || 0),
+      Number(r['3m'] || 0),
+      Number(r['6m'] || 0) * 0.96,
+      Number(r.classic || 0) * 0.94
+    );
+  }
+
+  function computeMarketFromRadarEntity(entity) {
+    const rs = entity.region_scores || {};
+    const m = entity.matrix || {};
+    const au = peakRegionScore(rs, 'AU');
+    const us = peakRegionScore(rs, 'US');
+    const jp = peakRegionScore(rs, 'JP');
+    const cn = peakRegionScore(rs, 'CN');
+    const twhk = peakRegionScore(rs, 'TWHK');
+    const fame = Number(m.song_fame || 55);
+    const buzz = Number(m.tie_in_buzz || 50);
+    const trendy = Number(m.trendy || 50);
+
+    const osRegion = 0.45 * au + 0.35 * us + 0.20 * jp;
+    const cnRegion = Math.max(cn, twhk);
+
+    const osRaw100 = 0.50 * osRegion + 0.20 * fame + 0.15 * buzz + 0.15 * trendy;
+    const cnRaw100 = 0.60 * cnRegion + 0.20 * fame + 0.20 * buzz;
+
+    const marketOs = round1(clamp(0.5, 5.0, osRaw100 / 20));
+    const marketCn = round1(clamp(0.5, 5.0, cnRaw100 / 20));
+
+    return {
+      market_os: marketOs,
+      market_cn: marketCn,
+      auto_os: marketOs,
+      auto_cn: marketCn,
+      market_source: 'Radar Auto / 雷达多维测算',
+      market_breakdown:
+        `AU ${Math.round(au)} · US ${Math.round(us)} · JP ${Math.round(jp)} | ` +
+        `CN Mainland ${Math.round(cn)} · CN TW&HK ${Math.round(twhk)} | ` +
+        `Fame ${Math.round(fame)} · Buzz ${Math.round(buzz)} · Trendy ${Math.round(trendy)}`,
+      has_sequel: Boolean(entity.catalyst_label),
+    };
+  }
+
+  const ORIGIN_ORDER = ['popular', 'member', 'fan'];
+
+  function normalizeOrigins(rawOrigins, fallbackOrigin) {
+    if (Array.isArray(rawOrigins)) {
+      const valid = rawOrigins.filter((k) => Boolean(ORIGIN_META[k]));
+      return ORIGIN_ORDER.filter((k) => valid.includes(k));
+    }
+    if (fallbackOrigin && ORIGIN_META[fallbackOrigin]) {
+      return [fallbackOrigin];
+    }
+    return ['popular'];
+  }
+
+  function addOriginTag(origins, tag) {
+    const set = new Set(normalizeOrigins(origins));
+    if (ORIGIN_META[tag]) set.add(tag);
+    return ORIGIN_ORDER.filter((k) => set.has(k));
+  }
+
+  function normalizeCandidate(raw) {
+    const votes = Array.isArray(raw.votes)
+      ? raw.votes.filter((v) => MEMBERS.some((m) => m.id === v))
+      : [];
+    const os = round1(clamp(0, 5, raw.market_os ?? raw.auto_os ?? 3.0));
+    const cn = round1(clamp(0, 5, raw.market_cn ?? raw.auto_cn ?? 2.8));
+    const autoOs = round1(clamp(0, 5, raw.auto_os ?? os));
+    const autoCn = round1(clamp(0, 5, raw.auto_cn ?? cn));
+    const origins = normalizeOrigins(raw.origins, raw.origin);
+    return {
+      id: raw.id || makeId('cand'),
+      radar_entity_id: raw.radar_entity_id || '',
+      title: String(raw.title || 'Untitled Song').trim(),
+      artist: String(raw.artist || 'Unknown Artist').trim(),
+      tie_in: String(raw.tie_in || '').trim(),
+      origins,
+      fan_requests: Math.max(0, Math.round(Number(raw.fan_requests || (origins.includes('fan') ? 1 : 0)))),
+      market_os: os,
+      market_cn: cn,
+      auto_os: autoOs,
+      auto_cn: autoCn,
+      market_manual: Boolean(raw.market_manual),
+      market_source: String(raw.market_source || 'Manual / 手动评分'),
+      market_breakdown: String(raw.market_breakdown || ''),
+      suitability: Math.round(clamp(1, 5, raw.suitability ?? 3)),
+      identity: Math.round(clamp(1, 5, raw.identity ?? 3)),
+      hype: Math.round(clamp(1, 5, raw.hype ?? 3)),
+      feasibility: Math.round(clamp(1, 5, raw.feasibility ?? 3)),
+      votes: Array.from(new Set(votes)),
+      hl_violins: Boolean(raw.hl_violins),
+      hl_vocals: Boolean(raw.hl_vocals),
+      hl_choreo: Boolean(raw.hl_choreo),
+      bonus_sheets: Boolean(raw.bonus_sheets),
+      bonus_sequel: Boolean(raw.bonus_sequel),
+      bonus_gap: Boolean(raw.bonus_gap),
+      bottleneck: String(raw.bottleneck || ''),
+      notes: String(raw.notes || ''),
+    };
+  }
+
+  function scoreCandidate(song) {
+    const mode = GIG_MODES[state.gigMode] || GIG_MODES.balanced;
+    const os = clamp(0, 5, song.market_os);
+    const cn = clamp(0, 5, song.market_cn);
+    const cnHalf = round1(cn * 0.5);
+    const rawMarket75 = round1(os + cn * 0.5); // 0 - 7.5
+    const normMarket5 = round1(rawMarket75 / 1.5); // 0 - 5.0
+
+    const effMarket = os * mode.osFactor + cn * mode.cnFactor;
+    const marketRatio = clamp(0, 1, effMarket / mode.marketDenom);
+
+    const suitRatio = clamp(0, 1, song.suitability / 5);
+    const idRatio = clamp(0, 1, song.identity / 5);
+    const hypeRatio = clamp(0, 1, song.hype / 5);
+    const feasRatio = clamp(0, 1, song.feasibility / 5);
+
+    const emojiPts = round1((song.votes ? song.votes.length : 0) * 0.5);
+    const emojiRatio = clamp(0, 1, emojiPts / MAX_EMOJI_PTS);
+
+    const bonusPts =
+      (song.bonus_sheets ? 1 : 0) +
+      (song.bonus_sequel ? 1 : 0) +
+      (song.bonus_gap ? 1 : 0);
+    const bonusRatio = clamp(0, 1, bonusPts / 3);
+
+    const w = mode.w;
+    const total100 = round1(
+      marketRatio * w.market +
+      hypeRatio * w.hype +
+      suitRatio * w.suitability +
+      idRatio * w.identity +
+      feasRatio * w.feasibility +
+      emojiRatio * w.emoji +
+      bonusRatio * w.bonus
+    );
+
+    const displayMarket = state.marketScale === 'norm5' ? normMarket5 : rawMarket75;
+    const displayMarketMax = state.marketScale === 'norm5' ? 5.0 : 7.5;
+    const rawPointsSum = round1(
+      displayMarket + song.suitability + song.identity + song.hype + song.feasibility + emojiPts + bonusPts
+    );
+
+    let tierKey = 'park';
+    if (song.suitability === 1 || song.feasibility === 1) {
+      tierKey = 'warn';
+    } else if (total100 >= 74) {
+      tierKey = 'lock';
+    } else if (total100 >= 62 && song.feasibility >= 4) {
+      tierKey = 'quick';
+    } else if (total100 >= 62) {
+      tierKey = 'stretch';
+    }
+
+    // 2D Quadrant axes:
+    // X = Stage Pull (0 - 10): Market scaled to 5 + Crowd Hype (1 - 5)
+    // Y = Band Craft & Fit (0 - 15): Lineup Fit + Stage Identity + Feasibility
+    const quadX = round1(clamp(0, 10, marketRatio * 5 + song.hype));
+    const quadY = round1(clamp(0, 15, song.suitability + song.identity + song.feasibility));
+
+    return {
+      os,
+      cn,
+      cnHalf,
+      rawMarket75,
+      normMarket5,
+      displayMarket,
+      displayMarketMax,
+      marketRatio,
+      emojiPts,
+      bonusPts,
+      total100,
+      rawPointsSum,
+      tierKey,
+      tier: TIER_META[tierKey],
+      quadX,
+      quadY,
+    };
+  }
+
+  function getSortedCandidates(applyFilter = true) {
+    const list = applyFilter && state.originFilter !== 'all'
+      ? state.candidates.filter((c) => Array.isArray(c.origins) && c.origins.includes(state.originFilter))
+      : [...state.candidates];
+    return list
+      .map((c) => ({ song: c, metrics: scoreCandidate(c) }))
+      .sort((a, b) => {
+        if (b.metrics.total100 !== a.metrics.total100) return b.metrics.total100 - a.metrics.total100;
+        if (b.metrics.emojiPts !== a.metrics.emojiPts) return b.metrics.emojiPts - a.metrics.emojiPts;
+        return a.song.title.localeCompare(b.song.title);
+      });
+  }
+
+  function getSelectedSong() {
+    if (!state.candidates.length) return null;
+    const found = state.candidates.find((c) => c.id === state.selectedId);
+    if (found) return found;
+    const sorted = getSortedCandidates(false);
+    state.selectedId = sorted[0] ? sorted[0].song.id : null;
+    return sorted[0] ? sorted[0].song : null;
+  }
+
+  // --- Starter Sample Seeding ---
+  function buildStarterCandidates() {
+    const entities = (state.snapshot && state.snapshot.entities) || [];
+    const byId = new Map(entities.map((e) => [e.entity_id, e]));
+
+    const specs = [
+      {
+        entityId: 'song-iris-out',
+        fallback: { title: 'IRIS OUT', artist: 'Kenshi Yonezu', tie_in: 'Chainsaw Man: Reze Arc', os: 4.7, cn: 4.5 },
+        origins: ['popular', 'member'],
+        suitability: 4,
+        identity: 4,
+        hype: 5,
+        feasibility: 3,
+        votes: ['rynaldo', 'eunice', 'justin', 'peter', 'even'],
+        hl_violins: true,
+        hl_vocals: true,
+        bonus_sequel: true,
+        bottleneck: 'Vocals / Transpose',
+        notes: 'High-energy opener / Reze Arc peak hype; dual violins carry brass/synth hooks',
+      },
+      {
+        entityId: 'song-stay-at-your-house',
+        fallback: { title: 'I Really Want to Stay at Your House', artist: 'Rosa Walton', tie_in: 'Cyberpunk: Edgerunners', os: 4.6, cn: 4.2 },
+        origins: ['popular', 'fan'],
+        fan_requests: 3,
+        suitability: 5,
+        identity: 5,
+        hype: 4,
+        feasibility: 4,
+        votes: ['eunice', 'gloria', 'chloe', 'lina', 'donggua'],
+        hl_violins: true,
+        hl_vocals: true,
+        bonus_gap: true,
+        bottleneck: 'Keyboard',
+        notes: 'Dreamy synth-pop fits 3 female vocalists + lush 2-violin harmonies; iconic Sydney crowd reaction',
+      },
+      {
+        entityId: 'song-ma-meilleure-ennemie',
+        fallback: { title: 'Ma Meilleure Ennemie', artist: 'Stromae & Pomme', tie_in: 'Arcane Season 2', os: 4.7, cn: 4.0 },
+        origins: ['popular'],
+        suitability: 4,
+        identity: 5,
+        hype: 4,
+        feasibility: 4,
+        votes: ['eunice', 'gloria', 'chloe', 'even'],
+        hl_violins: true,
+        hl_vocals: true,
+        hl_choreo: true,
+        bottleneck: 'Vocals / Transpose',
+        notes: 'Dual violin counterpoint + French/harmony showcase; great mid-set pace changer',
+      },
+      {
+        entityId: 'song-haruhikage',
+        fallback: { title: 'Haruhikage (春日影)', artist: 'MyGO!!!!!', tie_in: "BanG Dream! It's MyGO!!!!!", os: 3.1, cn: 4.8 },
+        origins: ['popular', 'member'],
+        suitability: 5,
+        identity: 4,
+        hype: 4,
+        feasibility: 4,
+        votes: ['eunice', 'donggua', 'chloe', 'lina'],
+        hl_violins: true,
+        hl_vocals: true,
+        bonus_sheets: true,
+        bottleneck: '',
+        notes: 'Massive CN anime-band meme sing-along; super clean arrangement for 1G + 1K + 2V',
+      },
+      {
+        entityId: 'song-mesmerizer',
+        fallback: { title: 'Mesmerizer', artist: '32ki (feat. Miku & Teto)', tie_in: 'Vocaloid', os: 4.4, cn: 4.4 },
+        origins: ['popular', 'fan'],
+        fan_requests: 2,
+        suitability: 3,
+        identity: 5,
+        hype: 5,
+        feasibility: 2,
+        votes: ['gloria', 'rynaldo', 'justin', 'chloe'],
+        hl_violins: true,
+        hl_vocals: true,
+        hl_choreo: true,
+        bottleneck: 'Drums',
+        notes: '3 female vocals + choreo showstopper! Fast BPM — verify drummer & dual-violin stamina',
+      },
+    ];
+
+    return specs.map((sp) => {
+      const ent = byId.get(sp.entityId);
+      const market = ent
+        ? computeMarketFromRadarEntity(ent)
+        : {
+            market_os: sp.fallback.os,
+            market_cn: sp.fallback.cn,
+            auto_os: sp.fallback.os,
+            auto_cn: sp.fallback.cn,
+            market_source: 'Starter Estimate / 示例估值',
+            market_breakdown: 'Hydrates automatically when Radar Snapshot loads / 加载雷达后自动同步',
+            has_sequel: Boolean(sp.bonus_sequel),
+          };
+      return normalizeCandidate({
+        id: `starter-${sp.entityId}`,
+        radar_entity_id: ent ? ent.entity_id : sp.entityId,
+        title: ent ? ent.canonical_title : sp.fallback.title,
+        artist: ent ? ent.artist : sp.fallback.artist,
+        tie_in: ent ? (ent.tie_in_title || ent.sub_category || '') : sp.fallback.tie_in,
+        origins: sp.origins,
+        fan_requests: sp.fan_requests || 0,
+        ...market,
+        suitability: sp.suitability,
+        identity: sp.identity,
+        hype: sp.hype,
+        feasibility: sp.feasibility,
+        votes: sp.votes,
+        hl_violins: sp.hl_violins,
+        hl_vocals: sp.hl_vocals,
+        hl_choreo: Boolean(sp.hl_choreo),
+        bonus_sheets: Boolean(sp.bonus_sheets),
+        bonus_sequel: Boolean(sp.bonus_sequel || market.has_sequel),
+        bonus_gap: Boolean(sp.bonus_gap),
+        bottleneck: sp.bottleneck,
+        notes: sp.notes,
+      });
+    });
+  }
+
+  // --- Persistence & URL Hash Sharing ---
+  function serializeState() {
+    return {
+      v: 1,
+      gigMode: state.gigMode,
+      marketScale: state.marketScale,
+      candidates: state.candidates,
+      setlist: state.setlist,
+    };
+  }
+
+  function saveLocalState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeState()));
+    } catch (err) {
+      console.warn('localStorage save failed:', err);
+    }
+  }
+
+  function encodeStateToHash(obj) {
+    const json = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(json);
+    let binary = '';
+    bytes.forEach((b) => { binary += String.fromCharCode(b); });
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeStateFromHash(b64url) {
+    const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+    const binary = atob(b64 + pad);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function hydrateFromPayload(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    if (Array.isArray(payload.candidates)) {
+      state.candidates = payload.candidates.map(normalizeCandidate);
+    }
+    if (Array.isArray(payload.setlist)) {
+      state.setlist = payload.setlist.map((item) => ({
+        uid: item.uid || makeId('slot'),
+        songId: item.songId || '',
+        title: String(item.title || 'Untitled'),
+        artist: String(item.artist || ''),
+        source: item.source === 'repertoire' ? 'repertoire' : 'candidate',
+        role: SETLIST_ROLES.some((r) => r.id === item.role) ? item.role : 'hype',
+        os: Number(item.os || 3.5),
+        cn: Number(item.cn || 3.2),
+        identity: Number(item.identity || 3),
+        feasibility: Number(item.feasibility || 4),
+        hl_violins: Boolean(item.hl_violins),
+        hl_vocals: Boolean(item.hl_vocals),
+        origins: normalizeOrigins(item.origins, item.origin),
+      }));
+    }
+    if (GIG_MODES[payload.gigMode]) state.gigMode = payload.gigMode;
+    if (payload.marketScale === 'norm5' || payload.marketScale === 'raw75') {
+      state.marketScale = payload.marketScale;
+    }
+    const sorted = getSortedCandidates(false);
+    state.selectedId = sorted[0] ? sorted[0].song.id : null;
+    return true;
+  }
+
+  function loadInitialState() {
+    // 1. Shared URL hash takes priority if present
+    const hash = window.location.hash || '';
+    if (hash.startsWith('#state=')) {
+      try {
+        const parsed = decodeStateFromHash(hash.slice('#state='.length));
+        if (hydrateFromPayload(parsed)) {
+          saveLocalState();
+          setSyncFeedback(
+            `Loaded ${state.candidates.length} songs from shared link! / 已从分享链接导入 ${state.candidates.length} 首候选曲！`
+          );
+          return true;
+        }
+      } catch (err) {
+        console.warn('Invalid #state hash:', err);
+      }
+    }
+
+    // 2. Saved localStorage state
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (hydrateFromPayload(parsed) && state.candidates.length > 0) {
+          return true;
+        }
+      }
+    } catch (err) {
+      console.warn('localStorage load failed:', err);
+    }
+    return false;
+  }
+
+  // --- Load Radar Snapshot (174-song DB + songs.html repertoire) ---
+  async function loadRadarSnapshot() {
+    const pill = document.getElementById('radar-sync-pill');
+    try {
+      const resp = await fetch('data/radar-snapshot.json', { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      state.snapshot = await resp.json();
+      const entities = state.snapshot.entities || [];
+      const songCount = entities.filter((e) => e.item_type === 'song').length;
+      if (pill) {
+        pill.textContent = `Radar Ready (${songCount} songs)`;
+        pill.className = 'p-pill ok';
+      }
+
+      // Refresh auto market scores for radar-linked candidates that haven't been manually overridden
+      const byId = new Map(entities.map((e) => [e.entity_id, e]));
+      let refreshed = false;
+      state.candidates.forEach((c) => {
+        if (c.radar_entity_id && byId.has(c.radar_entity_id)) {
+          const m = computeMarketFromRadarEntity(byId.get(c.radar_entity_id));
+          c.auto_os = m.auto_os;
+          c.auto_cn = m.auto_cn;
+          c.market_breakdown = m.market_breakdown;
+          if (!c.market_manual) {
+            c.market_os = m.market_os;
+            c.market_cn = m.market_cn;
+            c.market_source = m.market_source;
+          }
+          refreshed = true;
+        }
+      });
+
+      if (!state.candidates.length) {
+        state.candidates = buildStarterCandidates();
+        const sorted = getSortedCandidates(false);
+        state.selectedId = sorted[0] ? sorted[0].song.id : null;
+        saveLocalState();
+      } else if (refreshed) {
+        saveLocalState();
+      }
+
+      populateRepertoireDropdown();
+      renderAll();
+    } catch (err) {
+      console.warn('Radar snapshot load failed, using offline fallback:', err);
+      if (pill) {
+        pill.textContent = 'Offline Mode / 离线模式';
+        pill.className = 'p-pill warn';
+      }
+      if (!state.candidates.length) {
+        state.candidates = buildStarterCandidates();
+        const sorted = getSortedCandidates(false);
+        state.selectedId = sorted[0] ? sorted[0].song.id : null;
+        saveLocalState();
+      }
+      renderAll();
+    }
+  }
+
+  function populateRepertoireDropdown() {
+    const sel = document.getElementById('sel-add-repertoire');
+    if (!sel) return;
+    const tracks = (state.snapshot && state.snapshot.repertoire_tracks) || [];
+    const opts = ['<option value="">＋ Add from songs.html / 导入已会曲目...</option>'];
+    tracks.forEach((tr, idx) => {
+      const label = `${tr.title}${tr.jp_or_alt ? ` (${tr.jp_or_alt})` : ''} — ${tr.artist || tr.origin || ''}`;
+      opts.push(`<option value="${idx}">${escapeHtml(label)}</option>`);
+    });
+    sel.innerHTML = opts.join('');
+  }
+
+  // --- Live External Search & Auto Market Scorer (AniList + Jikan + Apple iTunes AU & JP JSONP) ---
+  function fetchItunesJsonp(term, country = 'au', limit = 8, timeoutMs = 5500) {
+    return new Promise((resolve) => {
+      const cbName = `__plannerItunes_${country}_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+      const script = document.createElement('script');
+      let done = false;
+      const cleanup = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (_e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const timer = setTimeout(() => { cleanup(); resolve([]); }, timeoutMs);
+      window[cbName] = (data) => {
+        cleanup();
+        resolve((data && Array.isArray(data.results)) ? data.results : []);
+      };
+      script.onerror = () => { cleanup(); resolve([]); };
+      script.src =
+        `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song` +
+        `&country=${encodeURIComponent(country)}&limit=${limit}&callback=${cbName}`;
+      document.head.appendChild(script);
+    });
+  }
+
+  async function fetchAniListMatch(query) {
+    const gql = `
+      query ($search: String) {
+        Page(page: 1, perPage: 4) {
+          media(search: $search, type: ANIME, sort: POPULARITY_DESC) {
+            id
+            idMal
+            popularity
+            averageScore
+            trending
+            status
+            title { romaji english native }
+            relations {
+              edges {
+                relationType
+                node {
+                  status
+                  title { romaji english }
+                }
+              }
+            }
+          }
+        }
+      }
+    `;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5500);
+      const resp = await fetch('https://graphql.anilist.co', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query: gql, variables: { search: query } }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      if (!resp.ok) return [];
+      const json = await resp.json();
+      return (json && json.data && json.data.Page && json.data.Page.media) || [];
+    } catch (_e) {
+      return [];
+    }
+  }
+
+  async function fetchJikanThemes(malId) {
+    if (!malId) return [];
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const resp = await fetch(`https://api.jikan.moe/v4/anime/${malId}/themes`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!resp.ok) return [];
+      const json = await resp.json();
+      const data = json && json.data;
+      if (!data) return [];
+      const out = [];
+      (data.openings || []).slice(0, 3).forEach((s) => out.push({ raw: s, kind: 'OP' }));
+      (data.endings || []).slice(0, 2).forEach((s) => out.push({ raw: s, kind: 'ED' }));
+      return out;
+    } catch (_e) {
+      return [];
+    }
+  }
+
+  function parseJikanThemeLine(raw) {
+    // Examples: '1: "Gurenge (紅蓮華)" by LiSA (eps 1-26)'
+    const cleaned = String(raw || '').replace(/^\d+:\s*/, '').replace(/\s*\(eps?[^)]*\)\s*$/i, '').trim();
+    const m = cleaned.match(/^"([^"]+)"\s+by\s+(.+)$/i);
+    if (m) return { title: m[1].trim(), artist: m[2].trim() };
+    const byIdx = cleaned.toLowerCase().indexOf(' by ');
+    if (byIdx > 0) {
+      return {
+        title: cleaned.slice(0, byIdx).replace(/^"|"$/g, '').trim(),
+        artist: cleaned.slice(byIdx + 4).trim(),
+      };
+    }
+    return { title: cleaned, artist: 'Anime Theme' };
+  }
+
+  function scoreExternalSong({ title, artist, tieIn, auRank, jpRank, genre, aniMedia, query }) {
+    const sim = Math.max(fuzzyScore(query, title), fuzzyScore(query, `${title} ${artist}`));
+    const isAcg = /anime|j-pop|j-rock|soundtrack|vocaloid|game/i.test(String(genre || '')) || Boolean(aniMedia);
+
+    // Overseas 0-5.0 from AU iTunes rank + JP iTunes rank + AniList popularity/trending
+    let osPts = 2.0;
+    if (auRank >= 0) osPts += Math.max(0.8, 1.85 - auRank * 0.14);
+    if (jpRank >= 0) osPts += Math.max(0.35, 0.75 - jpRank * 0.06);
+    if (aniMedia) {
+      const pop = Number(aniMedia.popularity || 0);
+      const trend = Number(aniMedia.trending || 0);
+      if (pop >= 450000) osPts += 1.35;
+      else if (pop >= 200000) osPts += 1.05;
+      else if (pop >= 80000) osPts += 0.75;
+      else if (pop >= 20000) osPts += 0.45;
+      if (trend >= 60) osPts += 0.45;
+      else if (trend >= 20) osPts += 0.25;
+    } else if (auRank === 0 && sim >= 0.85) {
+      osPts += 0.45;
+    }
+
+    // China Circle 0-5.0 (then x50% in formula) from JP/ACG presence + AniList + genre affinity
+    let cnPts = isAcg ? 2.2 : 1.7;
+    if (jpRank >= 0) cnPts += Math.max(0.7, 1.55 - jpRank * 0.12);
+    if (auRank >= 0) cnPts += Math.max(0.3, 0.65 - auRank * 0.06);
+    if (aniMedia) {
+      const pop = Number(aniMedia.popularity || 0);
+      const avg = Number(aniMedia.averageScore || 0);
+      if (pop >= 300000) cnPts += 0.95;
+      else if (pop >= 100000) cnPts += 0.65;
+      else if (pop >= 30000) cnPts += 0.35;
+      if (avg >= 82) cnPts += 0.35;
+    }
+    if (/mandopop|cantopop|c-pop|chinese/i.test(String(genre || ''))) {
+      cnPts += 1.25;
+    }
+
+    const marketOs = round1(clamp(1.0, 4.9, osPts));
+    const marketCn = round1(clamp(1.0, 4.9, cnPts));
+
+    const parts = [];
+    if (auRank >= 0) parts.push(`iTunes AU #${auRank + 1}`);
+    if (jpRank >= 0) parts.push(`iTunes JP #${jpRank + 1}`);
+    if (aniMedia) {
+      const popK = Math.round(Number(aniMedia.popularity || 0) / 1000);
+      parts.push(`AniList ${popK}k pop${aniMedia.trending ? ` · trend ${aniMedia.trending}` : ''}`);
+    }
+    if (genre) parts.push(genre);
+
+    const hasSequel = Boolean(
+      aniMedia &&
+      aniMedia.relations &&
+      Array.isArray(aniMedia.relations.edges) &&
+      aniMedia.relations.edges.some(
+        (ed) => ed && ed.node && ed.node.status === 'NOT_YET_RELEASED'
+      )
+    );
+
+    return {
+      title,
+      artist,
+      tie_in: tieIn || (aniMedia ? (aniMedia.title.english || aniMedia.title.romaji || '') : (genre || '')),
+      radar_entity_id: '',
+      market_os: marketOs,
+      market_cn: marketCn,
+      auto_os: marketOs,
+      auto_cn: marketCn,
+      market_source: 'Live Auto / 实时多维测算',
+      market_breakdown: parts.join(' · ') || 'Live Search Estimate / 实时检索估值',
+      has_sequel: hasSequel,
+      origin: 'popular',
+    };
+  }
+
+  function searchLocalSnapshot(query) {
+    const entities = (state.snapshot && state.snapshot.entities) || [];
+    const songs = entities.filter((e) => e.item_type === 'song');
+    const scored = [];
+    songs.forEach((e) => {
+      const fields = [
+        e.canonical_title,
+        e.title_cn,
+        e.title_jp,
+        e.tie_in_title,
+        e.tie_in_title_cn,
+        e.artist,
+        ...(e.aliases || []),
+      ];
+      const best = Math.max(...fields.map((f) => fuzzyScore(query, f)));
+      if (best >= 0.45) {
+        const market = computeMarketFromRadarEntity(e);
+        scored.push({
+          sim: best,
+          item: {
+            radar_entity_id: e.entity_id,
+            title: e.canonical_title,
+            artist: e.artist || 'Unknown Artist',
+            tie_in: e.tie_in_title || e.sub_category || '',
+            ...market,
+            origin: 'popular',
+          },
+        });
+      }
+    });
+    return scored.sort((a, b) => b.sim - a.sim).slice(0, 8).map((x) => x.item);
+  }
+
+  async function lookupBestAutoScoreForQuery(query) {
+    // Used by both live search and IG Story batch fan-pick import
+    const localHits = searchLocalSnapshot(query);
+    if (localHits.length > 0 && fuzzyScore(query, `${localHits[0].title} ${localHits[0].artist} ${localHits[0].tie_in}`) >= 0.72) {
+      return localHits[0];
+    }
+    const [auRes, jpRes] = await Promise.all([
+      fetchItunesJsonp(query, 'au', 4, 4200),
+      fetchItunesJsonp(query, 'jp', 4, 4200),
+    ]);
+    const top = auRes[0] || jpRes[0];
+    if (top) {
+      const auIdx = auRes.findIndex((r) => normKey(r.trackName) === normKey(top.trackName));
+      const jpIdx = jpRes.findIndex((r) => normKey(r.trackName) === normKey(top.trackName));
+      return scoreExternalSong({
+        title: top.trackName || query,
+        artist: top.artistName || 'Unknown Artist',
+        tieIn: top.collectionName || '',
+        auRank: auIdx >= 0 ? auIdx : (auRes.length ? 0 : -1),
+        jpRank: jpIdx >= 0 ? jpIdx : (jpRes.length ? 0 : -1),
+        genre: top.primaryGenreName || '',
+        aniMedia: null,
+        query,
+      });
+    }
+    if (localHits.length > 0) return localHits[0];
+    return null;
+  }
+
+  async function runLiveSongSearch(rawQuery) {
+    const q = String(rawQuery || '').trim();
+    const tray = document.getElementById('search-results-tray');
+    if (!q) {
+      setSearchStatus('Type any song, anime, game, or artist to auto-score! / 请输入歌名、番剧、游戏或歌手名！');
+      if (tray) tray.classList.remove('open');
+      return;
+    }
+
+    const seq = ++state.searchSeq;
+    const btn = document.getElementById('btn-planner-search');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Scoring... / 测算中...';
+    }
+
+    // Step 1: Instant local Radar Snapshot matches
+    const localItems = searchLocalSnapshot(q);
+    state.searchResults = localItems;
+    renderSearchResults(q);
+    setSearchStatus(
+      `Found ${localItems.length} in Radar · querying AniList + Jikan + Apple iTunes AU/JP... / 曲库命中 ${localItems.length} 首，正在实时测算海外与华语多维分...`
+    );
+
+    try {
+      const [aniList, auRes, jpRes] = await Promise.all([
+        fetchAniListMatch(q),
+        fetchItunesJsonp(q, 'au', 8),
+        fetchItunesJsonp(q, 'jp', 8),
+      ]);
+      if (seq !== state.searchSeq) return;
+
+      const topAni = aniList[0] || null;
+      let jikanThemes = [];
+      if (topAni && topAni.idMal && fuzzyScore(q, topAni.title.romaji || topAni.title.english || '') >= 0.55) {
+        jikanThemes = await fetchJikanThemes(topAni.idMal);
+      }
+      if (seq !== state.searchSeq) return;
+
+      const merged = [...localItems];
+      const seenKeys = new Set(merged.map((x) => normKey(`${x.title}|${x.artist}`)));
+      const seenTitles = new Set(merged.map((x) => normKey(x.title)));
+
+      const jpRankByKey = new Map();
+      jpRes.forEach((r, idx) => {
+        const k = normKey(r.trackName);
+        if (k && !jpRankByKey.has(k)) jpRankByKey.set(k, idx);
+      });
+      const auRankByKey = new Map();
+      auRes.forEach((r, idx) => {
+        const k = normKey(r.trackName);
+        if (k && !auRankByKey.has(k)) auRankByKey.set(k, idx);
+      });
+
+      // Add Jikan anime theme songs when user searched an anime franchise
+      jikanThemes.forEach((th) => {
+        const parsed = parseJikanThemeLine(th.raw);
+        const tk = normKey(parsed.title);
+        if (!tk || seenTitles.has(tk)) return;
+        seenTitles.add(tk);
+        merged.push(
+          scoreExternalSong({
+            title: parsed.title,
+            artist: parsed.artist,
+            tieIn: `${topAni.title.english || topAni.title.romaji} (${th.kind})`,
+            auRank: auRankByKey.has(tk) ? auRankByKey.get(tk) : -1,
+            jpRank: jpRankByKey.has(tk) ? jpRankByKey.get(tk) : -1,
+            genre: 'Anime',
+            aniMedia: topAni,
+            query: q,
+          })
+        );
+      });
+
+      // Combine iTunes AU + JP results
+      const combinedItunes = [...auRes, ...jpRes];
+      combinedItunes.forEach((r) => {
+        if (!r || !r.trackName) return;
+        const k = normKey(`${r.trackName}|${r.artistName}`);
+        const tk = normKey(r.trackName);
+        if (seenKeys.has(k) || seenTitles.has(tk)) return;
+        seenKeys.add(k);
+        seenTitles.add(tk);
+        const matchAni =
+          topAni &&
+          (fuzzyScore(q, topAni.title.romaji || '') >= 0.55 ||
+            fuzzyScore(q, topAni.title.english || '') >= 0.55)
+            ? topAni
+            : null;
+        merged.push(
+          scoreExternalSong({
+            title: r.trackName,
+            artist: r.artistName || 'Unknown Artist',
+            tieIn: matchAni ? (matchAni.title.english || matchAni.title.romaji) : (r.primaryGenreName || ''),
+            auRank: auRankByKey.has(tk) ? auRankByKey.get(tk) : -1,
+            jpRank: jpRankByKey.has(tk) ? jpRankByKey.get(tk) : -1,
+            genre: r.primaryGenreName || '',
+            aniMedia: matchAni,
+            query: q,
+          })
+        );
+      });
+
+      state.searchResults = merged.slice(0, 12);
+      renderSearchResults(q);
+      setSearchStatus(
+        state.searchResults.length
+          ? `Scored ${state.searchResults.length} matches for "${q}" — pick an origin tag & add to pool! / 已为「${q}」自动测算 ${state.searchResults.length} 首候选！`
+          : `No live matches for "${q}" — click "+ Manual Add" to add it anyway! / 未搜到外部条目，可直接点「＋手动添加」！`
+      );
+    } catch (err) {
+      console.warn('Live search error:', err);
+      setSearchStatus(`Live API partially unavailable; showing ${localItems.length} Radar matches. / 实时接口部分超时，已展示雷达命中。`);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '🔍 Search & Score / 搜索并测算';
+      }
+    }
+  }
+
+  function renderSearchResults(query) {
+    const tray = document.getElementById('search-results-tray');
+    if (!tray) return;
+    if (!state.searchResults.length) {
+      tray.innerHTML = '';
+      tray.classList.remove('open');
+      return;
+    }
+    tray.classList.add('open');
+    tray.innerHTML = state.searchResults
+      .map((item, idx) => {
+        const cnHalf = round1(item.market_cn * 0.5);
+        const mTotal = round1(item.market_os + cnHalf);
+        const alreadyIn = state.candidates.some(
+          (c) => normKey(c.title) === normKey(item.title) && normKey(c.artist) === normKey(item.artist)
+        );
+        return `
+          <div class="search-res-row">
+            <div style="min-width: 0;">
+              <div style="font-weight: 800; font-size: 0.9rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                ${escapeHtml(item.title)}
+                ${item.has_sequel ? '<span class="p-pill accent" style="font-size: 0.62rem; margin-left: 0.3rem;">⏳ Sequel</span>' : ''}
+              </div>
+              <div class="p-meta" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                ${escapeHtml(item.artist)}${item.tie_in ? ` · ${escapeHtml(item.tie_in)}` : ''} · ${escapeHtml(item.market_source)}
+              </div>
+              <div class="slider-hint" style="margin-top: 0.1rem;">${escapeHtml(item.market_breakdown)}</div>
+            </div>
+            <div class="market-mini-badge" title="Overseas + China Circle x 50%">
+              OS ${item.market_os.toFixed(1)} + CN×50% (+${cnHalf.toFixed(1)}) = ${mTotal.toFixed(1)}/7.5
+            </div>
+            <div style="display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: flex-end;">
+              ${
+                alreadyIn
+                  ? '<span class="p-pill ok">✓ In Pool / 已在池中</span>'
+                  : `
+                    <button class="p-btn primary" type="button" data-add-res="${idx}" data-add-origin="popular" style="padding: 0.32rem 0.55rem; font-size: 0.72rem;">＋ Popular</button>
+                    <button class="p-btn" type="button" data-add-res="${idx}" data-add-origin="member" style="padding: 0.32rem 0.5rem; font-size: 0.72rem;" title="Add as Member Pick / 作为成员选曲加入">🎸 Member</button>
+                    <button class="p-btn" type="button" data-add-res="${idx}" data-add-origin="fan" style="padding: 0.32rem 0.5rem; font-size: 0.72rem;" title="Add as Fan's Pick / 作为粉丝点歌加入">💌 Fan</button>
+                  `
+              }
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    tray.querySelectorAll('[data-add-res]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-add-res'));
+        const origin = btn.getAttribute('data-add-origin') || 'popular';
+        const item = state.searchResults[idx];
+        if (!item) return;
+        addCandidateFromSearch(item, origin);
+        renderSearchResults(query);
+      });
+    });
+  }
+
+  function addCandidateFromSearch(item, origin = 'popular') {
+    const existing = state.candidates.find(
+      (c) => normKey(c.title) === normKey(item.title) && normKey(c.artist) === normKey(item.artist)
+    );
+    if (existing) {
+      existing.origins = addOriginTag(existing.origins, origin);
+      if (origin === 'fan') {
+        existing.fan_requests = (existing.fan_requests || 0) + 1;
+      }
+      state.selectedId = existing.id;
+      saveLocalState();
+      renderAll();
+      if (isMobileViewport()) openMobileSheet();
+      return existing;
+    }
+
+    const cand = normalizeCandidate({
+      id: makeId('cand'),
+      radar_entity_id: item.radar_entity_id || '',
+      title: item.title,
+      artist: item.artist,
+      tie_in: item.tie_in,
+      origins: [origin],
+      fan_requests: origin === 'fan' ? 1 : 0,
+      market_os: item.market_os,
+      market_cn: item.market_cn,
+      auto_os: item.auto_os,
+      auto_cn: item.auto_cn,
+      market_manual: false,
+      market_source: item.market_source,
+      market_breakdown: item.market_breakdown,
+      suitability: 3,
+      identity: 3,
+      hype: 3,
+      feasibility: 3,
+      votes: [],
+      bonus_sequel: Boolean(item.has_sequel),
+    });
+    state.candidates.unshift(cand);
+    state.selectedId = cand.id;
+    state.originFilter = 'all';
+    saveLocalState();
+    renderAll();
+    if (isMobileViewport()) openMobileSheet();
+    return cand;
+  }
+
+  function handleManualAdd() {
+    const inputEl = document.getElementById('planner-search-input');
+    const raw = (inputEl ? inputEl.value : '').trim();
+    let title = raw;
+    let artist = '';
+    if (!title) {
+      const entered = window.prompt(
+        'Enter song title (optional "Song - Artist") / 输入自定义歌曲名（可用「歌名 - 歌手」）：',
+        ''
+      );
+      if (!entered || !entered.trim()) return;
+      title = entered.trim();
+    }
+    if (title.includes(' - ')) {
+      const parts = title.split(' - ');
+      title = parts[0].trim();
+      artist = parts.slice(1).join(' - ').trim();
+    }
+    const cand = normalizeCandidate({
+      id: makeId('custom'),
+      title,
+      artist: artist || 'Custom / 待填歌手',
+      tie_in: 'Custom Entry / 手动添加',
+      origins: ['member'],
+      market_os: 3.0,
+      market_cn: 3.0,
+      auto_os: 3.0,
+      auto_cn: 3.0,
+      market_manual: true,
+      market_source: 'Manual / 手动评分',
+      market_breakdown: 'Use sliders to set Overseas & China Circle scores / 可自由拖动下方滑块打分',
+      suitability: 3,
+      identity: 3,
+      hype: 3,
+      feasibility: 3,
+      votes: [],
+    });
+    state.candidates.unshift(cand);
+    state.selectedId = cand.id;
+    state.originFilter = 'all';
+    if (inputEl) inputEl.value = '';
+    saveLocalState();
+    renderAll();
+    if (isMobileViewport()) openMobileSheet();
+  }
+
+  // --- IG Story Fan Picks Batch Importer ---
+  async function runFanPickBatchImport() {
+    const ta = document.getElementById('fan-import-textarea');
+    const btn = document.getElementById('btn-run-fan-import');
+    if (!ta) return;
+    const rawLines = ta.value
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+    if (!rawLines.length) {
+      setSearchStatus('Paste at least 1 fan song request first! / 请先粘贴至少 1 首粉丝点歌！');
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Importing & Scoring... / 正在导入并算分...';
+    }
+
+    let added = 0;
+    let bumped = 0;
+    for (let i = 0; i < rawLines.length; i++) {
+      const line = rawLines[i];
+      let titleGuess = line;
+      let artistGuess = '';
+      if (line.includes(' - ')) {
+        const parts = line.split(' - ');
+        titleGuess = parts[0].trim();
+        artistGuess = parts.slice(1).join(' - ').trim();
+      }
+
+      // Check existing candidates first to avoid duplicates (append 'fan' tag without overwriting existing tags)
+      const existing = state.candidates.find(
+        (c) => fuzzyScore(titleGuess, c.title) >= 0.85 || fuzzyScore(line, `${c.title} ${c.artist}`) >= 0.85
+      );
+      if (existing) {
+        existing.fan_requests = (existing.fan_requests || 0) + 1;
+        existing.origins = addOriginTag(existing.origins, 'fan');
+        bumped++;
+        continue;
+      }
+
+      setSearchStatus(
+        `Scoring Fan Pick ${i + 1}/${rawLines.length}: "${titleGuess}"... / 正在测算第 ${i + 1}/${rawLines.length} 首粉丝点歌...`
+      );
+      const scored = await lookupBestAutoScoreForQuery(line);
+      if (scored) {
+        // Check again against matched canonical title
+        const dup = state.candidates.find((c) => normKey(c.title) === normKey(scored.title));
+        if (dup) {
+          dup.fan_requests = (dup.fan_requests || 0) + 1;
+          dup.origins = addOriginTag(dup.origins, 'fan');
+          bumped++;
+        } else {
+          const cand = normalizeCandidate({
+            ...scored,
+            id: makeId('fan'),
+            origins: scored.radar_entity_id ? ['popular', 'fan'] : ['fan'],
+            fan_requests: 1,
+            suitability: 3,
+            identity: 3,
+            hype: 3,
+            feasibility: 3,
+            bonus_sequel: Boolean(scored.has_sequel),
+          });
+          state.candidates.unshift(cand);
+          state.selectedId = cand.id;
+          added++;
+        }
+      } else {
+        const cand = normalizeCandidate({
+          id: makeId('fan'),
+          title: titleGuess,
+          artist: artistGuess || 'IG Fan Request / 粉丝点歌',
+          tie_in: 'IG Story Request',
+          origins: ['fan'],
+          fan_requests: 1,
+          market_os: 3.0,
+          market_cn: 3.0,
+          auto_os: 3.0,
+          auto_cn: 3.0,
+          market_manual: true,
+          market_source: 'Fan Pick / 待手动细评',
+          market_breakdown: 'Imported from IG Story · adjust sliders as needed / 来自 IG 粉丝点歌',
+        });
+        state.candidates.unshift(cand);
+        state.selectedId = cand.id;
+        added++;
+      }
+    }
+
+    ta.value = '';
+    const box = document.getElementById('fan-import-box');
+    if (box) box.classList.remove('open');
+    state.originFilter = 'all';
+    saveLocalState();
+    renderAll();
+    setSearchStatus(
+      `Imported ${added} new Fan's Picks & incremented ${bumped} existing songs! / 已导入 ${added} 首新粉丝点歌，并累加 ${bumped} 首重复点歌次数！`
+    );
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "💌 Import as Fan's Pick & Auto-Score / 导入并自动算分";
+    }
+  }
+
+  // --- Render Candidate Pool List ---
+  function renderOriginBadgesHtml(origins, fanRequests = 0) {
+    const tags = Array.isArray(origins) ? origins : normalizeOrigins(null, origins);
+    return tags
+      .map((code) => {
+        const meta = ORIGIN_META[code];
+        if (!meta) return '';
+        const fanSuffix = code === 'fan' && fanRequests > 1 ? ` ×${fanRequests}` : '';
+        return `<span class="origin-tag ${meta.cls}">${meta.label}${fanSuffix}</span>`;
+      })
+      .join(' ');
+  }
+
+  function renderCandidateList() {
+    const container = document.getElementById('cand-list');
+    const metaEl = document.getElementById('pool-count-meta');
+    if (!container) return;
+
+    const sorted = getSortedCandidates(true);
+    const totalCount = state.candidates.length;
+    if (metaEl) {
+      metaEl.textContent =
+        state.originFilter === 'all'
+          ? `${totalCount} songs / 共 ${totalCount} 首候选`
+          : `Showing ${sorted.length} / ${totalCount} songs · 筛选 ${sorted.length}/${totalCount} 首`;
+    }
+
+    // Update origin filter button active state + counts (multi-select membership)
+    const counts = {
+      all: state.candidates.length,
+      popular: state.candidates.filter((c) => c.origins.includes('popular')).length,
+      member: state.candidates.filter((c) => c.origins.includes('member')).length,
+      fan: state.candidates.filter((c) => c.origins.includes('fan')).length,
+    };
+    document.querySelectorAll('#origin-filter-tabs [data-origin-filter]').forEach((btn) => {
+      const f = btn.getAttribute('data-origin-filter');
+      btn.classList.toggle('active', f === state.originFilter);
+      const base =
+        f === 'all'
+          ? 'All / 全部'
+          : f === 'popular'
+          ? '🔥 Popular / 热门'
+          : f === 'member'
+          ? '🎸 Member / 成员选'
+          : "💌 Fan's Pick / 粉丝";
+      btn.textContent = `${base} (${counts[f] || 0})`;
+    });
+
+    if (!sorted.length) {
+      container.innerHTML =
+        '<div class="p-meta" style="padding: 1rem 0.25rem;">No songs match this filter — search above or switch filter to All. / 当前筛选下暂无歌曲，请上方搜索添加或切回全部。</div>';
+      return;
+    }
+
+    const setlistSongIds = new Set(state.setlist.filter((s) => s.source === 'candidate').map((s) => s.songId));
+
+    container.innerHTML = sorted
+      .map(({ song, metrics }, idx) => {
+        const isSel = song.id === state.selectedId;
+        const inSet = setlistSongIds.has(song.id);
+        const emojisHtml = song.votes
+          .map((vid) => {
+            const m = MEMBERS.find((x) => x.id === vid);
+            return m ? `<span class="emoji-mini" title="${escapeHtml(m.name)} (+0.5)">${m.emoji}</span>` : '';
+          })
+          .join('');
+        const hlIcons = [
+          song.hl_violins ? '🎻' : '',
+          song.hl_vocals ? '🎤' : '',
+          song.hl_choreo ? '💃' : '',
+        ].filter(Boolean).join('');
+
+        return `
+          <div class="cand-card ${isSel ? 'selected' : ''}" data-cand-id="${escapeHtml(song.id)}">
+            <div class="cand-top">
+              <div class="cand-rank ${idx < 3 ? 'top3' : ''}">#${idx + 1}</div>
+              <div style="min-width: 0;">
+                <div class="cand-title">
+                  ${escapeHtml(song.title)}
+                  ${renderOriginBadgesHtml(song.origins, song.fan_requests)}
+                  ${inSet ? '<span class="p-pill ok" style="font-size: 0.6rem; padding: 0.06rem 0.36rem; margin-left: 0.2rem;">🎤 Setlist</span>' : ''}
+                </div>
+                <div class="cand-sub">
+                  ${escapeHtml(song.artist)}${song.tie_in ? ` · ${escapeHtml(song.tie_in)}` : ''}
+                </div>
+              </div>
+              <div class="cand-score-col">
+                <div class="cand-total">${metrics.total100.toFixed(1)}</div>
+                <span class="tier-chip ${metrics.tier.cls}">${metrics.tier.label}</span>
+              </div>
+            </div>
+            <div class="cand-bottom-row">
+              <div class="p-meta" style="font-size: 0.69rem;">
+                🌐 ${metrics.displayMarket.toFixed(1)}/${metrics.displayMarketMax}
+                · 🎸${song.suitability} ✨${song.identity} 🔥${song.hype} ⏱${song.feasibility}
+                ${hlIcons ? ` · ${hlIcons}` : ''}
+                ${metrics.bonusPts ? ` · +${metrics.bonusPts}` : ''}
+              </div>
+              <div class="emoji-mini-strip">
+                ${emojisHtml || '<span class="p-meta" style="font-size: 0.68rem;">No votes / 暂无投票</span>'}
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    container.querySelectorAll('[data-cand-id]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const id = card.getAttribute('data-cand-id');
+        if (!id) return;
+        state.selectedId = id;
+        renderCandidateList();
+        renderEditor();
+        renderMatrixSvg();
+        if (isMobileViewport()) openMobileSheet();
+      });
+    });
+  }
+
+  // --- Render Interactive Song Editor ---
+  function renderEditor() {
+    const song = getSelectedSong();
+    const editorEl = document.getElementById('song-editor');
+    if (!editorEl) return;
+
+    if (!song) {
+      document.getElementById('ed-title').textContent = 'Add a song to begin / 请先添加一首歌';
+      document.getElementById('ed-sub').textContent = '';
+      return;
+    }
+
+    const metrics = scoreCandidate(song);
+
+    document.getElementById('ed-title').textContent = song.title;
+    const previewTitle = document.getElementById('sheet-preview-title');
+    if (previewTitle) previewTitle.textContent = `${song.title} · ${metrics.total100.toFixed(1)}`;
+
+    const originBadgesEl = document.getElementById('ed-origin-badges');
+    if (originBadgesEl) {
+      originBadgesEl.innerHTML = renderOriginBadgesHtml(song.origins, song.fan_requests);
+    }
+
+    const tierEl = document.getElementById('ed-tier');
+    if (tierEl) {
+      tierEl.className = `tier-chip ${metrics.tier.cls}`;
+      tierEl.textContent = `${metrics.tier.label} · ${metrics.total100.toFixed(1)}/100`;
+    }
+
+    const subEl = document.getElementById('ed-sub');
+    if (subEl) {
+      subEl.textContent =
+        `${song.artist}${song.tie_in ? ` · ${song.tie_in}` : ''} · Raw Sum / 原始分: ${metrics.rawPointsSum.toFixed(1)}`;
+    }
+
+    // Setlist toggle button
+    const inSetlist = state.setlist.some((s) => s.source === 'candidate' && s.songId === song.id);
+    const setBtn = document.getElementById('btn-toggle-setlist');
+    if (setBtn) {
+      setBtn.textContent = inSetlist ? '✓ In Setlist / 已在歌单 (移除)' : '＋ Add to Setlist / 加入歌单';
+      setBtn.classList.toggle('primary', !inSetlist);
+    }
+
+    // Origin Tag Pills (Multi-Select) + Fan Count
+    document.querySelectorAll('#origin-tag-pills [data-origin]').forEach((btn) => {
+      btn.classList.toggle('active', song.origins.includes(btn.getAttribute('data-origin')));
+    });
+    const fanCountEl = document.getElementById('ed-fan-count');
+    if (fanCountEl && Number(fanCountEl.value) !== song.fan_requests) {
+      fanCountEl.value = String(song.fan_requests || 0);
+    }
+
+    // 9-Member Emoji Voting Grid
+    const emojiPtsEl = document.getElementById('ed-emoji-pts');
+    if (emojiPtsEl) {
+      emojiPtsEl.textContent = `${metrics.emojiPts.toFixed(1)} / ${MAX_EMOJI_PTS.toFixed(1)} (${song.votes.length}/${MEMBERS.length})`;
+    }
+    const voteGrid = document.getElementById('emoji-vote-grid');
+    if (voteGrid) {
+      voteGrid.innerHTML = MEMBERS.map((m) => {
+        const voted = song.votes.includes(m.id);
+        return `
+          <button type="button" class="member-vote-btn ${voted ? 'voted' : ''}" data-member-id="${m.id}">
+            <span>${m.emoji}</span>
+            <span>${escapeHtml(m.name)}</span>
+          </button>
+        `;
+      }).join('');
+      voteGrid.querySelectorAll('[data-member-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mid = btn.getAttribute('data-member-id');
+          if (!mid) return;
+          const idx = song.votes.indexOf(mid);
+          if (idx >= 0) song.votes.splice(idx, 1);
+          else song.votes.push(mid);
+          onSongMutated();
+        });
+      });
+    }
+
+    // Market Score Card (OS 0-5 + CN 0-5 x 50%)
+    const mTotalEl = document.getElementById('ed-market-total');
+    if (mTotalEl) {
+      mTotalEl.textContent = `${metrics.displayMarket.toFixed(1)} / ${metrics.displayMarketMax}`;
+    }
+    const mSrcEl = document.getElementById('ed-market-src');
+    if (mSrcEl) {
+      mSrcEl.textContent = song.market_manual ? 'Manual / 手动微调' : song.market_source;
+      mSrcEl.className = `p-pill ${song.market_manual ? 'warn' : 'ok'}`;
+    }
+    document.getElementById('ed-os-val').textContent = song.market_os.toFixed(1);
+    document.getElementById('rng-os').value = String(song.market_os);
+    document.getElementById('ed-cn-val').textContent = `${song.market_cn.toFixed(1)} (+${metrics.cnHalf.toFixed(1)})`;
+    document.getElementById('rng-cn').value = String(song.market_cn);
+    document.getElementById('ed-market-breakdown').textContent =
+      song.market_breakdown || 'Auto-scored from multi-dimensional charts / 多维度榜单自动测算';
+
+    // Four 1-5 Band Rating Pill Selectors
+    ['suitability', 'identity', 'hype', 'feasibility'].forEach((field) => {
+      const val = song[field];
+      const lbl = document.getElementById(`val-${field}`);
+      if (lbl) lbl.textContent = `${val} / 5`;
+      const box = document.querySelector(`.score-pills[data-field="${field}"]`);
+      if (box) {
+        box.innerHTML = [1, 2, 3, 4, 5]
+          .map(
+            (n) =>
+              `<button type="button" class="score-num-btn ${n === val ? 'active' : ''}" data-val="${n}">${n}</button>`
+          )
+          .join('');
+        box.querySelectorAll('.score-num-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            song[field] = Number(btn.getAttribute('data-val'));
+            onSongMutated();
+          });
+        });
+      }
+    });
+
+    // Highlights & Priority Bonuses
+    document.querySelectorAll('#bonus-strip [data-flag]').forEach((btn) => {
+      const flag = btn.getAttribute('data-flag');
+      btn.classList.toggle('active', Boolean(song[flag]));
+    });
+
+    // Bottleneck & Notes
+    const bnEl = document.getElementById('ed-bottleneck');
+    if (bnEl && bnEl.value !== song.bottleneck) bnEl.value = song.bottleneck || '';
+    const notesEl = document.getElementById('ed-notes');
+    if (notesEl && document.activeElement !== notesEl) notesEl.value = song.notes || '';
+  }
+
+  function syncSetlistFromCandidate(song) {
+    state.setlist.forEach((slot) => {
+      if (slot.source === 'candidate' && slot.songId === song.id) {
+        slot.title = song.title;
+        slot.artist = song.artist;
+        slot.os = song.market_os;
+        slot.cn = song.market_cn;
+        slot.identity = song.identity;
+        slot.feasibility = song.feasibility;
+        slot.hl_violins = song.hl_violins;
+        slot.hl_vocals = song.hl_vocals;
+        slot.origins = [...song.origins];
+      }
+    });
+  }
+
+  function onSongMutated() {
+    const song = getSelectedSong();
+    if (song) syncSetlistFromCandidate(song);
+    saveLocalState();
+    renderCandidateList();
+    renderEditor();
+    renderMatrixSvg();
+    renderSetlistStage();
+  }
+
+  // --- SVG Band Decision Matrix (2D Quadrant & 6D Radar) ---
+  function getSvgThemeColors() {
+    const cs = getComputedStyle(document.body);
+    return {
+      text: cs.getPropertyValue('--text-primary').trim() || '#f8fafc',
+      muted: cs.getPropertyValue('--text-secondary').trim() || '#94a3b8',
+      accent: cs.getPropertyValue('--accent-primary').trim() || '#e61900',
+      cyan: cs.getPropertyValue('--accent-cyan').trim() || '#ffa600',
+      grid: 'rgba(148, 163, 184, 0.22)',
+    };
+  }
+
+  function renderMatrixSvg() {
+    const svg = document.getElementById('planner-svg');
+    if (!svg) return;
+    if (state.chartMode === 'radar6') {
+      drawSixAxisRadar(svg);
+    } else {
+      drawQuadrantMatrix(svg);
+    }
+  }
+
+  function drawQuadrantMatrix(svg) {
+    const compact = isCompactChart();
+    const W = compact ? 380 : 520;
+    const H = compact ? 290 : 300;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    const padL = compact ? 38 : 48;
+    const padR = 16;
+    const padT = 20;
+    const padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const colors = getSvgThemeColors();
+
+    const xToPx = (x) => padL + (clamp(0, 10, x) / 10) * plotW;
+    const yToPx = (y) => padT + plotH - (clamp(0, 15, y) / 15) * plotH;
+
+    // Quadrant split at X=6.2, Y=9.5
+    const midX = xToPx(6.2);
+    const midY = yToPx(9.5);
+
+    const items = getSortedCandidates(false);
+    const parts = [];
+
+    // Shaded Top-Right "Lock In" zone
+    parts.push(
+      `<rect x="${midX}" y="${padT}" width="${padL + plotW - midX}" height="${midY - padT}" fill="rgba(16, 185, 129, 0.08)" rx="4"/>`
+    );
+    parts.push(
+      `<rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="${colors.grid}" stroke-width="1"/>`
+    );
+    // Dashed quadrant dividers
+    parts.push(
+      `<line x1="${midX}" y1="${padT}" x2="${midX}" y2="${padT + plotH}" stroke="${colors.grid}" stroke-dasharray="4 4" stroke-width="1.2"/>`
+    );
+    parts.push(
+      `<line x1="${padL}" y1="${midY}" x2="${padL + plotW}" y2="${midY}" stroke="${colors.grid}" stroke-dasharray="4 4" stroke-width="1.2"/>`
+    );
+
+    // Quadrant Labels
+    const qFont = compact ? 9 : 10;
+    parts.push(
+      `<text x="${padL + plotW - 6}" y="${padT + 13}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#10b981">🟢 LOCK IN / 闭眼定曲</text>`
+    );
+    parts.push(
+      `<text x="${padL + 6}" y="${padT + 13}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#f59e0b">🟡 QUICK FILLER / 速成</text>`
+    );
+    parts.push(
+      `<text x="${padL + plotW - 6}" y="${padT + plotH - 6}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#c084fc">🟣 STRETCH / 招牌精排</text>`
+    );
+    parts.push(
+      `<text x="${padL + 6}" y="${padT + plotH - 6}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#94a3b8">⚪ BACKLOG / 备选</text>`
+    );
+
+    // Axis titles
+    parts.push(
+      `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}">Market + Crowd Hype / 市场热度 + 现场燃度 →</text>`
+    );
+    parts.push(
+      `<text x="13" y="${padT + plotH / 2}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}" transform="rotate(-90 13 ${padT + plotH / 2})">Fit + Identity + Feas / 编制辨识排练 →</text>`
+    );
+
+    // Plot bubbles (draw unselected first, selected on top)
+    const ordered = [...items].sort((a, b) => (a.song.id === state.selectedId ? 1 : b.song.id === state.selectedId ? -1 : 0));
+    ordered.forEach(({ song, metrics }) => {
+      const cx = xToPx(metrics.quadX);
+      const cy = yToPx(metrics.quadY);
+      const isSel = song.id === state.selectedId;
+      const r = 7 + (song.votes.length / MEMBERS.length) * 10;
+      const fill = metrics.tier.color;
+      const shortName = song.title.length > 16 ? `${song.title.slice(0, 15)}…` : song.title;
+
+      parts.push(`<g class="matrix-dot" data-dot-id="${escapeHtml(song.id)}" style="cursor: pointer;">`);
+      if (isSel) {
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="none" stroke="${colors.cyan}" stroke-width="2" stroke-dasharray="3 2"/>`);
+      }
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" fill-opacity="${isSel ? 0.92 : 0.62}" stroke="${isSel ? '#ffffff' : fill}" stroke-width="${isSel ? 2 : 1.2}"/>`);
+      // Invisible large touch hit target
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="22" fill="transparent"/>`);
+      // Label
+      const labelAnchor = cx > padL + plotW * 0.72 ? 'end' : 'start';
+      const labelDx = labelAnchor === 'end' ? -(r + 5) : r + 5;
+      parts.push(
+        `<text x="${cx + labelDx}" y="${cy + 3}" text-anchor="${labelAnchor}" font-size="${isSel ? 10.5 : 9}" font-weight="${isSel ? 800 : 600}" fill="${isSel ? colors.text : colors.muted}">${escapeHtml(shortName)}</text>`
+      );
+      parts.push('</g>');
+    });
+
+    svg.innerHTML = parts.join('');
+    svg.querySelectorAll('[data-dot-id]').forEach((g) => {
+      g.addEventListener('click', () => {
+        const id = g.getAttribute('data-dot-id');
+        if (!id) return;
+        state.selectedId = id;
+        renderCandidateList();
+        renderEditor();
+        renderMatrixSvg();
+      });
+    });
+  }
+
+  function drawSixAxisRadar(svg) {
+    const compact = isCompactChart();
+    const W = compact ? 380 : 520;
+    const H = compact ? 295 : 300;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    const song = getSelectedSong();
+    const colors = getSvgThemeColors();
+    if (!song) {
+      svg.innerHTML = '';
+      return;
+    }
+
+    const cx = W / 2;
+    const cy = H / 2 + 4;
+    const R = compact ? 92 : 106;
+    const axes = [
+      { label: 'Market / 市场', key: 'market' },
+      { label: 'Lineup Fit / 编制', key: 'suitability' },
+      { label: 'Identity / 辨识', key: 'identity' },
+      { label: 'Hype / 燃度', key: 'hype' },
+      { label: 'Feasibility / 排练', key: 'feasibility' },
+      { label: 'Votes / 成员投票', key: 'votes' },
+    ];
+
+    const pointFor = (idx, ratio) => {
+      const ang = -Math.PI / 2 + (idx * 2 * Math.PI) / axes.length;
+      return [cx + Math.cos(ang) * R * clamp(0.08, 1, ratio), cy + Math.sin(ang) * R * clamp(0.08, 1, ratio)];
+    };
+
+    const getRatios = (s) => {
+      const m = scoreCandidate(s);
+      return [
+        m.marketRatio,
+        s.suitability / 5,
+        s.identity / 5,
+        s.hype / 5,
+        s.feasibility / 5,
+        m.emojiPts / MAX_EMOJI_PTS,
+      ];
+    };
+
+    const parts = [];
+    // Concentric rings
+    [0.25, 0.5, 0.75, 1.0].forEach((lvl) => {
+      const pts = axes.map((_, i) => pointFor(i, lvl).join(',')).join(' ');
+      parts.push(`<polygon points="${pts}" fill="none" stroke="${colors.grid}" stroke-width="1"/>`);
+    });
+
+    // Axis spokes & labels
+    axes.forEach((ax, i) => {
+      const [px, py] = pointFor(i, 1.0);
+      parts.push(`<line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}" stroke="${colors.grid}" stroke-width="1"/>`);
+      const [lx, ly] = pointFor(i, 1.2);
+      const anchor = Math.abs(lx - cx) < 12 ? 'middle' : lx > cx ? 'start' : 'end';
+      parts.push(
+        `<text x="${lx}" y="${ly + 3}" text-anchor="${anchor}" font-size="${compact ? 9.5 : 10.5}" font-weight="700" fill="${colors.muted}">${ax.label}</text>`
+      );
+    });
+
+    // Pool Average dashed overlay
+    if (state.candidates.length > 1) {
+      const avg = [0, 0, 0, 0, 0, 0];
+      state.candidates.forEach((c) => {
+        const r = getRatios(c);
+        r.forEach((v, i) => { avg[i] += v / state.candidates.length; });
+      });
+      const avgPts = avg.map((v, i) => pointFor(i, v).join(',')).join(' ');
+      parts.push(
+        `<polygon points="${avgPts}" fill="rgba(56, 189, 248, 0.10)" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="4 3"/>`
+      );
+    }
+
+    // Selected Song polygon
+    const selRatios = getRatios(song);
+    const selPts = selRatios.map((v, i) => pointFor(i, v).join(',')).join(' ');
+    parts.push(
+      `<polygon points="${selPts}" fill="rgba(255, 166, 0, 0.24)" stroke="${colors.cyan}" stroke-width="2.4"/>`
+    );
+    selRatios.forEach((v, i) => {
+      const [px, py] = pointFor(i, v);
+      parts.push(`<circle cx="${px}" cy="${py}" r="4" fill="${colors.cyan}" stroke="#ffffff" stroke-width="1.2"/>`);
+    });
+
+    // Mini legend
+    parts.push(
+      `<text x="10" y="16" font-size="9.5" font-weight="700" fill="${colors.cyan}">● ${escapeHtml(song.title.slice(0, 24))}</text>`
+    );
+    parts.push(
+      `<text x="${W - 10}" y="16" text-anchor="end" font-size="9.5" fill="#38bdf8">┄ Pool Avg / 候选均值</text>`
+    );
+
+    svg.innerHTML = parts.join('');
+  }
+
+  // --- Gig Setlist Builder & Health Check ---
+  function toggleSelectedInSetlist() {
+    const song = getSelectedSong();
+    if (!song) return;
+    const idx = state.setlist.findIndex((s) => s.source === 'candidate' && s.songId === song.id);
+    if (idx >= 0) {
+      state.setlist.splice(idx, 1);
+    } else {
+      const defaultRole =
+        state.setlist.length === 0
+          ? 'opener'
+          : song.hl_violins && song.hl_vocals
+          ? 'showcase'
+          : song.hype <= 2
+          ? 'ballad'
+          : 'hype';
+      state.setlist.push({
+        uid: makeId('slot'),
+        songId: song.id,
+        title: song.title,
+        artist: song.artist,
+        source: 'candidate',
+        role: defaultRole,
+        os: song.market_os,
+        cn: song.market_cn,
+        identity: song.identity,
+        feasibility: song.feasibility,
+        hl_violins: song.hl_violins,
+        hl_vocals: song.hl_vocals,
+        origins: [...song.origins],
+      });
+    }
+    saveLocalState();
+    renderAll();
+  }
+
+  function addRepertoireTrackToSetlist(trackIdx) {
+    const tracks = (state.snapshot && state.snapshot.repertoire_tracks) || [];
+    const tr = tracks[trackIdx];
+    if (!tr) return;
+
+    // Look up matching Radar entity if available for accurate OS/CN crowd balance
+    const entities = (state.snapshot && state.snapshot.entities) || [];
+    const matched = entities.find(
+      (e) => e.item_type === 'song' && fuzzyScore(tr.title, e.canonical_title) >= 0.85
+    );
+    const market = matched ? computeMarketFromRadarEntity(matched) : { market_os: 3.8, market_cn: 3.6 };
+
+    state.setlist.push({
+      uid: makeId('rep'),
+      songId: `rep-${trackIdx}`,
+      title: tr.title,
+      artist: tr.artist || tr.origin || 'Repertoire',
+      source: 'repertoire',
+      role: state.setlist.length === 0 ? 'opener' : 'hype',
+      os: market.market_os,
+      cn: market.market_cn,
+      identity: 4,
+      feasibility: 5, // Already known from songs.html!
+      hl_violins: true,
+      hl_vocals: true,
+      origins: ['popular'],
+    });
+    saveLocalState();
+    renderSetlistStage();
+  }
+
+  function renderSetlistStage() {
+    const badge = document.getElementById('setlist-count-badge');
+    if (badge) badge.textContent = String(state.setlist.length);
+    const mnavSet = document.getElementById('mnav-setlist');
+    if (mnavSet) mnavSet.textContent = `🎤 Setlist (${state.setlist.length})`;
+
+    const listEl = document.getElementById('setlist-items');
+    const kpiEl = document.getElementById('health-kpis');
+    const checksEl = document.getElementById('health-checks');
+    if (!listEl || !kpiEl || !checksEl) return;
+
+    if (!state.setlist.length) {
+      listEl.innerHTML =
+        '<div class="p-meta" style="padding: 1rem 0.2rem;">Your gig setlist is empty — add songs from the Candidate Pool or import already-known tracks from songs.html above! / 歌单为空，请从候选池点「加入歌单」或上方导入 songs.html 已会曲目。</div>';
+    } else {
+      listEl.innerHTML = state.setlist
+        .map((slot, i) => {
+          const roleOpts = SETLIST_ROLES.map(
+            (r) => `<option value="${r.id}" ${r.id === slot.role ? 'selected' : ''}>${r.label}</option>`
+          ).join('');
+          const srcTag =
+            slot.source === 'repertoire'
+              ? '<span class="p-pill ok" style="font-size: 0.6rem;">songs.html / 已会</span>'
+              : renderOriginBadgesHtml(slot.origins || slot.origin);
+
+          return `
+            <div class="setlist-row">
+              <span class="p-meta" style="font-weight: 800; text-align: center;">${i + 1}</span>
+              <div style="min-width: 0;">
+                <div style="font-weight: 800; font-size: 0.88rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  ${escapeHtml(slot.title)} ${srcTag}
+                </div>
+                <div class="p-meta" style="font-size: 0.7rem;">
+                  ${escapeHtml(slot.artist)} · OS ${Number(slot.os).toFixed(1)} · CN ${Number(slot.cn).toFixed(1)}
+                </div>
+              </div>
+              <select class="p-select setlist-role-sel" data-slot-role="${i}" style="padding: 0.28rem 0.45rem; font-size: 0.72rem;">
+                ${roleOpts}
+              </select>
+              <div style="display: flex; gap: 0.22rem;">
+                <button class="p-btn" type="button" data-slot-up="${i}" style="padding: 0.24rem 0.42rem;" ${i === 0 ? 'disabled' : ''}>↑</button>
+                <button class="p-btn" type="button" data-slot-dn="${i}" style="padding: 0.24rem 0.42rem;" ${i === state.setlist.length - 1 ? 'disabled' : ''}>↓</button>
+                <button class="p-btn danger" type="button" data-slot-del="${i}" style="padding: 0.24rem 0.42rem;">✕</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      listEl.querySelectorAll('[data-slot-role]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          const i = Number(sel.getAttribute('data-slot-role'));
+          if (state.setlist[i]) {
+            state.setlist[i].role = sel.value;
+            saveLocalState();
+            renderSetlistStage();
+          }
+        });
+      });
+      listEl.querySelectorAll('[data-slot-up]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-slot-up'));
+          if (i > 0) {
+            [state.setlist[i - 1], state.setlist[i]] = [state.setlist[i], state.setlist[i - 1]];
+            saveLocalState();
+            renderSetlistStage();
+          }
+        });
+      });
+      listEl.querySelectorAll('[data-slot-dn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-slot-dn'));
+          if (i < state.setlist.length - 1) {
+            [state.setlist[i + 1], state.setlist[i]] = [state.setlist[i], state.setlist[i + 1]];
+            saveLocalState();
+            renderSetlistStage();
+          }
+        });
+      });
+      listEl.querySelectorAll('[data-slot-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-slot-del'));
+          state.setlist.splice(i, 1);
+          saveLocalState();
+          renderAll();
+        });
+      });
+    }
+
+    // Health Check KPIs + Diagnostics
+    const n = state.setlist.length;
+    const estMins = Math.round(n * 3.9);
+    const showcaseCount = state.setlist.filter(
+      (s) => s.role === 'showcase' || (s.hl_violins && s.hl_vocals) || s.identity >= 4
+    ).length;
+
+    kpiEl.innerHTML = `
+      <div class="health-kpi">
+        <div class="health-kpi-val">${n}</div>
+        <div class="health-kpi-lbl">Tracks / 曲目数</div>
+      </div>
+      <div class="health-kpi">
+        <div class="health-kpi-val">~${estMins}m</div>
+        <div class="health-kpi-lbl">Est. Runtime / 预计时长</div>
+      </div>
+      <div class="health-kpi">
+        <div class="health-kpi-val">${showcaseCount}/${n || 0}</div>
+        <div class="health-kpi-lbl">🎻2V+3Vo Highlights / 招牌曲</div>
+      </div>
+    `;
+
+    if (!n) {
+      checksEl.innerHTML =
+        '<div class="health-item">Add at least 3–5 tracks to unlock full Sydney Dual-Crowd, Vocal Stamina, and Rehearsal Load diagnostics. / 加入 3–5 首歌后自动生成悉尼双受众平衡、女主唱续航与排练负载体检。</div>';
+      return;
+    }
+
+    const diagnostics = [];
+    const hasOpener = state.setlist[0].role === 'opener';
+    const hasEncore = state.setlist[n - 1].role === 'encore';
+    diagnostics.push({
+      cls: hasOpener && hasEncore ? 'ok' : 'warn',
+      text:
+        hasOpener && hasEncore
+          ? '✅ Opener & Encore anchored cleanly at start & finish. / 开场曲与安可压轴位置合理。'
+          : '⚠️ Setlist structure: Assign Slot #1 as Opener and the last slot as Encore for strong gig pacing. / 建议将第 1 首设为开场炸场、最后一首设为安可压轴。',
+    });
+
+    // Vocal stamina check (consecutive high-energy tracks without rest/mid)
+    let streak = 0;
+    let maxStreak = 0;
+    state.setlist.forEach((s) => {
+      if (s.role === 'ballad') streak = 0;
+      else if (s.role === 'opener' || s.role === 'hype' || s.role === 'encore') {
+        streak++;
+        maxStreak = Math.max(maxStreak, streak);
+      }
+    });
+    if (maxStreak >= 4) {
+      diagnostics.push({
+        cls: 'err',
+        text: `🔴 Vocal Stamina Alert: ${maxStreak} high-energy songs in a row! Insert a Ballad/Rest or Violin-led breather so our 3 female vocalists stay fresh. / 连续 ${maxStreak} 首高燃曲，建议穿插慢歌或小提琴高光间奏给女主唱喘气。`,
+      });
+    } else {
+      diagnostics.push({
+        cls: 'ok',
+        text: `✅ Vocal Pacing Healthy: Max ${maxStreak} high-energy tracks back-to-back. / 主唱体能节奏健康（最长连燃 ${maxStreak} 首）。`,
+      });
+    }
+
+    // 2 Violins + 3 Female Vocals Showcase Ratio
+    const showcasePct = Math.round((showcaseCount / n) * 100);
+    diagnostics.push({
+      cls: showcasePct >= 35 ? 'ok' : 'warn',
+      text:
+        showcasePct >= 35
+          ? `✅ Signature Band Identity (${showcasePct}%): Strong 2-Violin + 3-Female-Vocal showcase presence. / 乐队双提琴+三女主唱辨识度占比 ${showcasePct}%，招牌感拉满！`
+          : `⚠️ Band Identity (${showcasePct}%): Only ${showcaseCount}/${n} tracks showcase 2 Violins + 3 Female Vocals — aim for ≥35% so the audience remembers !NVOLUTION. / 招牌曲占比偏低（${showcasePct}%），建议提升至 35% 以上。`,
+    });
+
+    // Sydney Dual-Crowd Market Balance
+    const avgOs = state.setlist.reduce((acc, s) => acc + Number(s.os || 3), 0) / n;
+    const avgCn = state.setlist.reduce((acc, s) => acc + Number(s.cn || 3), 0) / n;
+    const gap = Math.abs(avgOs - avgCn);
+    diagnostics.push({
+      cls: gap <= 1.0 && avgOs >= 3.2 ? 'ok' : 'warn',
+      text:
+        gap <= 1.0 && avgOs >= 3.2
+          ? `✅ Sydney Dual-Crowd Balanced: Avg Overseas ${avgOs.toFixed(1)}/5 · China Circle ${avgCn.toFixed(1)}/5. / 悉尼本地与华语受众非常均衡（海外 ${avgOs.toFixed(1)} · 华语 ${avgCn.toFixed(1)}）。`
+          : `⚠️ Audience Skew (OS ${avgOs.toFixed(1)} vs CN ${avgCn.toFixed(1)}): Mix in a dual-market bridge hit if performing to a mixed Sydney crowd. / 受众略有偏移（海外 ${avgOs.toFixed(1)} vs 华语 ${avgCn.toFixed(1)}），混合场建议补一首双通热曲。`,
+    });
+
+    // Rehearsal Load Check (new candidate songs with Feasibility <= 2)
+    const hardNew = state.setlist.filter((s) => s.source === 'candidate' && s.feasibility <= 2);
+    const totalNew = state.setlist.filter((s) => s.source === 'candidate').length;
+    diagnostics.push({
+      cls: hardNew.length > 2 ? 'err' : hardNew.length > 0 ? 'warn' : 'ok',
+      text:
+        hardNew.length > 2
+          ? `🔴 Rehearsal Overload: ${hardNew.length} hard new songs (Feasibility ≤2) in one set! Swap at least one for an already-known songs.html track or Quick Win. / 新曲里有 ${hardNew.length} 首高难曲（排练≤2分），建议换 1 首已会曲减轻排练压力。`
+          : `✅ Rehearsal Load Manageable: ${totalNew} new song(s) (${hardNew.length} hard) + ${n - totalNew} songs.html staple(s). / 排练压力可控：${totalNew} 首新曲（含 ${hardNew.length} 首高难）+ ${n - totalNew} 首已会老歌。`,
+    });
+
+    checksEl.innerHTML = diagnostics
+      .map((d) => `<div class="health-item ${d.cls}">${d.text}</div>`)
+      .join('');
+  }
+
+  // --- Export & Share (TSV / Share URL / JSON) ---
+  function buildTsvForGoogleSheets() {
+    const headers = [
+      'Rank',
+      'Song Title',
+      'Artist',
+      'Tie-In',
+      'Tags',
+      'Fan Requests',
+      'Overseas (0-5)',
+      'China Circle (0-5)',
+      'CN x 50%',
+      'Market Score',
+      'Lineup Fit (1-5)',
+      'Stage Identity (1-5)',
+      'Crowd Hype (1-5)',
+      'Feasibility (1-5)',
+      'Member Emojis',
+      'Emoji Pts (0-4.5)',
+      'Priority Bonuses',
+      'Weighted Total (0-100)',
+      'Action Tier',
+      'Bottleneck',
+      'Notes',
+    ];
+    const rows = [headers.join('\t')];
+    getSortedCandidates(false).forEach(({ song, metrics }, idx) => {
+      const emojis = song.votes
+        .map((vid) => {
+          const m = MEMBERS.find((x) => x.id === vid);
+          return m ? m.emoji : '';
+        })
+        .join(' ');
+      const bonuses = [
+        song.bonus_sheets ? 'Sheets(+1)' : '',
+        song.bonus_sequel ? 'Sequel(+1)' : '',
+        song.bonus_gap ? 'SlotGap(+1)' : '',
+      ].filter(Boolean).join(', ');
+      const cols = [
+        idx + 1,
+        song.title,
+        song.artist,
+        song.tie_in,
+        (ORIGIN_META[song.origin] || ORIGIN_META.popular).label,
+        song.fan_requests || 0,
+        metrics.os.toFixed(1),
+        metrics.cn.toFixed(1),
+        metrics.cnHalf.toFixed(1),
+        metrics.displayMarket.toFixed(1),
+        song.suitability,
+        song.identity,
+        song.hype,
+        song.feasibility,
+        emojis,
+        metrics.emojiPts.toFixed(1),
+        bonuses,
+        metrics.total100.toFixed(1),
+        metrics.tier.label,
+        song.bottleneck,
+        song.notes,
+      ].map((v) => String(v ?? '').replace(/[\t\r\n]+/g, ' '));
+      rows.push(cols.join('\t'));
+    });
+    return rows.join('\n');
+  }
+
+  async function copyText(text, okMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setSyncFeedback(okMsg);
+    } catch (_e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      setSyncFeedback(okMsg);
+    }
+  }
+
+  function exportJsonFile() {
+    const blob = new Blob([JSON.stringify(serializeState(), null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `involution-band-planner-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setSyncFeedback('Exported JSON backup! / 已导出 JSON 备份文件！');
+  }
+
+  function importJsonFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (hydrateFromPayload(parsed)) {
+          saveLocalState();
+          renderAll();
+          setSyncFeedback(`Imported ${state.candidates.length} songs from JSON! / 已从 JSON 导入 ${state.candidates.length} 首歌！`);
+        }
+      } catch (err) {
+        setSyncFeedback(`Import failed: ${err.message} / 导入失败`, true);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // --- Mobile Bottom Sheet & English Rubric Popup Modal ---
+  function syncBodyScrollLock() {
+    document.body.style.overflow = state.mobileSheetOpen || state.rubricOpen ? 'hidden' : '';
+  }
+
+  function openMobileSheet() {
+    if (!isMobileViewport()) return;
+    state.mobileSheetOpen = true;
+    const panel = document.getElementById('editor-matrix-panel');
+    const bd = document.getElementById('mobile-sheet-backdrop');
+    if (panel) {
+      panel.classList.add('mobile-sheet-open');
+      panel.scrollTop = 0;
+    }
+    if (bd) bd.classList.add('open');
+    syncBodyScrollLock();
+    updateNavButtons();
+  }
+
+  function closeMobileSheet() {
+    state.mobileSheetOpen = false;
+    const panel = document.getElementById('editor-matrix-panel');
+    const bd = document.getElementById('mobile-sheet-backdrop');
+    if (panel) panel.classList.remove('mobile-sheet-open');
+    if (bd) bd.classList.remove('open');
+    syncBodyScrollLock();
+    updateNavButtons();
+  }
+
+  function openRubricModal() {
+    state.rubricOpen = true;
+    const modal = document.getElementById('rubric-modal');
+    if (modal) modal.classList.add('open');
+    syncBodyScrollLock();
+  }
+
+  function closeRubricModal() {
+    state.rubricOpen = false;
+    const modal = document.getElementById('rubric-modal');
+    if (modal) modal.classList.remove('open');
+    syncBodyScrollLock();
+  }
+
+  function switchView(view) {
+    state.desktopView = view === 'setlist' ? 'setlist' : 'pool';
+    const poolStage = document.getElementById('pool-stage');
+    const setStage = document.getElementById('setlist-stage');
+    if (poolStage) poolStage.classList.toggle('hidden-view', state.desktopView === 'setlist');
+    if (setStage) setStage.classList.toggle('active-view', state.desktopView === 'setlist');
+    if (state.desktopView === 'setlist' && state.mobileSheetOpen) closeMobileSheet();
+    updateNavButtons();
+    if (state.desktopView === 'pool') renderMatrixSvg();
+  }
+
+  function updateNavButtons() {
+    document.querySelectorAll('#desktop-view-tabs [data-view]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-view') === state.desktopView);
+    });
+    const mPool = document.getElementById('mnav-pool');
+    const mMat = document.getElementById('mnav-matrix');
+    const mSet = document.getElementById('mnav-setlist');
+    if (mPool) mPool.classList.toggle('active', state.desktopView === 'pool' && !state.mobileSheetOpen);
+    if (mMat) mMat.classList.toggle('active', state.desktopView === 'pool' && state.mobileSheetOpen);
+    if (mSet) mSet.classList.toggle('active', state.desktopView === 'setlist');
+  }
+
+  function renderAll() {
+    const modeSel = document.getElementById('sel-gig-mode');
+    if (modeSel && modeSel.value !== state.gigMode) modeSel.value = state.gigMode;
+    const scaleSel = document.getElementById('sel-market-scale');
+    if (scaleSel && scaleSel.value !== state.marketScale) scaleSel.value = state.marketScale;
+    renderCandidateList();
+    renderEditor();
+    renderMatrixSvg();
+    renderSetlistStage();
+    updateNavButtons();
+  }
+
+  // --- Wire All Events ---
+  function bindEvents() {
+    // Export & Share Drawer
+    document.getElementById('btn-toggle-sync')?.addEventListener('click', () => {
+      document.getElementById('sync-drawer')?.classList.toggle('open');
+    });
+
+    document.getElementById('btn-copy-tsv')?.addEventListener('click', () => {
+      copyText(
+        buildTsvForGoogleSheets(),
+        'Copied TSV! Open Google Sheets and press Cmd/Ctrl+V. / 已复制表格格式，打开 Google Sheets 直接粘贴即可！'
+      );
+    });
+    document.getElementById('btn-share-link')?.addEventListener('click', () => {
+      const hash = encodeStateToHash(serializeState());
+      const shareUrl = `${window.location.origin}${window.location.pathname}#state=${hash}`;
+      copyText(
+        shareUrl,
+        'Copied shareable band link! Send it in band chat so everyone sees the exact ratings. / 已复制分享链接，发到乐队群打开即同步！'
+      );
+    });
+    document.getElementById('btn-export-json')?.addEventListener('click', exportJsonFile);
+    document.getElementById('file-import-json')?.addEventListener('change', (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (f) importJsonFile(f);
+      ev.target.value = '';
+    });
+    document.getElementById('btn-reset-starter')?.addEventListener('click', () => {
+      if (!window.confirm('Reset pool back to the 5 starter sample songs? / 确定重置为 5 首示例歌曲吗？')) return;
+      state.candidates = buildStarterCandidates();
+      state.setlist = [];
+      state.originFilter = 'all';
+      const sorted = getSortedCandidates(false);
+      state.selectedId = sorted[0] ? sorted[0].song.id : null;
+      saveLocalState();
+      renderAll();
+      setSyncFeedback('Reset to starter sample songs. / 已重置示例歌单。');
+    });
+
+    // Search & Manual Add & IG Fan Batch Import
+    const searchInput = document.getElementById('planner-search-input');
+    document.getElementById('btn-planner-search')?.addEventListener('click', () => {
+      runLiveSongSearch(searchInput ? searchInput.value : '');
+    });
+    searchInput?.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        runLiveSongSearch(searchInput.value);
+      }
+    });
+    document.getElementById('btn-manual-add')?.addEventListener('click', handleManualAdd);
+
+    document.getElementById('btn-toggle-fan-import')?.addEventListener('click', () => {
+      document.getElementById('fan-import-box')?.classList.toggle('open');
+    });
+    document.getElementById('btn-close-fan-import')?.addEventListener('click', () => {
+      document.getElementById('fan-import-box')?.classList.remove('open');
+    });
+    document.getElementById('btn-run-fan-import')?.addEventListener('click', runFanPickBatchImport);
+
+    // View tabs & Mode / Scale selectors
+    document.querySelectorAll('#desktop-view-tabs [data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.getAttribute('data-view')));
+    });
+    document.getElementById('sel-gig-mode')?.addEventListener('change', (ev) => {
+      state.gigMode = ev.target.value;
+      saveLocalState();
+      renderAll();
+    });
+    document.getElementById('sel-market-scale')?.addEventListener('change', (ev) => {
+      state.marketScale = ev.target.value;
+      saveLocalState();
+      renderAll();
+    });
+
+    // Origin filter tabs
+    document.querySelectorAll('#origin-filter-tabs [data-origin-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.originFilter = btn.getAttribute('data-origin-filter') || 'all';
+        renderCandidateList();
+      });
+    });
+
+    // Chart mode tabs (2D Quadrant vs 6D Radar)
+    document.querySelectorAll('#chart-mode-tabs [data-cmode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.chartMode = btn.getAttribute('data-cmode') || 'quadrant';
+        document.querySelectorAll('#chart-mode-tabs [data-cmode]').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderMatrixSvg();
+      });
+    });
+
+    // Editor controls: Origin Tag pills, Fan Count, Market sliders, Reset Auto, Flags, Bottleneck, Notes, Setlist & Delete
+    document.querySelectorAll('#origin-tag-pills [data-origin]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const song = getSelectedSong();
+        if (!song) return;
+        song.origin = btn.getAttribute('data-origin') || 'popular';
+        if (song.origin === 'fan' && !song.fan_requests) song.fan_requests = 1;
+        onSongMutated();
+      });
+    });
+    document.getElementById('ed-fan-count')?.addEventListener('change', (ev) => {
+      const song = getSelectedSong();
+      if (!song) return;
+      song.fan_requests = Math.max(0, Math.round(Number(ev.target.value || 0)));
+      onSongMutated();
+    });
+
+    document.getElementById('rng-os')?.addEventListener('input', (ev) => {
+      const song = getSelectedSong();
+      if (!song) return;
+      song.market_os = round1(clamp(0, 5, ev.target.value));
+      song.market_manual = true;
+      onSongMutated();
+    });
+    document.getElementById('rng-cn')?.addEventListener('input', (ev) => {
+      const song = getSelectedSong();
+      if (!song) return;
+      song.market_cn = round1(clamp(0, 5, ev.target.value));
+      song.market_manual = true;
+      onSongMutated();
+    });
+    document.getElementById('btn-reset-market')?.addEventListener('click', () => {
+      const song = getSelectedSong();
+      if (!song) return;
+      song.market_os = song.auto_os;
+      song.market_cn = song.auto_cn;
+      song.market_manual = false;
+      onSongMutated();
+    });
+
+    document.querySelectorAll('#bonus-strip [data-flag]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const song = getSelectedSong();
+        if (!song) return;
+        const flag = btn.getAttribute('data-flag');
+        song[flag] = !song[flag];
+        onSongMutated();
+      });
+    });
+
+    document.getElementById('ed-bottleneck')?.addEventListener('change', (ev) => {
+      const song = getSelectedSong();
+      if (!song) return;
+      song.bottleneck = ev.target.value;
+      onSongMutated();
+    });
+    document.getElementById('ed-notes')?.addEventListener('input', (ev) => {
+      const song = getSelectedSong();
+      if (!song) return;
+      song.notes = ev.target.value;
+      saveLocalState();
+    });
+
+    document.getElementById('btn-toggle-setlist')?.addEventListener('click', toggleSelectedInSetlist);
+    document.getElementById('btn-delete-song')?.addEventListener('click', () => {
+      const song = getSelectedSong();
+      if (!song) return;
+      if (!window.confirm(`Remove "${song.title}" from Candidate Pool? / 确定从候选池移除「${song.title}」吗？`)) return;
+      state.candidates = state.candidates.filter((c) => c.id !== song.id);
+      state.setlist = state.setlist.filter((s) => !(s.source === 'candidate' && s.songId === song.id));
+      const sorted = getSortedCandidates(false);
+      state.selectedId = sorted[0] ? sorted[0].song.id : null;
+      saveLocalState();
+      if (isMobileViewport() && !state.selectedId) closeMobileSheet();
+      renderAll();
+    });
+
+    // Setlist controls
+    document.getElementById('sel-add-repertoire')?.addEventListener('change', (ev) => {
+      const val = ev.target.value;
+      if (val !== '') {
+        addRepertoireTrackToSetlist(Number(val));
+        ev.target.value = '';
+      }
+    });
+    document.getElementById('btn-clear-setlist')?.addEventListener('click', () => {
+      if (!state.setlist.length) return;
+      if (!window.confirm('Clear all songs from the Gig Setlist? / 确定清空演出歌单吗？')) return;
+      state.setlist = [];
+      saveLocalState();
+      renderAll();
+    });
+
+    // English Scoring Rubric Popup Modal
+    document.getElementById('btn-open-rubric')?.addEventListener('click', openRubricModal);
+    document.getElementById('btn-open-rubric-inline')?.addEventListener('click', openRubricModal);
+    document.getElementById('btn-close-rubric')?.addEventListener('click', closeRubricModal);
+    document.getElementById('rubric-modal')?.addEventListener('click', (ev) => {
+      if (ev.target && ev.target.id === 'rubric-modal') closeRubricModal();
+    });
+
+    // Mobile bottom sheet + swipe-down to dismiss + 3-tab mobile bottom nav
+    document.getElementById('mobile-sheet-backdrop')?.addEventListener('click', closeMobileSheet);
+    document.getElementById('btn-close-sheet')?.addEventListener('click', closeMobileSheet);
+
+    const sheetHead = document.getElementById('mobile-sheet-header');
+    let touchStartY = 0;
+    sheetHead?.addEventListener('touchstart', (ev) => {
+      touchStartY = ev.touches[0] ? ev.touches[0].clientY : 0;
+    }, { passive: true });
+    sheetHead?.addEventListener('touchend', (ev) => {
+      const endY = ev.changedTouches[0] ? ev.changedTouches[0].clientY : 0;
+      if (endY - touchStartY > 55) closeMobileSheet();
+    }, { passive: true });
+
+    document.getElementById('mnav-pool')?.addEventListener('click', () => {
+      switchView('pool');
+      closeMobileSheet();
+    });
+    document.getElementById('mnav-matrix')?.addEventListener('click', () => {
+      switchView('pool');
+      openMobileSheet();
+    });
+    document.getElementById('mnav-setlist')?.addEventListener('click', () => {
+      switchView('setlist');
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') {
+        if (state.rubricOpen) closeRubricModal();
+        else if (state.mobileSheetOpen) closeMobileSheet();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (!isMobileViewport() && state.mobileSheetOpen) closeMobileSheet();
+      renderMatrixSvg();
+    });
+  }
+
+  // --- Boot ---
+  function init() {
+    initThemeSwitcher();
+    bindEvents();
+    loadInitialState();
+    renderAll();
+    loadRadarSnapshot();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

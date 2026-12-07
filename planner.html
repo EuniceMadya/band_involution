@@ -311,6 +311,56 @@
     .tier-stretch { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
     .tier-warn { background: rgba(239, 68, 68, 0.2); color: #f87171; }
     .tier-park { background: rgba(148, 163, 184, 0.18); color: #94a3b8; }
+    .tier-tbd { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+
+    /* Per-Song Band Comments Thread */
+    .comments-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 0.7rem 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .comment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+    .comment-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.62rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--glass-border);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+    .comment-author {
+      font-weight: 800;
+      font-size: 0.74rem;
+      color: var(--accent-cyan);
+      margin-bottom: 0.14rem;
+    }
+    .comment-text {
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+    .comment-composer {
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr) auto;
+      gap: 0.4rem;
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .comment-composer {
+        grid-template-columns: 1fr;
+      }
+    }
 
     /* Song Origin Tags: Popular Song / Member Pick / Fan's Pick */
     .origin-tag {
@@ -489,8 +539,8 @@
     }
     .score-pills {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 0.24rem;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.22rem;
     }
     .score-num-btn {
       border: 1px solid var(--glass-border);
@@ -954,7 +1004,7 @@
             ⬆ Import JSON / 导入
             <input id="file-import-json" type="file" accept="application/json" style="display: none;">
           </label>
-          <button id="btn-reset-starter" class="p-btn danger" type="button">↺ Reset Sample / 重置示例</button>
+          <button id="btn-reset-starter" class="p-btn danger" type="button">↺ Reset Band List / 重置初始曲单</button>
         </div>
         <div id="sync-feedback" class="p-meta" style="color: var(--accent-cyan);"></div>
       </section>
@@ -1128,44 +1178,48 @@
               <div id="ed-market-breakdown" class="slider-hint"></div>
             </div>
 
-            <!-- 3. Four Core Band 1-5 Ratings (Lineup Fit, Stage Identity, Crowd Hype, Feasibility) -->
+            <!-- 3. Four Core Band 1-5 Ratings (supports 0.5 half-steps & TBD/Unrated) -->
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; gap: 0.4rem; flex-wrap: wrap;">
-                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">Core Band Ratings / 乐队核心四维打分 (1–5):</span>
+                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">Core Band Ratings / 乐队核心四维打分 (0.5 step · TBD=未评):</span>
                 <button id="btn-open-rubric-inline" class="p-btn" type="button" style="padding: 0.16rem 0.5rem; font-size: 0.68rem;">📖 Scoring Guide (EN)</button>
               </div>
               <div class="slider-grid">
                 <div class="slider-card">
                   <div class="slider-top">
                     <span>🎸 Lineup Fit / 编制适配</span>
-                    <strong id="val-suitability">3 / 5</strong>
+                    <strong id="val-suitability">TBD</strong>
                   </div>
                   <div class="score-pills" data-field="suitability"></div>
+                  <input class="range-input core-range" data-field-range="suitability" type="range" min="0" max="5" step="0.5" value="0">
                   <div class="slider-hint">Smoothness &amp; vocal range for 1D·1K·1G·1B·2V·3Vo / 整体编排顺滑度与音域适配</div>
                 </div>
                 <div class="slider-card">
                   <div class="slider-top">
                     <span>✨ Stage Identity / 舞台辨识度</span>
-                    <strong id="val-identity">3 / 5</strong>
+                    <strong id="val-identity">TBD</strong>
                   </div>
                   <div class="score-pills" data-field="identity"></div>
+                  <input class="range-input core-range" data-field-range="identity" type="range" min="0" max="5" step="0.5" value="0">
                   <div class="slider-hint">Signature 2 Violins + 3 Female Vocals showcase / 双小提琴与三女主唱招牌表现力</div>
                 </div>
                 <div class="slider-card">
                   <div class="slider-top">
                     <span>🔥 Crowd Hype / 现场互动燃度</span>
-                    <strong id="val-hype">3 / 5</strong>
+                    <strong id="val-hype">TBD</strong>
                   </div>
                   <div class="score-pills" data-field="hype"></div>
+                  <input class="range-input core-range" data-field-range="hype" type="range" min="0" max="5" step="0.5" value="0">
                   <div class="slider-hint">BPM groove, crowd chants &amp; chorus sing-along / 律动、打 Call 与副歌大合唱感</div>
                 </div>
                 <div class="slider-card">
                   <div class="slider-top">
                     <span>⏱ Feasibility / 排练可控度</span>
-                    <strong id="val-feasibility">3 / 5</strong>
+                    <strong id="val-feasibility">TBD</strong>
                   </div>
                   <div class="score-pills" data-field="feasibility"></div>
-                  <div class="slider-hint">1=Hard (2mo+) → 5=Easy (1–2 rehearsals), rate by hardest part / 按最难声部评</div>
+                  <input class="range-input core-range" data-field-range="feasibility" type="range" min="0" max="5" step="0.5" value="0">
+                  <div class="slider-hint">1=Hard (2mo+) → 5=Easy (1–2 rehearsals), 0.5 steps ok / 按最难声部可打半分</div>
                 </div>
               </div>
             </div>
@@ -1197,9 +1251,23 @@
                 </select>
               </label>
               <label class="p-meta" style="display: flex; flex-direction: column; gap: 0.25rem;">
-                Notes / 排练备注 (Key, BPM, Transposition...):
-                <input id="ed-notes" type="text" class="p-input" placeholder="e.g. +2 key for female vocals, Violin 2 covers synth lead...">
+                Arrangement Notes / 编排与排练备注 (Key, BPM, Sheets...):
+                <textarea id="ed-notes" rows="2" class="fan-textarea" style="min-height: 44px; padding: 0.38rem 0.6rem; font-size: 0.8rem;" placeholder="e.g. +2 key for female vocals, Justin has piano sheets ready..."></textarea>
               </label>
+            </div>
+
+            <!-- 5. Per-Song Band Comments Section -->
+            <div class="comments-box" id="comments-section">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;">
+                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">💬 Band Comments / 成员讨论与推荐理由:</span>
+                <span id="ed-comment-count" class="p-meta">0 comments</span>
+              </div>
+              <div class="comment-list" id="ed-comments-list"></div>
+              <div class="comment-composer">
+                <select id="ed-comment-author" class="p-select" style="padding: 0.38rem 0.5rem; font-size: 0.78rem;"></select>
+                <input id="ed-comment-input" type="text" class="p-input" placeholder="Add a comment or pitch note... / 写下推荐理由、谱子或排练看法...">
+                <button id="btn-add-comment" class="p-btn primary" type="button">＋ Post / 添加</button>
+              </div>
             </div>
           </div>
         </div>
@@ -1396,8 +1464,9 @@
           <span class="tier-chip tier-lock">🟢 Lock In (≥74, no redline)</span>
           <span class="tier-chip tier-quick">🟡 Quick Win (≥62 &amp; Feas ≥4)</span>
           <span class="tier-chip tier-stretch">🟣 Stretch Showcase (≥62 &amp; Feas ≤3)</span>
-          <span class="tier-chip tier-warn">🔴 Caution (Fit=1 or Feas=1)</span>
+          <span class="tier-chip tier-warn">🔴 Caution (Fit≤1 or Feas≤1)</span>
           <span class="tier-chip tier-park">⚪ Park (&lt;62)</span>
+          <span class="tier-chip tier-tbd">🆕 Unrated / TBD</span>
         </div>
         <div class="p-meta" style="display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; margin-top: 0.35rem;">
           <span><strong>Source Tags (Multi-select):</strong></span>
@@ -1416,6 +1485,6 @@
     <button id="mnav-setlist" class="mobile-nav-btn" type="button">🎤 Setlist / 歌单</button>
   </nav>
 
-  <script src="planner.js?v=20261207-2"></script>
+  <script src="planner.js?v=20261207-3"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@
  */
 
 (() => {
-  const STORAGE_KEY = 'involution-band-planner-v1';
+  const STORAGE_KEY = 'involution-band-planner-v2';
 
   const MEMBERS = [
     { id: 'rynaldo', emoji: '⚽️', name: 'Rynaldo' },
@@ -94,6 +94,7 @@
     stretch: { label: '🟣 Stretch / 招牌硬核曲', cls: 'tier-stretch', color: '#c084fc' },
     warn: { label: '🔴 Caution / 需改编解决卡点', cls: 'tier-warn', color: '#ef4444' },
     park: { label: '⚪ Park / 暂缓备选', cls: 'tier-park', color: '#94a3b8' },
+    tbd: { label: '🆕 Unrated / 待评估', cls: 'tier-tbd', color: '#38bdf8' },
   };
 
   const state = {
@@ -279,6 +280,36 @@
     return ORIGIN_ORDER.filter((k) => set.has(k));
   }
 
+  function roundHalf(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Math.round(clamp(0.5, 5, n) * 2) / 2;
+  }
+
+  function fmtHalf(val) {
+    const n = Number(val) || 0;
+    if (n <= 0) return 'TBD';
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  }
+
+  function formatAuthorLabel(authorId) {
+    const m = MEMBERS.find((x) => x.id === authorId);
+    if (m) return `${m.emoji} ${m.name}`;
+    return '🎸 Band Note';
+  }
+
+  function normalizeComments(rawComments) {
+    if (!Array.isArray(rawComments)) return [];
+    return rawComments
+      .filter((c) => c && String(c.text || '').trim())
+      .map((c) => ({
+        id: c.id || makeId('cmt'),
+        author: String(c.author || 'band'),
+        text: String(c.text || '').trim(),
+        date: String(c.date || ''),
+      }));
+  }
+
   function normalizeCandidate(raw) {
     const votes = Array.isArray(raw.votes)
       ? raw.votes.filter((v) => MEMBERS.some((m) => m.id === v))
@@ -303,10 +334,10 @@
       market_manual: Boolean(raw.market_manual),
       market_source: String(raw.market_source || 'Manual / 手动评分'),
       market_breakdown: String(raw.market_breakdown || ''),
-      suitability: Math.round(clamp(1, 5, raw.suitability ?? 3)),
-      identity: Math.round(clamp(1, 5, raw.identity ?? 3)),
-      hype: Math.round(clamp(1, 5, raw.hype ?? 3)),
-      feasibility: Math.round(clamp(1, 5, raw.feasibility ?? 3)),
+      suitability: roundHalf(raw.suitability ?? 0),
+      identity: roundHalf(raw.identity ?? 0),
+      hype: roundHalf(raw.hype ?? 0),
+      feasibility: roundHalf(raw.feasibility ?? 0),
       votes: Array.from(new Set(votes)),
       hl_violins: Boolean(raw.hl_violins),
       hl_vocals: Boolean(raw.hl_vocals),
@@ -316,6 +347,7 @@
       bonus_gap: Boolean(raw.bonus_gap),
       bottleneck: String(raw.bottleneck || ''),
       notes: String(raw.notes || ''),
+      comments: normalizeComments(raw.comments),
     };
   }
 
@@ -330,10 +362,12 @@
     const effMarket = os * mode.osFactor + cn * mode.cnFactor;
     const marketRatio = clamp(0, 1, effMarket / mode.marketDenom);
 
-    const suitRatio = clamp(0, 1, song.suitability / 5);
-    const idRatio = clamp(0, 1, song.identity / 5);
-    const hypeRatio = clamp(0, 1, song.hype / 5);
-    const feasRatio = clamp(0, 1, song.feasibility / 5);
+    const suit = Number(song.suitability) || 0;
+    const ident = Number(song.identity) || 0;
+    const hype = Number(song.hype) || 0;
+    const feas = Number(song.feasibility) || 0;
+    const ratedCoreCount = [suit, ident, hype, feas].filter((v) => v > 0).length;
+    const isUnrated = ratedCoreCount === 0;
 
     const emojiPts = round1((song.votes ? song.votes.length : 0) * 0.5);
     const emojiRatio = clamp(0, 1, emojiPts / MAX_EMOJI_PTS);
@@ -345,38 +379,44 @@
     const bonusRatio = clamp(0, 1, bonusPts / 3);
 
     const w = mode.w;
-    const total100 = round1(
-      marketRatio * w.market +
-      hypeRatio * w.hype +
-      suitRatio * w.suitability +
-      idRatio * w.identity +
-      feasRatio * w.feasibility +
-      emojiRatio * w.emoji +
-      bonusRatio * w.bonus
-    );
+    let total100 = null;
+    if (!isUnrated) {
+      let weightedSum = marketRatio * w.market + emojiRatio * w.emoji + bonusRatio * w.bonus;
+      let activeWeight = w.market + w.emoji + w.bonus;
+      if (hype > 0) { weightedSum += clamp(0, 1, hype / 5) * w.hype; activeWeight += w.hype; }
+      if (suit > 0) { weightedSum += clamp(0, 1, suit / 5) * w.suitability; activeWeight += w.suitability; }
+      if (ident > 0) { weightedSum += clamp(0, 1, ident / 5) * w.identity; activeWeight += w.identity; }
+      if (feas > 0) { weightedSum += clamp(0, 1, feas / 5) * w.feasibility; activeWeight += w.feasibility; }
+      total100 = round1((weightedSum / Math.max(activeWeight, 1)) * 100);
+    }
 
     const displayMarket = state.marketScale === 'norm5' ? normMarket5 : rawMarket75;
     const displayMarketMax = state.marketScale === 'norm5' ? 5.0 : 7.5;
     const rawPointsSum = round1(
-      displayMarket + song.suitability + song.identity + song.hype + song.feasibility + emojiPts + bonusPts
+      displayMarket + suit + ident + hype + feas + emojiPts + bonusPts
     );
 
     let tierKey = 'park';
-    if (song.suitability === 1 || song.feasibility === 1) {
+    if (isUnrated) {
+      tierKey = 'tbd';
+    } else if ((suit > 0 && suit <= 1) || (feas > 0 && feas <= 1)) {
       tierKey = 'warn';
     } else if (total100 >= 74) {
       tierKey = 'lock';
-    } else if (total100 >= 62 && song.feasibility >= 4) {
+    } else if (total100 >= 62 && feas >= 4) {
       tierKey = 'quick';
     } else if (total100 >= 62) {
       tierKey = 'stretch';
     }
 
     // 2D Quadrant axes:
-    // X = Stage Pull (0 - 10): Market scaled to 5 + Crowd Hype (1 - 5)
-    // Y = Band Craft & Fit (0 - 15): Lineup Fit + Stage Identity + Feasibility
-    const quadX = round1(clamp(0, 10, marketRatio * 5 + song.hype));
-    const quadY = round1(clamp(0, 15, song.suitability + song.identity + song.feasibility));
+    // X = Stage Pull (0 - 10): Market scaled to 5 + Crowd Hype (uses 2.5 neutral if Hype TBD)
+    // Y = Band Craft & Fit (0 - 15): scaled from rated Fit/Identity/Feasibility dimensions
+    const quadX = round1(clamp(0, 10, marketRatio * 5 + (hype > 0 ? hype : 2.5)));
+    const yVals = [suit, ident, feas].filter((v) => v > 0);
+    const quadY = yVals.length
+      ? round1(clamp(0, 15, (yVals.reduce((a, b) => a + b, 0) / yVals.length) * 3))
+      : 7.5;
 
     return {
       os,
@@ -389,6 +429,8 @@
       marketRatio,
       emojiPts,
       bonusPts,
+      isUnrated,
+      ratedCoreCount,
       total100,
       rawPointsSum,
       tierKey,
@@ -405,8 +447,12 @@
     return list
       .map((c) => ({ song: c, metrics: scoreCandidate(c) }))
       .sort((a, b) => {
-        if (b.metrics.total100 !== a.metrics.total100) return b.metrics.total100 - a.metrics.total100;
+        if (a.metrics.isUnrated !== b.metrics.isUnrated) return a.metrics.isUnrated ? 1 : -1;
+        if (a.metrics.total100 !== null && b.metrics.total100 !== null && b.metrics.total100 !== a.metrics.total100) {
+          return b.metrics.total100 - a.metrics.total100;
+        }
         if (b.metrics.emojiPts !== a.metrics.emojiPts) return b.metrics.emojiPts - a.metrics.emojiPts;
+        if (b.metrics.marketRatio !== a.metrics.marketRatio) return b.metrics.marketRatio - a.metrics.marketRatio;
         return a.song.title.localeCompare(b.song.title);
       });
   }
@@ -420,93 +466,221 @@
     return sorted[0] ? sorted[0].song : null;
   }
 
-  // --- Starter Sample Seeding ---
+  // --- Real !NVOLUTION Band Candidate List (8 Songs) ---
   function buildStarterCandidates() {
     const entities = (state.snapshot && state.snapshot.entities) || [];
     const byId = new Map(entities.map((e) => [e.entity_id, e]));
 
     const specs = [
       {
-        entityId: 'song-iris-out',
-        fallback: { title: 'IRIS OUT', artist: 'Kenshi Yonezu', tie_in: 'Chainsaw Man: Reze Arc', os: 4.7, cn: 4.5 },
-        origins: ['popular', 'member'],
-        suitability: 4,
-        identity: 4,
-        hype: 5,
-        feasibility: 3,
-        votes: ['rynaldo', 'eunice', 'justin', 'peter', 'even'],
-        hl_violins: true,
-        hl_vocals: true,
-        bonus_sequel: true,
-        bottleneck: 'Vocals / Transpose',
-        notes: 'High-energy opener / Reze Arc peak hype; dual violins carry brass/synth hooks',
-      },
-      {
-        entityId: 'song-stay-at-your-house',
-        fallback: { title: 'I Really Want to Stay at Your House', artist: 'Rosa Walton', tie_in: 'Cyberpunk: Edgerunners', os: 4.6, cn: 4.2 },
-        origins: ['popular', 'fan'],
-        fan_requests: 3,
-        suitability: 5,
-        identity: 5,
-        hype: 4,
-        feasibility: 4,
-        votes: ['eunice', 'gloria', 'chloe', 'lina', 'donggua'],
-        hl_violins: true,
-        hl_vocals: true,
-        bonus_gap: true,
-        bottleneck: 'Keyboard',
-        notes: 'Dreamy synth-pop fits 3 female vocalists + lush 2-violin harmonies; iconic Sydney crowd reaction',
-      },
-      {
-        entityId: 'song-ma-meilleure-ennemie',
-        fallback: { title: 'Ma Meilleure Ennemie', artist: 'Stromae & Pomme', tie_in: 'Arcane Season 2', os: 4.7, cn: 4.0 },
-        origins: ['popular'],
-        suitability: 4,
-        identity: 5,
-        hype: 4,
-        feasibility: 4,
-        votes: ['eunice', 'gloria', 'chloe', 'even'],
-        hl_violins: true,
-        hl_vocals: true,
-        hl_choreo: true,
-        bottleneck: 'Vocals / Transpose',
-        notes: 'Dual violin counterpoint + French/harmony showcase; great mid-set pace changer',
-      },
-      {
-        entityId: 'song-haruhikage',
-        fallback: { title: 'Haruhikage (春日影)', artist: 'MyGO!!!!!', tie_in: "BanG Dream! It's MyGO!!!!!", os: 3.1, cn: 4.8 },
-        origins: ['popular', 'member'],
-        suitability: 5,
-        identity: 4,
-        hype: 4,
-        feasibility: 4,
-        votes: ['eunice', 'donggua', 'chloe', 'lina'],
-        hl_violins: true,
-        hl_vocals: true,
-        bonus_sheets: true,
+        id: 'band-rhapsody-of-blue-sky',
+        entityId: '',
+        fallback: {
+          title: 'Rhapsody of Blue Sky (青空のラプソディ)',
+          artist: 'fhána',
+          tie_in: "Miss Kobayashi's Dragon Maid (OP1)",
+          os: 4.0,
+          cn: 4.2,
+          src: 'Initial Estimate / 点击 ↺ Auto 实时测算',
+          breakdown: 'New Rynaldo pitch — click ↺ Auto to live-score via AniList & Apple iTunes AU/JP',
+        },
+        origins: ['member'],
+        suitability: 0,
+        identity: 0,
+        hype: 0,
+        feasibility: 0,
+        votes: [],
         bottleneck: '',
-        notes: 'Massive CN anime-band meme sing-along; super clean arrangement for 1G + 1K + 2V',
+        notes: 'Rynaldo pick — brand-new candidate awaiting band votes & evaluation.',
+        comments: [
+          {
+            id: 'cmt-rhapsody-1',
+            author: 'rynaldo',
+            text: 'Rynaldo pick — new song, not yet voted or evaluated by the band.',
+            date: '2026',
+          },
+        ],
       },
       {
-        entityId: 'song-mesmerizer',
-        fallback: { title: 'Mesmerizer', artist: '32ki (feat. Miku & Teto)', tie_in: 'Vocaloid', os: 4.4, cn: 4.4 },
-        origins: ['popular', 'fan'],
-        fan_requests: 2,
+        id: 'band-being-low-as-dirt',
+        entityId: '',
+        fallback: {
+          title: "Being low as dirt, taking what's important from me",
+          artist: 'TUYU (ツユ)',
+          tie_in: 'J-Rock / TUYU',
+          os: 3.8,
+          cn: 4.1,
+          src: '2024 Sheet Pop 4/5 · 点 ↺ Auto 实时测算',
+          breakdown: 'Legacy 2024 Popularity: 4/5 · Click ↺ Auto to live-score via iTunes AU/JP',
+        },
+        origins: ['member'],
+        suitability: 3.5,
+        identity: 0,
+        hype: 2,
+        feasibility: 1.5,
+        votes: ['eunice', 'justin', 'even', 'rynaldo', 'chloe'],
+        bonus_sheets: true,
+        bottleneck: 'Keyboard',
+        notes: 'Justin has the piano part transcribed already.',
+        comments: [
+          {
+            id: 'cmt-tuyu-1',
+            author: 'justin',
+            text: 'We can hold the monopoly for this song, no other band has attempted it because its hard, no sheets exist for piano. (Justin has piano part transcribed already.)',
+            date: '2024',
+          },
+        ],
+      },
+      {
+        id: 'band-pretender',
+        entityId: 'song-pretender',
+        fallback: {
+          title: 'Pretender',
+          artist: 'Official HIGE DANdism',
+          tie_in: 'J-Pop Classic / Confidence Man JP',
+          os: 4.3,
+          cn: 4.6,
+          src: '2024 Sheet Pop 5/5',
+          breakdown: 'Hydrates live from Trend Radar Snapshot (song-pretender)',
+        },
+        origins: ['popular', 'member'],
+        suitability: 4,
+        identity: 0,
+        hype: 3,
+        feasibility: 4,
+        votes: ['justin', 'rynaldo', 'donggua', 'even', 'chloe'],
+        bottleneck: '',
+        notes: '2024 Sheet scores: Feasibility 4, Lineup Fit 4, Crowd Hype 3, Legacy Pop 5.',
+        comments: [],
+      },
+      {
+        id: 'band-gate-of-steiner',
+        entityId: '',
+        fallback: {
+          title: 'Gate of Steiner (S;G Zero)',
+          artist: 'Takeshi Abo / Eri Sasaki',
+          tie_in: 'Steins;Gate 0',
+          os: 2.4,
+          cn: 2.8,
+          src: '2024 Sheet Pop 2/5 · 点 ↺ Auto 实时测算',
+          breakdown: 'Legacy 2024 Popularity: 2/5 · Click ↺ Auto to live-score via AniList & iTunes AU/JP',
+        },
+        origins: ['member'],
+        suitability: 3.5,
+        identity: 0,
+        hype: 2,
+        feasibility: 4.5,
+        votes: ['eunice', 'justin', 'even'],
+        bottleneck: '',
+        notes: '2024 Sheet scores: Feasibility 4.5, Lineup Fit 3.5, Crowd Hype 2, Legacy Pop 2.',
+        comments: [
+          {
+            id: 'cmt-steiner-1',
+            author: 'justin',
+            text: "It's the other good song from Steins;Gate that hasn't been tainted by other bands yet.",
+            date: '2024',
+          },
+        ],
+      },
+      {
+        id: 'band-kawaikute-gomen',
+        entityId: '',
+        fallback: {
+          title: '可愛くてごめん (Kawaikute Gomen)',
+          artist: 'HoneyWorks feat. Capi',
+          tie_in: 'Confession Executive Committee / Viral Hit',
+          os: 4.3,
+          cn: 4.7,
+          src: '2024 Sheet Pop 5/5 · 点 ↺ Auto 实时测算',
+          breakdown: 'Legacy 2024 Popularity: 5/5 · Click ↺ Auto to live-score via iTunes AU/JP',
+        },
+        origins: ['popular', 'member'],
+        suitability: 4,
+        identity: 0,
+        hype: 4,
+        feasibility: 4,
+        votes: ['eunice', 'rynaldo', 'chloe', 'justin'],
+        bottleneck: '',
+        notes: '2024 Sheet scores: Feasibility 4, Lineup Fit 4, Crowd Hype 4, Legacy Pop 5.',
+        comments: [],
+      },
+      {
+        id: 'band-stone-cold',
+        entityId: '',
+        fallback: {
+          title: '「stone cold」',
+          artist: 'FictionJunction',
+          tie_in: 'Sacred Seven (OP)',
+          os: 3.2,
+          cn: 3.8,
+          src: '2024 Sheet Pop 4/5 · 点 ↺ Auto 实时测算',
+          breakdown: 'Legacy 2024 Popularity: 4/5 · Click ↺ Auto to live-score via AniList & iTunes AU/JP',
+        },
+        origins: ['member'],
         suitability: 3,
-        identity: 5,
-        hype: 5,
-        feasibility: 2,
-        votes: ['gloria', 'rynaldo', 'justin', 'chloe'],
-        hl_violins: true,
-        hl_vocals: true,
-        hl_choreo: true,
-        bottleneck: 'Drums',
-        notes: '3 female vocals + choreo showstopper! Fast BPM — verify drummer & dual-violin stamina',
+        identity: 0,
+        hype: 3,
+        feasibility: 3,
+        votes: ['eunice', 'gloria', 'chloe', 'rynaldo'],
+        bottleneck: '',
+        notes: '2024 Sheet scores: Feasibility 3, Lineup Fit 3, Crowd Hype 3, Legacy Pop 4.',
+        comments: [],
+      },
+      {
+        id: 'band-idol-yoasobi',
+        entityId: 'song-idol',
+        fallback: {
+          title: 'Idol (アイドル)',
+          artist: 'YOASOBI',
+          tie_in: 'Oshi no Ko (OP1)',
+          os: 4.8,
+          cn: 4.8,
+          src: 'Radar Auto / 雷达多维测算',
+          breakdown: 'Hydrates live from Trend Radar Snapshot (song-idol)',
+        },
+        origins: ['popular', 'member'],
+        suitability: 0,
+        identity: 0,
+        hype: 0,
+        feasibility: 0,
+        votes: [],
+        bottleneck: '',
+        notes: 'Chloe pick — awaiting band votes & evaluation.',
+        comments: [
+          {
+            id: 'cmt-idol-1',
+            author: 'chloe',
+            text: 'Chloe pick — new candidate awaiting band votes & evaluation.',
+            date: '2026',
+          },
+        ],
+      },
+      {
+        id: 'band-moonfesta',
+        entityId: '',
+        fallback: {
+          title: 'moonfesta (ムーンフェスタ)',
+          artist: 'Kalafina',
+          tie_in: 'Kalafina / Yuki Kajiura',
+          os: 2.6,
+          cn: 3.2,
+          src: 'Initial Estimate / 点击 ↺ Auto 实时测算',
+          breakdown: 'Kalafina 3-female-vocal track — click ↺ Auto to live-score via iTunes AU/JP',
+        },
+        origins: ['member'],
+        suitability: 0,
+        identity: 0,
+        hype: 0,
+        feasibility: 0,
+        votes: [],
+        bottleneck: '',
+        notes: 'Kalafina candidate — awaiting band votes & evaluation.',
+        comments: [],
       },
     ];
 
     return specs.map((sp) => {
-      const ent = byId.get(sp.entityId);
+      const ent = sp.entityId ? byId.get(sp.entityId) : null;
       const market = ent
         ? computeMarketFromRadarEntity(ent)
         : {
@@ -514,16 +688,16 @@
             market_cn: sp.fallback.cn,
             auto_os: sp.fallback.os,
             auto_cn: sp.fallback.cn,
-            market_source: 'Starter Estimate / 示例估值',
-            market_breakdown: 'Hydrates automatically when Radar Snapshot loads / 加载雷达后自动同步',
+            market_source: sp.fallback.src,
+            market_breakdown: sp.fallback.breakdown,
             has_sequel: Boolean(sp.bonus_sequel),
           };
       return normalizeCandidate({
-        id: `starter-${sp.entityId}`,
+        id: sp.id,
         radar_entity_id: ent ? ent.entity_id : sp.entityId,
         title: ent ? ent.canonical_title : sp.fallback.title,
         artist: ent ? ent.artist : sp.fallback.artist,
-        tie_in: ent ? (ent.tie_in_title || ent.sub_category || '') : sp.fallback.tie_in,
+        tie_in: ent ? (ent.tie_in_title || ent.sub_category || sp.fallback.tie_in) : sp.fallback.tie_in,
         origins: sp.origins,
         fan_requests: sp.fan_requests || 0,
         ...market,
@@ -532,14 +706,15 @@
         hype: sp.hype,
         feasibility: sp.feasibility,
         votes: sp.votes,
-        hl_violins: sp.hl_violins,
-        hl_vocals: sp.hl_vocals,
+        hl_violins: Boolean(sp.hl_violins),
+        hl_vocals: Boolean(sp.hl_vocals),
         hl_choreo: Boolean(sp.hl_choreo),
         bonus_sheets: Boolean(sp.bonus_sheets),
         bonus_sequel: Boolean(sp.bonus_sequel || market.has_sequel),
         bonus_gap: Boolean(sp.bonus_gap),
         bottleneck: sp.bottleneck,
         notes: sp.notes,
+        comments: sp.comments || [],
       });
     });
   }
@@ -1165,10 +1340,10 @@
       market_manual: false,
       market_source: item.market_source,
       market_breakdown: item.market_breakdown,
-      suitability: 3,
-      identity: 3,
-      hype: 3,
-      feasibility: 3,
+      suitability: 0,
+      identity: 0,
+      hype: 0,
+      feasibility: 0,
       votes: [],
       bonus_sequel: Boolean(item.has_sequel),
     });
@@ -1211,11 +1386,11 @@
       auto_cn: 3.0,
       market_manual: true,
       market_source: 'Manual / 手动评分',
-      market_breakdown: 'Use sliders to set Overseas & China Circle scores / 可自由拖动下方滑块打分',
-      suitability: 3,
-      identity: 3,
-      hype: 3,
-      feasibility: 3,
+      market_breakdown: 'Click ↺ Auto to live-score or drag sliders / 可点 ↺ Auto 实时测算或手动拖动滑块',
+      suitability: 0,
+      identity: 0,
+      hype: 0,
+      feasibility: 0,
       votes: [],
     });
     state.candidates.unshift(cand);
@@ -1286,10 +1461,10 @@
             id: makeId('fan'),
             origins: scored.radar_entity_id ? ['popular', 'fan'] : ['fan'],
             fan_requests: 1,
-            suitability: 3,
-            identity: 3,
-            hype: 3,
-            feasibility: 3,
+            suitability: 0,
+            identity: 0,
+            hype: 0,
+            feasibility: 0,
             bonus_sequel: Boolean(scored.has_sequel),
           });
           state.candidates.unshift(cand);
@@ -1405,10 +1580,13 @@
           song.hl_choreo ? '💃' : '',
         ].filter(Boolean).join('');
 
+        const cmtCount = Array.isArray(song.comments) ? song.comments.length : 0;
+        const scoreDisp = metrics.total100 === null ? 'TBD' : metrics.total100.toFixed(1);
+
         return `
           <div class="cand-card ${isSel ? 'selected' : ''}" data-cand-id="${escapeHtml(song.id)}">
             <div class="cand-top">
-              <div class="cand-rank ${idx < 3 ? 'top3' : ''}">#${idx + 1}</div>
+              <div class="cand-rank ${!metrics.isUnrated && idx < 3 ? 'top3' : ''}">${metrics.isUnrated ? 'NEW' : `#${idx + 1}`}</div>
               <div style="min-width: 0;">
                 <div class="cand-title">
                   ${escapeHtml(song.title)}
@@ -1420,16 +1598,17 @@
                 </div>
               </div>
               <div class="cand-score-col">
-                <div class="cand-total">${metrics.total100.toFixed(1)}</div>
+                <div class="cand-total">${scoreDisp}</div>
                 <span class="tier-chip ${metrics.tier.cls}">${metrics.tier.label}</span>
               </div>
             </div>
             <div class="cand-bottom-row">
               <div class="p-meta" style="font-size: 0.69rem;">
                 🌐 ${metrics.displayMarket.toFixed(1)}/${metrics.displayMarketMax}
-                · 🎸${song.suitability} ✨${song.identity} 🔥${song.hype} ⏱${song.feasibility}
+                · 🎸${fmtHalf(song.suitability)} ✨${fmtHalf(song.identity)} 🔥${fmtHalf(song.hype)} ⏱${fmtHalf(song.feasibility)}
                 ${hlIcons ? ` · ${hlIcons}` : ''}
                 ${metrics.bonusPts ? ` · +${metrics.bonusPts}` : ''}
+                ${cmtCount ? ` · 💬${cmtCount}` : ''}
               </div>
               <div class="emoji-mini-strip">
                 ${emojisHtml || '<span class="p-meta" style="font-size: 0.68rem;">No votes / 暂无投票</span>'}
@@ -1466,10 +1645,11 @@
     }
 
     const metrics = scoreCandidate(song);
+    const scoreStr = metrics.total100 === null ? 'TBD' : `${metrics.total100.toFixed(1)}/100`;
 
     document.getElementById('ed-title').textContent = song.title;
     const previewTitle = document.getElementById('sheet-preview-title');
-    if (previewTitle) previewTitle.textContent = `${song.title} · ${metrics.total100.toFixed(1)}`;
+    if (previewTitle) previewTitle.textContent = `${song.title} · ${scoreStr}`;
 
     const originBadgesEl = document.getElementById('ed-origin-badges');
     if (originBadgesEl) {
@@ -1479,7 +1659,7 @@
     const tierEl = document.getElementById('ed-tier');
     if (tierEl) {
       tierEl.className = `tier-chip ${metrics.tier.cls}`;
-      tierEl.textContent = `${metrics.tier.label} · ${metrics.total100.toFixed(1)}/100`;
+      tierEl.textContent = `${metrics.tier.label} · ${scoreStr}`;
     }
 
     const subEl = document.getElementById('ed-sub');
@@ -1550,22 +1730,25 @@
     document.getElementById('ed-market-breakdown').textContent =
       song.market_breakdown || 'Auto-scored from multi-dimensional charts / 多维度榜单自动测算';
 
-    // Four 1-5 Band Rating Pill Selectors
+    // Four 0.5-Step Band Rating Pill + Slider Controls (0 = TBD/Unrated, 1-5 in 0.5 steps)
     ['suitability', 'identity', 'hype', 'feasibility'].forEach((field) => {
-      const val = song[field];
+      const val = Number(song[field]) || 0;
       const lbl = document.getElementById(`val-${field}`);
-      if (lbl) lbl.textContent = `${val} / 5`;
+      if (lbl) lbl.textContent = val > 0 ? `${fmtHalf(val)} / 5` : 'TBD / 待评';
+      const rng = document.querySelector(`.core-range[data-field-range="${field}"]`);
+      if (rng) rng.value = String(val);
       const box = document.querySelector(`.score-pills[data-field="${field}"]`);
       if (box) {
-        box.innerHTML = [1, 2, 3, 4, 5]
-          .map(
-            (n) =>
-              `<button type="button" class="score-num-btn ${n === val ? 'active' : ''}" data-val="${n}">${n}</button>`
-          )
+        box.innerHTML = [0, 1, 2, 3, 4, 5]
+          .map((n) => {
+            const label = n === 0 ? 'TBD' : String(n);
+            const active = n === val;
+            return `<button type="button" class="score-num-btn ${active ? 'active' : ''}" data-val="${n}">${label}</button>`;
+          })
           .join('');
         box.querySelectorAll('.score-num-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            song[field] = Number(btn.getAttribute('data-val'));
+            song[field] = roundHalf(btn.getAttribute('data-val'));
             onSongMutated();
           });
         });
@@ -1583,6 +1766,73 @@
     if (bnEl && bnEl.value !== song.bottleneck) bnEl.value = song.bottleneck || '';
     const notesEl = document.getElementById('ed-notes');
     if (notesEl && document.activeElement !== notesEl) notesEl.value = song.notes || '';
+
+    // Per-Song Band Comments Thread
+    renderCommentsSection(song);
+  }
+
+  function populateCommentAuthors() {
+    const sel = document.getElementById('ed-comment-author');
+    if (!sel || sel.options.length > 0) return;
+    const opts = MEMBERS.map((m) => `<option value="${m.id}">${m.emoji} ${escapeHtml(m.name)}</option>`);
+    opts.push('<option value="band">🎸 Band Note / 乐队备注</option>');
+    sel.innerHTML = opts.join('');
+  }
+
+  function renderCommentsSection(song) {
+    populateCommentAuthors();
+    const listEl = document.getElementById('ed-comments-list');
+    const countEl = document.getElementById('ed-comment-count');
+    if (!listEl) return;
+    const comments = Array.isArray(song.comments) ? song.comments : [];
+    if (countEl) {
+      countEl.textContent = `${comments.length} comment${comments.length === 1 ? '' : 's'} / ${comments.length} 条`;
+    }
+    if (!comments.length) {
+      listEl.innerHTML =
+        '<div class="slider-hint">No comments yet — add a pitch reason, sheet note, or arrangement idea below! / 暂无成员评论，可在下方记录推荐理由、谱子或排练想法。</div>';
+      return;
+    }
+    listEl.innerHTML = comments
+      .map(
+        (c, idx) => `
+          <div class="comment-item">
+            <div style="min-width: 0; flex: 1;">
+              <div class="comment-author">${escapeHtml(formatAuthorLabel(c.author))}${c.date ? ` <span class="p-meta" style="font-weight: 400;">· ${escapeHtml(c.date)}</span>` : ''}</div>
+              <div class="comment-text">${escapeHtml(c.text)}</div>
+            </div>
+            <button type="button" class="p-btn danger" data-del-cmt="${idx}" style="padding: 0.16rem 0.42rem; font-size: 0.68rem;" title="Delete comment / 删除评论">✕</button>
+          </div>
+        `
+      )
+      .join('');
+    listEl.querySelectorAll('[data-del-cmt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-del-cmt'));
+        if (Array.isArray(song.comments) && idx >= 0 && idx < song.comments.length) {
+          song.comments.splice(idx, 1);
+          onSongMutated();
+        }
+      });
+    });
+  }
+
+  function handleAddComment() {
+    const song = getSelectedSong();
+    const authorEl = document.getElementById('ed-comment-author');
+    const inputEl = document.getElementById('ed-comment-input');
+    if (!song || !inputEl) return;
+    const text = inputEl.value.trim();
+    if (!text) return;
+    if (!Array.isArray(song.comments)) song.comments = [];
+    song.comments.push({
+      id: makeId('cmt'),
+      author: authorEl ? authorEl.value : 'band',
+      text,
+      date: new Date().toISOString().slice(0, 10),
+    });
+    inputEl.value = '';
+    onSongMutated();
   }
 
   function syncSetlistFromCandidate(song) {
@@ -1703,13 +1953,16 @@
       const isSel = song.id === state.selectedId;
       const r = 7 + (song.votes.length / MEMBERS.length) * 10;
       const fill = metrics.tier.color;
-      const shortName = song.title.length > 16 ? `${song.title.slice(0, 15)}…` : song.title;
+      const baseName = song.title.length > 16 ? `${song.title.slice(0, 15)}…` : song.title;
+      const shortName = metrics.isUnrated ? `${baseName} (TBD)` : baseName;
 
       parts.push(`<g class="matrix-dot" data-dot-id="${escapeHtml(song.id)}" style="cursor: pointer;">`);
       if (isSel) {
         parts.push(`<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="none" stroke="${colors.cyan}" stroke-width="2" stroke-dasharray="3 2"/>`);
       }
-      parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" fill-opacity="${isSel ? 0.92 : 0.62}" stroke="${isSel ? '#ffffff' : fill}" stroke-width="${isSel ? 2 : 1.2}"/>`);
+      parts.push(
+        `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" fill-opacity="${metrics.isUnrated ? 0.25 : (isSel ? 0.92 : 0.62)}" stroke="${isSel ? '#ffffff' : fill}" stroke-width="${isSel ? 2 : 1.3}" ${metrics.isUnrated ? 'stroke-dasharray="3 2"' : ''}/>`
+      );
       // Invisible large touch hit target
       parts.push(`<circle cx="${cx}" cy="${cy}" r="22" fill="transparent"/>`);
       // Label
@@ -1842,7 +2095,7 @@
           ? 'opener'
           : song.hl_violins && song.hl_vocals
           ? 'showcase'
-          : song.hype <= 2
+          : song.hype > 0 && song.hype <= 2
           ? 'ballad'
           : 'hype';
       state.setlist.push({
@@ -2069,7 +2322,7 @@
     });
 
     // Rehearsal Load Check (new candidate songs with Feasibility <= 2)
-    const hardNew = state.setlist.filter((s) => s.source === 'candidate' && s.feasibility <= 2);
+    const hardNew = state.setlist.filter((s) => s.source === 'candidate' && s.feasibility > 0 && s.feasibility <= 2);
     const totalNew = state.setlist.filter((s) => s.source === 'candidate').length;
     diagnostics.push({
       cls: hardNew.length > 2 ? 'err' : hardNew.length > 0 ? 'warn' : 'ok',
@@ -2108,6 +2361,7 @@
       'Action Tier',
       'Bottleneck',
       'Notes',
+      'Comments',
     ];
     const rows = [headers.join('\t')];
     getSortedCandidates(false).forEach(({ song, metrics }, idx) => {
@@ -2122,8 +2376,11 @@
         song.bonus_sequel ? 'Sequel(+1)' : '',
         song.bonus_gap ? 'SlotGap(+1)' : '',
       ].filter(Boolean).join(', ');
+      const commentsStr = (song.comments || [])
+        .map((c) => `${formatAuthorLabel(c.author)}${c.date ? ` (${c.date})` : ''}: ${c.text}`)
+        .join(' | ');
       const cols = [
-        idx + 1,
+        metrics.isUnrated ? 'NEW' : idx + 1,
         song.title,
         song.artist,
         song.tie_in,
@@ -2133,17 +2390,18 @@
         metrics.cn.toFixed(1),
         metrics.cnHalf.toFixed(1),
         metrics.displayMarket.toFixed(1),
-        song.suitability,
-        song.identity,
-        song.hype,
-        song.feasibility,
+        fmtHalf(song.suitability),
+        fmtHalf(song.identity),
+        fmtHalf(song.hype),
+        fmtHalf(song.feasibility),
         emojis,
         metrics.emojiPts.toFixed(1),
         bonuses,
-        metrics.total100.toFixed(1),
+        metrics.total100 === null ? 'TBD' : metrics.total100.toFixed(1),
         metrics.tier.label,
         song.bottleneck,
         song.notes,
+        commentsStr,
       ].map((v) => String(v ?? '').replace(/[\t\r\n]+/g, ' '));
       rows.push(cols.join('\t'));
     });
@@ -2300,7 +2558,7 @@
       ev.target.value = '';
     });
     document.getElementById('btn-reset-starter')?.addEventListener('click', () => {
-      if (!window.confirm('Reset pool back to the 5 starter sample songs? / 确定重置为 5 首示例歌曲吗？')) return;
+      if (!window.confirm('Reset pool back to the 8 initial !NVOLUTION band songs? / 确定重置为乐队初始 8 首候选曲吗？')) return;
       state.candidates = buildStarterCandidates();
       state.setlist = [];
       state.originFilter = 'all';
@@ -2308,7 +2566,7 @@
       state.selectedId = sorted[0] ? sorted[0].song.id : null;
       saveLocalState();
       renderAll();
-      setSyncFeedback('Reset to starter sample songs. / 已重置示例歌单。');
+      setSyncFeedback('Reset to 8 initial band songs. / 已重置为乐队初始 8 首候选曲。');
     });
 
     // Search & Manual Add & IG Fan Batch Import
@@ -2408,13 +2666,73 @@
       song.market_manual = true;
       onSongMutated();
     });
-    document.getElementById('btn-reset-market')?.addEventListener('click', () => {
+    document.getElementById('btn-reset-market')?.addEventListener('click', async () => {
       const song = getSelectedSong();
       if (!song) return;
-      song.market_os = song.auto_os;
-      song.market_cn = song.auto_cn;
-      song.market_manual = false;
-      onSongMutated();
+      const btn = document.getElementById('btn-reset-market');
+      // If linked to Radar Snapshot, restore exact Radar scores; otherwise run live AniList + iTunes AU/JP auto-score!
+      const entities = (state.snapshot && state.snapshot.entities) || [];
+      const matched = song.radar_entity_id ? entities.find((e) => e.entity_id === song.radar_entity_id) : null;
+      if (matched) {
+        const m = computeMarketFromRadarEntity(matched);
+        song.auto_os = m.auto_os;
+        song.auto_cn = m.auto_cn;
+        song.market_os = m.market_os;
+        song.market_cn = m.market_cn;
+        song.market_source = m.market_source;
+        song.market_breakdown = m.market_breakdown;
+        song.market_manual = false;
+        onSongMutated();
+        return;
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳';
+      }
+      try {
+        const cleanQ = `${song.title.replace(/\([^)]*\)/g, '').trim()} ${song.artist.replace(/\([^)]*\)/g, '').trim()}`.trim();
+        const live = await lookupBestAutoScoreForQuery(cleanQ);
+        if (live) {
+          song.auto_os = live.auto_os;
+          song.auto_cn = live.auto_cn;
+          song.market_os = live.market_os;
+          song.market_cn = live.market_cn;
+          song.market_source = live.market_source;
+          song.market_breakdown = live.market_breakdown;
+          song.market_manual = false;
+        } else {
+          song.market_os = song.auto_os;
+          song.market_cn = song.auto_cn;
+          song.market_manual = false;
+        }
+        onSongMutated();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '↺ Auto';
+        }
+      }
+    });
+
+    // 0.5-Step Core Band Rating Sliders
+    document.querySelectorAll('.core-range[data-field-range]').forEach((rng) => {
+      rng.addEventListener('input', () => {
+        const song = getSelectedSong();
+        if (!song) return;
+        const field = rng.getAttribute('data-field-range');
+        if (!field) return;
+        song[field] = roundHalf(rng.value);
+        onSongMutated();
+      });
+    });
+
+    // Per-Song Band Comments Composer
+    document.getElementById('btn-add-comment')?.addEventListener('click', handleAddComment);
+    document.getElementById('ed-comment-input')?.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        handleAddComment();
+      }
     });
 
     document.querySelectorAll('#bonus-strip [data-flag]').forEach((btn) => {

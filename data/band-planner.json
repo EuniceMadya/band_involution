@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "updated_at": "2026-12-07T09:34:01.241Z",
+  "updated_at": "2026-12-07T10:04:07.502Z",
   "updated_by": "eunice",
   "gigMode": "balanced",
   "marketScale": "raw75",
@@ -128,39 +128,6 @@
       "votes": [
         "donggua"
       ],
-      "hl_violins": false,
-      "hl_vocals": false,
-      "hl_choreo": false,
-      "bonus_sheets": false,
-      "bonus_sequel": false,
-      "bonus_gap": false,
-      "bottleneck": "",
-      "youtube_url": "",
-      "notes": "",
-      "comments": []
-    },
-    {
-      "id": "cand-mxd1hr6y-u544e",
-      "radar_entity_id": "",
-      "title": "main actor",
-      "artist": "Minami",
-      "tie_in": "J-Pop",
-      "origins": [
-        "member"
-      ],
-      "fan_requests": 0,
-      "market_os": 4.9,
-      "market_cn": 4.4,
-      "auto_os": 4.9,
-      "auto_cn": 4.4,
-      "market_manual": false,
-      "market_source": "Live Auto / 实时多维测算",
-      "market_breakdown": "iTunes AU #1 · iTunes JP #1 · J-Pop",
-      "suitability": 0,
-      "identity": 0,
-      "hype": 0,
-      "feasibility": 0,
-      "votes": [],
       "hl_violins": false,
       "hl_vocals": false,
       "hl_choreo": false,

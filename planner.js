@@ -61,40 +61,50 @@
   };
 
   const GIG_MODES = {
-    balanced: {
-      label: 'Sydney Balanced / 悉尼均衡',
-      w: { passion: 30, identity: 16, market: 14, hype: 14, suitability: 11, feasibility: 10, bonus: 5 },
-      osFactor: 1.0,
-      cnFactor: 0.5,
-      marketDenom: 7.5,
-    },
     passion: {
       label: 'Passion Based / 热爱优先',
-      w: { passion: 40, identity: 15, market: 13, hype: 11, suitability: 9, feasibility: 8, bonus: 4 },
+      w: { passion: 45, fit_identity: 22, market: 18, hype: 15 },
       osFactor: 1.0,
       cnFactor: 0.5,
       marketDenom: 7.5,
+      feasMaxDrop: 0.35,
+      feasPower: 1.55,
+    },
+    balanced: {
+      label: 'Sydney Balanced / 悉尼均衡',
+      w: { passion: 35, fit_identity: 25, market: 20, hype: 20 },
+      osFactor: 1.0,
+      cnFactor: 0.5,
+      marketDenom: 7.5,
+      feasMaxDrop: 0.35,
+      feasPower: 1.55,
     },
     au_con: {
       label: 'AU Con Stage / 澳洲漫展模式',
-      w: { passion: 24, market: 19, hype: 17, identity: 15, suitability: 11, feasibility: 9, bonus: 5 },
+      w: { passion: 28, market: 27, hype: 25, fit_identity: 20 },
       osFactor: 1.0,
       cnFactor: 0.25,
       marketDenom: 6.25,
+      feasMaxDrop: 0.35,
+      feasPower: 1.55,
     },
     cn_live: {
       label: 'CN Livehouse / 华语专场模式',
-      w: { passion: 32, identity: 16, market: 15, hype: 14, suitability: 10, feasibility: 8, bonus: 5 },
+      w: { passion: 38, fit_identity: 24, market: 21, hype: 17 },
       osFactor: 0.65,
       cnFactor: 0.85,
       marketDenom: 7.5,
+      feasMaxDrop: 0.35,
+      feasPower: 1.55,
     },
     rush: {
       label: 'Tight Deadline / 赶场速成',
-      w: { passion: 22, feasibility: 21, suitability: 17, hype: 12, identity: 12, market: 11, bonus: 5 },
+      w: { passion: 30, fit_identity: 25, hype: 25, market: 20 },
       osFactor: 1.0,
       cnFactor: 0.5,
       marketDenom: 7.5,
+      feasMaxDrop: 0.60,
+      feasPower: 1.35,
     },
   };
 
@@ -108,11 +118,12 @@
 
   const TIER_META = {
     lock: { label: '🟢 Lock In / 优先定曲', cls: 'tier-lock', color: '#10b981' },
-    quick: { label: '🟡 Quick Win / 速成高性价比', cls: 'tier-quick', color: '#f59e0b' },
-    stretch: { label: '🟣 Stretch / 招牌硬核曲', cls: 'tier-stretch', color: '#c084fc' },
+    challenge: { label: '🟣 Challenge / 硬核挑战曲', cls: 'tier-stretch', color: '#c084fc' },
+    quick: { label: '🟡 Quick Win / 顺手速成', cls: 'tier-quick', color: '#f59e0b' },
+    contend: { label: '🔵 Contender / 潜力备选', cls: 'tier-contend', color: '#38bdf8' },
     warn: { label: '🔴 Caution / 需改编解决卡点', cls: 'tier-warn', color: '#ef4444' },
     park: { label: '⚪ Park / 暂缓备选', cls: 'tier-park', color: '#94a3b8' },
-    tbd: { label: '🆕 Unrated / 待评估', cls: 'tier-tbd', color: '#38bdf8' },
+    tbd: { label: '🆕 Unrated / 待评估', cls: 'tier-tbd', color: '#cbd5e1' },
   };
 
   const state = {
@@ -381,6 +392,8 @@
         entries: [],
         count: 0,
         avg: null,
+        topAvg: null,
+        blended: null,
         ratio: 0,
         lowCount: 0,
         isPendingQuorum: true,
@@ -388,17 +401,49 @@
       };
     }
     const sum = entries.reduce((acc, e) => acc + e.score, 0);
-    const avg = round1(sum / count);
+    const rawAvg = sum / count;
+    const sortedScores = entries.map((e) => e.score).sort((a, b) => b - a);
+    const topK = sortedScores.slice(0, Math.min(3, count));
+    const rawTopAvg = topK.reduce((acc, s) => acc + s, 0) / topK.length;
+    // Champion-Weighted Passion: 60% Band Avg + 40% Top-3 Avg
+    const blended = round1(0.60 * rawAvg + 0.40 * rawTopAvg);
     const lowCount = entries.filter((e) => e.score <= PASSION_LOW_CUTOFF).length;
     return {
       entries,
       count,
-      avg,
-      ratio: clamp(0, 1, avg / 10),
+      avg: round1(rawAvg),
+      topAvg: round1(rawTopAvg),
+      blended,
+      ratio: clamp(0, 1, blended / 10),
       lowCount,
       isPendingQuorum: count < MEMBERS.length,
       isPolarizing: lowCount >= 2,
     };
+  }
+
+  function computeFeasibilityMultiplier(feas, mode) {
+    const isEst = !(Number(feas) > 0);
+    const effFeas = isEst ? 3.0 : clamp(1, 5, Number(feas));
+    const maxDrop = mode && typeof mode.feasMaxDrop === 'number' ? mode.feasMaxDrop : 0.35;
+    const power = mode && typeof mode.feasPower === 'number' ? mode.feasPower : 1.55;
+    const normDiff = clamp(0, 1, (5 - effFeas) / 4);
+    const rawMult = 1 - maxDrop * Math.pow(normDiff, power);
+    return {
+      mult: Math.round(rawMult * 100) / 100,
+      isEst,
+      effFeas,
+    };
+  }
+
+  function normalizeFitIdentity(raw) {
+    if (raw.fit_identity !== undefined && raw.fit_identity !== null && raw.fit_identity !== '') {
+      return roundHalf(raw.fit_identity);
+    }
+    // Seamless migration from earlier split suitability + identity fields
+    const s = roundHalf(raw.suitability ?? 0);
+    const i = roundHalf(raw.identity ?? 0);
+    if (s > 0 && i > 0) return roundHalf((s + i) / 2);
+    return i > 0 ? i : s;
   }
 
   function normalizeCandidate(raw) {
@@ -423,8 +468,7 @@
       market_manual: Boolean(raw.market_manual),
       market_source: String(raw.market_source || 'Manual / 手动评分'),
       market_breakdown: String(raw.market_breakdown || ''),
-      suitability: roundHalf(raw.suitability ?? 0),
-      identity: roundHalf(raw.identity ?? 0),
+      fit_identity: normalizeFitIdentity(raw),
       hype: roundHalf(raw.hype ?? 0),
       feasibility: roundHalf(raw.feasibility ?? 0),
       passion,
@@ -452,61 +496,61 @@
     const effMarket = os * mode.osFactor + cn * mode.cnFactor;
     const marketRatio = clamp(0, 1, effMarket / mode.marketDenom);
 
-    const suit = Number(song.suitability) || 0;
-    const ident = Number(song.identity) || 0;
+    const fitId = Number(song.fit_identity) || 0;
     const hype = Number(song.hype) || 0;
     const feas = Number(song.feasibility) || 0;
-    const ratedCoreCount = [suit, ident, hype, feas].filter((v) => v > 0).length;
+    const ratedCoreCount = [fitId, hype, feas].filter((v) => v > 0).length;
 
     const pStats = computePassionStats(song.passion);
     const isUnrated = ratedCoreCount === 0 && pStats.count === 0;
 
-    const bonusPts =
-      (song.bonus_sheets ? 1 : 0) +
-      (song.bonus_sequel ? 1 : 0) +
-      (song.bonus_gap ? 1 : 0);
-    const bonusRatio = clamp(0, 1, bonusPts / 3);
-
+    // Stage 1: Desirability Score (0 - 100) across 4 orthogonal pillars
     const w = mode.w;
-    let total100 = null;
+    let desirability = null;
     if (!isUnrated) {
-      let weightedSum = marketRatio * w.market + bonusRatio * w.bonus;
-      let activeWeight = w.market + w.bonus;
+      let weightedSum = marketRatio * w.market;
+      let activeWeight = w.market;
       if (pStats.count > 0) { weightedSum += pStats.ratio * w.passion; activeWeight += w.passion; }
+      if (fitId > 0) { weightedSum += clamp(0, 1, fitId / 5) * w.fit_identity; activeWeight += w.fit_identity; }
       if (hype > 0) { weightedSum += clamp(0, 1, hype / 5) * w.hype; activeWeight += w.hype; }
-      if (suit > 0) { weightedSum += clamp(0, 1, suit / 5) * w.suitability; activeWeight += w.suitability; }
-      if (ident > 0) { weightedSum += clamp(0, 1, ident / 5) * w.identity; activeWeight += w.identity; }
-      if (feas > 0) { weightedSum += clamp(0, 1, feas / 5) * w.feasibility; activeWeight += w.feasibility; }
-      total100 = round1((weightedSum / Math.max(activeWeight, 1)) * 100);
+      desirability = round1((weightedSum / Math.max(activeWeight, 1)) * 100);
     }
+
+    // Stage 2: Convex Feasibility Discount Multiplier + Objective Priority Bonuses (+2 each, max +6)
+    const feasMult = computeFeasibilityMultiplier(feas, mode);
+    const bonusPts =
+      (song.bonus_sheets ? 2 : 0) +
+      (song.bonus_sequel ? 2 : 0) +
+      (song.bonus_gap ? 2 : 0);
+
+    const total100 =
+      desirability === null
+        ? null
+        : round1(clamp(0, 100, desirability * feasMult.mult + bonusPts));
 
     const displayMarket = state.marketScale === 'norm5' ? normMarket5 : rawMarket75;
     const displayMarketMax = state.marketScale === 'norm5' ? 5.0 : 7.5;
-    const rawPointsSum = round1(
-      displayMarket + suit + ident + hype + feas + (pStats.avg !== null ? pStats.avg : 0) + bonusPts
-    );
 
+    // Action Tiers recalibrated for Desirability x Feasibility Discount model
     let tierKey = 'park';
     if (isUnrated) {
       tierKey = 'tbd';
-    } else if ((suit > 0 && suit <= 1) || (feas > 0 && feas <= 1)) {
+    } else if ((fitId > 0 && fitId <= 1) || (feas > 0 && feas <= 1)) {
       tierKey = 'warn';
-    } else if (total100 >= 74) {
+    } else if (total100 >= 70 && (feas === 0 || feas >= 3)) {
       tierKey = 'lock';
-    } else if (total100 >= 62 && feas >= 4) {
+    } else if (desirability >= 68 && feas > 0 && feas < 3) {
+      tierKey = 'challenge';
+    } else if (total100 >= 58 && feas >= 4) {
       tierKey = 'quick';
-    } else if (total100 >= 62) {
-      tierKey = 'stretch';
+    } else if (total100 >= 58) {
+      tierKey = 'contend';
     }
 
     // 2D Quadrant axes:
-    // X = Stage Pull (0 - 10): Market scaled to 5 + Crowd Hype (uses 2.5 neutral if Hype TBD)
-    // Y = Band Craft & Fit (0 - 15): scaled from rated Fit/Identity/Feasibility dimensions
-    const quadX = round1(clamp(0, 10, marketRatio * 5 + (hype > 0 ? hype : 2.5)));
-    const yVals = [suit, ident, feas].filter((v) => v > 0);
-    const quadY = yVals.length
-      ? round1(clamp(0, 15, (yVals.reduce((a, b) => a + b, 0) / yVals.length) * 3))
-      : 7.5;
+    // X = Desirability (0 - 100), Y = Feasibility (1 - 5; neutral 3.0 if TBD)
+    const quadX = desirability !== null ? desirability : round1(marketRatio * 100);
+    const quadY = feasMult.effFeas;
 
     return {
       os,
@@ -518,11 +562,12 @@
       displayMarketMax,
       marketRatio,
       passion: pStats,
+      desirability,
+      feasMult,
       bonusPts,
       isUnrated,
       ratedCoreCount,
       total100,
-      rawPointsSum,
       tierKey,
       tier: TIER_META[tierKey],
       quadX,
@@ -541,8 +586,8 @@
         if (a.metrics.total100 !== null && b.metrics.total100 !== null && b.metrics.total100 !== a.metrics.total100) {
           return b.metrics.total100 - a.metrics.total100;
         }
-        const pa = a.metrics.passion.avg ?? -1;
-        const pb = b.metrics.passion.avg ?? -1;
+        const pa = a.metrics.passion.blended ?? -1;
+        const pb = b.metrics.passion.blended ?? -1;
         if (pb !== pa) return pb - pa;
         if (b.metrics.marketRatio !== a.metrics.marketRatio) return b.metrics.marketRatio - a.metrics.marketRatio;
         return a.song.title.localeCompare(b.song.title);
@@ -2049,8 +2094,8 @@
           )
           .join('');
         const passionBadgeHtml =
-          pStats.avg !== null
-            ? `<span style="color: var(--accent-cyan); font-weight: 700;">❤️ ${pStats.avg.toFixed(1)}/10 (${pStats.count}/${MEMBERS.length})</span>`
+          pStats.blended !== null
+            ? `<span style="color: var(--accent-cyan); font-weight: 700;" title="60% Avg (${pStats.avg.toFixed(1)}) + 40% Top-3 (${pStats.topAvg.toFixed(1)})">❤️ ${pStats.blended.toFixed(1)}/10 (${pStats.count}/${MEMBERS.length})</span>`
             : `<span style="opacity: 0.7;">❤️ TBD (0/${MEMBERS.length})</span>`;
         const pendingFlagHtml = pStats.isPendingQuorum
           ? `<span class="p-flag-pending" title="${pStats.count}/${MEMBERS.length} members rated — waiting for more ratings / 待更多成员打分">⏳ ${pStats.count}/${MEMBERS.length} Pending / 待打分</span>`
@@ -2066,6 +2111,11 @@
 
         const cmtCount = Array.isArray(song.comments) ? song.comments.length : 0;
         const scoreDisp = metrics.total100 === null ? 'TBD' : metrics.total100.toFixed(1);
+        const multText = `×${metrics.feasMult.mult.toFixed(2)}${metrics.feasMult.isEst ? ' est' : ''}`;
+        const desSubHtml =
+          metrics.desirability !== null
+            ? `<span class="p-meta" style="font-size: 0.64rem;">Want ${metrics.desirability.toFixed(0)} ${multText}</span>`
+            : '';
 
         return `
           <div class="cand-card ${isSel ? 'selected' : ''}" data-cand-id="${escapeHtml(song.id)}">
@@ -2086,6 +2136,7 @@
               </div>
               <div class="cand-score-col">
                 <div class="cand-total">${scoreDisp}</div>
+                ${desSubHtml}
                 <span class="tier-chip ${metrics.tier.cls}">${metrics.tier.label}</span>
               </div>
             </div>
@@ -2093,7 +2144,7 @@
               <div class="p-meta" style="font-size: 0.69rem;">
                 ${passionBadgeHtml}
                 · 🌐 ${metrics.displayMarket.toFixed(1)}/${metrics.displayMarketMax}
-                · 🎸${fmtHalf(song.suitability)} ✨${fmtHalf(song.identity)} 🔥${fmtHalf(song.hype)} ⏱${fmtHalf(song.feasibility)}
+                · ✨${fmtHalf(song.fit_identity)} 🔥${fmtHalf(song.hype)} ⏱${fmtHalf(song.feasibility)}
                 ${hlIcons ? ` · ${hlIcons}` : ''}
                 ${metrics.bonusPts ? ` · +${metrics.bonusPts}` : ''}
                 ${cmtCount ? ` · 💬${cmtCount}` : ''}
@@ -2156,8 +2207,11 @@
 
     const subEl = document.getElementById('ed-sub');
     if (subEl) {
-      subEl.textContent =
-        `${song.artist}${song.tie_in ? ` · ${song.tie_in}` : ''} · Raw Sum / 原始分: ${metrics.rawPointsSum.toFixed(1)}`;
+      const formulaLine =
+        metrics.desirability !== null
+          ? `Desirability ${metrics.desirability.toFixed(1)} × ${metrics.feasMult.mult.toFixed(2)}${metrics.feasMult.isEst ? ' (est.)' : ''}${metrics.bonusPts ? ` + ${metrics.bonusPts}` : ''} = ${metrics.total100.toFixed(1)}`
+          : 'Unrated / 待评估';
+      subEl.textContent = `${song.artist}${song.tie_in ? ` · ${song.tie_in}` : ''} · ${formulaLine}`;
     }
 
     // YouTube link button + Setlist toggle button
@@ -2182,13 +2236,13 @@
       fanCountEl.value = String(song.fan_requests || 0);
     }
 
-    // 9-Member 0-10 Passion Rating Grid (Unrated = —)
+    // 9-Member 1-10 Passion Rating Grid (60% Avg + 40% Top-3; Unrated = —)
     const pStats = metrics.passion;
     const passionSummaryEl = document.getElementById('ed-emoji-pts');
     if (passionSummaryEl) {
       passionSummaryEl.textContent =
-        pStats.avg !== null
-          ? `${pStats.avg.toFixed(1)} / 10 (${pStats.count}/${MEMBERS.length} rated)`
+        pStats.blended !== null
+          ? `${pStats.blended.toFixed(1)} / 10 (Avg ${pStats.avg.toFixed(1)} · Top3 ${pStats.topAvg.toFixed(1)} · ${pStats.count}/${MEMBERS.length})`
           : `TBD (0/${MEMBERS.length} rated)`;
     }
     const flagsEl = document.getElementById('ed-passion-flags');
@@ -2210,7 +2264,8 @@
     if (voteGrid) {
       const scoreOpts = (curVal) => {
         const opts = [`<option value="" ${curVal === null ? 'selected' : ''}>—</option>`];
-        for (let n = 10; n >= 0; n--) {
+        const minN = curVal === 0 ? 0 : 1;
+        for (let n = 10; n >= minN; n--) {
           opts.push(`<option value="${n}" ${curVal === n ? 'selected' : ''}>${n}</option>`);
         }
         return opts.join('');
@@ -2222,7 +2277,7 @@
         return `
           <div class="passion-tile ${tierCls}">
             <span class="passion-name"><span>${m.emoji}</span><span>${escapeHtml(m.name)}</span></span>
-            <select class="passion-select" data-member-passion="${m.id}" aria-label="${escapeHtml(m.name)} Passion Score (0-10)">
+            <select class="passion-select" data-member-passion="${m.id}" aria-label="${escapeHtml(m.name)} Passion Score (1-10)">
               ${scoreOpts(val)}
             </select>
           </div>
@@ -2260,11 +2315,18 @@
     document.getElementById('ed-market-breakdown').textContent =
       song.market_breakdown || 'Auto-scored from multi-dimensional charts / 多维度榜单自动测算';
 
-    // Four 0.5-Step Band Rating Pill + Slider Controls (0 = TBD/Unrated, 1-5 in 0.5 steps)
-    ['suitability', 'identity', 'hype', 'feasibility'].forEach((field) => {
+    // Stage Ratings (Band Fit & Identity + Crowd Hype) & Feasibility Discount Multiplier (0.5 steps)
+    ['fit_identity', 'hype', 'feasibility'].forEach((field) => {
       const val = Number(song[field]) || 0;
       const lbl = document.getElementById(`val-${field}`);
-      if (lbl) lbl.textContent = val > 0 ? `${fmtHalf(val)} / 5` : 'TBD / 待评';
+      if (lbl) {
+        if (field === 'feasibility') {
+          const mTxt = `×${metrics.feasMult.mult.toFixed(2)}`;
+          lbl.textContent = val > 0 ? `${fmtHalf(val)} / 5 (${mTxt})` : `TBD (est. ${mTxt})`;
+        } else {
+          lbl.textContent = val > 0 ? `${fmtHalf(val)} / 5` : 'TBD / 待评';
+        }
+      }
       const rng = document.querySelector(`.core-range[data-field-range="${field}"]`);
       if (rng) rng.value = String(val);
       const box = document.querySelector(`.score-pills[data-field="${field}"]`);
@@ -2374,7 +2436,7 @@
         slot.artist = song.artist;
         slot.os = song.market_os;
         slot.cn = song.market_cn;
-        slot.identity = song.identity;
+        slot.identity = song.fit_identity;
         slot.feasibility = song.feasibility;
         slot.hl_violins = song.hl_violins;
         slot.hl_vocals = song.hl_vocals;
@@ -2430,19 +2492,22 @@
     const plotH = H - padT - padB;
     const colors = getSvgThemeColors();
 
-    const xToPx = (x) => padL + (clamp(0, 10, x) / 10) * plotW;
-    const yToPx = (y) => padT + plotH - (clamp(0, 15, y) / 15) * plotH;
+    const xToPx = (x) => padL + (clamp(20, 100, x) - 20) / 80 * plotW;
+    const yToPx = (y) => padT + plotH - ((clamp(0.8, 5.2, y) - 0.8) / 4.4) * plotH;
 
-    // Quadrant split at X=6.2, Y=9.5
-    const midX = xToPx(6.2);
-    const midY = yToPx(9.5);
+    // Quadrant split at X = Desirability 68, Y = Feasibility 3.0
+    const midX = xToPx(68);
+    const midY = yToPx(3.0);
 
     const items = getSortedCandidates(false);
     const parts = [];
 
-    // Shaded Top-Right "Lock In" zone
+    // Shaded Top-Right "Lock In" & Bottom-Right "Challenge" zones
     parts.push(
       `<rect x="${midX}" y="${padT}" width="${padL + plotW - midX}" height="${midY - padT}" fill="rgba(16, 185, 129, 0.08)" rx="4"/>`
+    );
+    parts.push(
+      `<rect x="${midX}" y="${midY}" width="${padL + plotW - midX}" height="${padT + plotH - midY}" fill="rgba(168, 85, 247, 0.07)" rx="4"/>`
     );
     parts.push(
       `<rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="${colors.grid}" stroke-width="1"/>`
@@ -2461,21 +2526,21 @@
       `<text x="${padL + plotW - 6}" y="${padT + 13}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#10b981">🟢 LOCK IN / 闭眼定曲</text>`
     );
     parts.push(
-      `<text x="${padL + 6}" y="${padT + 13}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#f59e0b">🟡 QUICK FILLER / 速成</text>`
+      `<text x="${padL + 6}" y="${padT + 13}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#f59e0b">🟡 QUICK WIN / 速成</text>`
     );
     parts.push(
-      `<text x="${padL + plotW - 6}" y="${padT + plotH - 6}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#c084fc">🟣 STRETCH / 招牌精排</text>`
+      `<text x="${padL + plotW - 6}" y="${padT + plotH - 6}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#c084fc">🟣 CHALLENGE / 硬核挑战</text>`
     );
     parts.push(
-      `<text x="${padL + 6}" y="${padT + plotH - 6}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#94a3b8">⚪ BACKLOG / 备选</text>`
+      `<text x="${padL + 6}" y="${padT + plotH - 6}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#94a3b8">⚪ PARK / 暂缓</text>`
     );
 
     // Axis titles
     parts.push(
-      `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}">Market + Crowd Hype / 市场热度 + 现场燃度 →</text>`
+      `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}">Desirability / 想演度 (Passion + Fit&amp;Id + Market + Hype) →</text>`
     );
     parts.push(
-      `<text x="13" y="${padT + plotH / 2}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}" transform="rotate(-90 13 ${padT + plotH / 2})">Fit + Identity + Feas / 编制辨识排练 →</text>`
+      `<text x="13" y="${padT + plotH / 2}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}" transform="rotate(-90 13 ${padT + plotH / 2})">Feasibility / 排练可行性 (1→5) →</text>`
     );
 
     // Plot bubbles (draw unselected first, selected on top)
@@ -2537,12 +2602,11 @@
     const cy = H / 2 + 4;
     const R = compact ? 92 : 106;
     const axes = [
-      { label: 'Market / 市场', key: 'market' },
-      { label: 'Lineup Fit / 编制', key: 'suitability' },
-      { label: 'Identity / 辨识', key: 'identity' },
-      { label: 'Hype / 燃度', key: 'hype' },
-      { label: 'Feasibility / 排练', key: 'feasibility' },
       { label: 'Passion / 热爱度', key: 'passion' },
+      { label: 'Fit & Identity / 编制辨识', key: 'fit_identity' },
+      { label: 'Market / 市场', key: 'market' },
+      { label: 'Crowd Hype / 燃度', key: 'hype' },
+      { label: 'Feasibility / 可行性', key: 'feasibility' },
     ];
 
     const pointFor = (idx, ratio) => {
@@ -2553,12 +2617,11 @@
     const getRatios = (s) => {
       const m = scoreCandidate(s);
       return [
-        m.marketRatio,
-        s.suitability / 5,
-        s.identity / 5,
-        s.hype / 5,
-        s.feasibility / 5,
         m.passion.ratio,
+        (Number(s.fit_identity) || 0) / 5,
+        m.marketRatio,
+        (Number(s.hype) || 0) / 5,
+        (Number(s.feasibility) || 0) / 5,
       ];
     };
 
@@ -2582,7 +2645,7 @@
 
     // Pool Average dashed overlay
     if (state.candidates.length > 1) {
-      const avg = [0, 0, 0, 0, 0, 0];
+      const avg = [0, 0, 0, 0, 0];
       state.candidates.forEach((c) => {
         const r = getRatios(c);
         r.forEach((v, i) => { avg[i] += v / state.candidates.length; });
@@ -2640,7 +2703,7 @@
         role: defaultRole,
         os: song.market_os,
         cn: song.market_cn,
-        identity: song.identity,
+        identity: song.fit_identity,
         feasibility: song.feasibility,
         hl_violins: song.hl_violins,
         hl_vocals: song.hl_vocals,
@@ -2884,15 +2947,16 @@
       'China Circle (0-5)',
       'CN x 50%',
       'Market Score',
-      'Lineup Fit (1-5)',
-      'Stage Identity (1-5)',
+      'Band Fit & Identity (1-5)',
       'Crowd Hype (1-5)',
-      'Feasibility (1-5)',
-      'Member Passion (0-10)',
-      'Passion Avg (0-10)',
+      'Member Passion (1-10)',
+      'Passion Score (60%Avg+40%Top3)',
       'Passion Flags',
-      'Priority Bonuses',
-      'Weighted Total (0-100)',
+      'Desirability (0-100)',
+      'Feasibility (1-5)',
+      'Feasibility Multiplier',
+      'Priority Bonuses (+2 each)',
+      'Final Score (0-100)',
       'Action Tier',
       'Bottleneck',
       'Notes',
@@ -2910,9 +2974,9 @@
         pStats.isPolarizing ? `Polarizing (${pStats.lowCount} <= ${PASSION_LOW_CUTOFF})` : '',
       ].filter(Boolean).join(', ');
       const bonuses = [
-        song.bonus_sheets ? 'Sheets(+1)' : '',
-        song.bonus_sequel ? 'Sequel(+1)' : '',
-        song.bonus_gap ? 'SlotGap(+1)' : '',
+        song.bonus_sheets ? 'Sheets(+2)' : '',
+        song.bonus_sequel ? 'Sequel(+2)' : '',
+        song.bonus_gap ? 'SlotGap(+2)' : '',
       ].filter(Boolean).join(', ');
       const commentsStr = (song.comments || [])
         .map((c) => `${formatAuthorLabel(c.author)}${c.date ? ` (${c.date})` : ''}: ${c.text}`)
@@ -2928,13 +2992,14 @@
         metrics.cn.toFixed(1),
         metrics.cnHalf.toFixed(1),
         metrics.displayMarket.toFixed(1),
-        fmtHalf(song.suitability),
-        fmtHalf(song.identity),
+        fmtHalf(song.fit_identity),
         fmtHalf(song.hype),
-        fmtHalf(song.feasibility),
         passionList,
-        pStats.avg !== null ? `${pStats.avg.toFixed(1)} (${pStats.count}/${MEMBERS.length})` : 'TBD',
+        pStats.blended !== null ? `${pStats.blended.toFixed(1)} (Avg ${pStats.avg.toFixed(1)} / Top3 ${pStats.topAvg.toFixed(1)} · ${pStats.count}/${MEMBERS.length})` : 'TBD',
         passionFlags,
+        metrics.desirability === null ? 'TBD' : metrics.desirability.toFixed(1),
+        fmtHalf(song.feasibility),
+        `x${metrics.feasMult.mult.toFixed(2)}${metrics.feasMult.isEst ? ' est' : ''}`,
         bonuses,
         metrics.total100 === null ? 'TBD' : metrics.total100.toFixed(1),
         metrics.tier.label,

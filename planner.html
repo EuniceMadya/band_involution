@@ -342,8 +342,9 @@
     .tier-quick { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
     .tier-stretch { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
     .tier-warn { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .tier-contend { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
     .tier-park { background: rgba(148, 163, 184, 0.18); color: #94a3b8; }
-    .tier-tbd { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+    .tier-tbd { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
 
     /* Per-Song Band Comments Thread */
     .comments-box {
@@ -1166,8 +1167,8 @@
           <label class="p-meta" style="display: inline-flex; align-items: center; gap: 0.35rem;">
             Gig Mode / 场景:
             <select id="sel-gig-mode" class="p-select" style="padding: 0.34rem 0.55rem; font-size: 0.78rem;">
-              <option value="passion" selected>❤️ Passion Based / 热爱优先 (40%)</option>
-              <option value="balanced">Sydney Balanced / 悉尼均衡</option>
+              <option value="passion" selected>❤️ Passion Based / 热爱优先 (45%)</option>
+              <option value="balanced">Sydney Balanced / 悉尼均衡 (35%)</option>
               <option value="au_con">🇦🇺 AU Con Stage / 澳洲漫展模式</option>
               <option value="cn_live">🏮 CN Livehouse / 华语专场模式</option>
               <option value="rush">⏱️ Tight Deadline / 赶场速成</option>
@@ -1220,7 +1221,7 @@
             <h2 class="p-title">Band Decision Matrix / 乐队决策矩阵</h2>
             <div class="seg-group" id="chart-mode-tabs">
               <button class="seg-tab active" data-cmode="quadrant" type="button" style="padding: 0.26rem 0.6rem; font-size: 0.72rem;">2D Quadrant / 四象限</button>
-              <button class="seg-tab" data-cmode="radar6" type="button" style="padding: 0.26rem 0.6rem; font-size: 0.72rem;">6D Radar / 6维雷达</button>
+              <button class="seg-tab" data-cmode="radar6" type="button" style="padding: 0.26rem 0.6rem; font-size: 0.72rem;">5D Radar / 5维雷达</button>
             </div>
           </div>
 
@@ -1261,10 +1262,10 @@
               </label>
             </div>
 
-            <!-- 1. Member Passion Rating (0-10 per member, Unrated = —) -->
+            <!-- 1. Member Passion Rating (1-10 per member, 60% Avg + 40% Top-3, Unrated = —) -->
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
-                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">❤️ Band Passion / 成员热爱度 (0–10 · 未评选 —):</span>
+                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">❤️ Band Passion / 成员热爱度 (1–10 · 60%均分+40%Top3 · 未评选 —):</span>
                 <div style="display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
                   <strong id="ed-emoji-pts" class="p-meta" style="color: var(--accent-cyan);">TBD (0/9 rated)</strong>
                   <span id="ed-passion-flags" style="display: inline-flex; align-items: center; gap: 0.25rem; flex-wrap: wrap;"></span>
@@ -1301,30 +1302,21 @@
               <div id="ed-market-breakdown" class="slider-hint"></div>
             </div>
 
-            <!-- 3. Four Core Band 1-5 Ratings (supports 0.5 half-steps & TBD/Unrated) -->
+            <!-- 3. Band Stage Ratings (Band Fit & Identity + Crowd Hype) & Feasibility Discount Multiplier -->
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; gap: 0.4rem; flex-wrap: wrap;">
-                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">Core Band Ratings / 乐队核心四维打分 (0.5 step · TBD=未评):</span>
+                <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">Stage Ratings &amp; Feasibility Discount / 舞台评估与可行性折扣 (0.5 step · TBD=未评):</span>
                 <button id="btn-open-rubric-inline" class="p-btn" type="button" style="padding: 0.16rem 0.5rem; font-size: 0.68rem;">📖 Scoring Guide (EN)</button>
               </div>
               <div class="slider-grid">
                 <div class="slider-card">
                   <div class="slider-top">
-                    <span>🎸 Lineup Fit / 编制适配</span>
-                    <strong id="val-suitability">TBD</strong>
+                    <span>✨ Band Fit &amp; Identity / 编制与舞台辨识</span>
+                    <strong id="val-fit_identity">TBD</strong>
                   </div>
-                  <div class="score-pills" data-field="suitability"></div>
-                  <input class="range-input core-range" data-field-range="suitability" type="range" min="0" max="5" step="0.5" value="0">
-                  <div class="slider-hint">Smoothness &amp; vocal range for 1D·1K·1G·1B·2V·3Vo / 整体编排顺滑度与音域适配</div>
-                </div>
-                <div class="slider-card">
-                  <div class="slider-top">
-                    <span>✨ Stage Identity / 舞台辨识度</span>
-                    <strong id="val-identity">TBD</strong>
-                  </div>
-                  <div class="score-pills" data-field="identity"></div>
-                  <input class="range-input core-range" data-field-range="identity" type="range" min="0" max="5" step="0.5" value="0">
-                  <div class="slider-hint">Signature 2 Violins + 3 Female Vocals showcase / 双小提琴与三女主唱招牌表现力</div>
+                  <div class="score-pills" data-field="fit_identity"></div>
+                  <input class="range-input core-range" data-field-range="fit_identity" type="range" min="0" max="5" step="0.5" value="0">
+                  <div class="slider-hint">1=Mismatch · 3=Clean full-band fit · 5=Signature 2V+3Vo showstopper / 编制顺滑与招牌辨识度</div>
                 </div>
                 <div class="slider-card">
                   <div class="slider-top">
@@ -1333,30 +1325,30 @@
                   </div>
                   <div class="score-pills" data-field="hype"></div>
                   <input class="range-input core-range" data-field-range="hype" type="range" min="0" max="5" step="0.5" value="0">
-                  <div class="slider-hint">BPM groove, crowd chants &amp; chorus sing-along / 律动、打 Call 与副歌大合唱感</div>
+                  <div class="slider-hint">Live BPM groove, chants &amp; sing-along (kept separate from Market) / 现场带动感与大合唱</div>
                 </div>
-                <div class="slider-card">
+                <div class="slider-card" style="grid-column: 1 / -1; border-color: rgba(245, 158, 11, 0.36);">
                   <div class="slider-top">
-                    <span>⏱ Feasibility / 排练可控度</span>
-                    <strong id="val-feasibility">TBD</strong>
+                    <span>⏱ Feasibility Discount Multiplier / 排练可行性折扣乘数</span>
+                    <strong id="val-feasibility" style="color: var(--accent-cyan);">TBD (est. ×0.90)</strong>
                   </div>
                   <div class="score-pills" data-field="feasibility"></div>
                   <input class="range-input core-range" data-field-range="feasibility" type="range" min="0" max="5" step="0.5" value="0">
-                  <div class="slider-hint">1=Hard (2mo+) → 5=Easy (1–2 rehearsals), 0.5 steps ok / 按最难声部可打半分</div>
+                  <div class="slider-hint">Discounts Desirability by rehearsal + arrangement effort (rate by hardest part: 5=×1.00, 3=×0.90, 1.5=×0.73, 1=×0.65; steeper in Tight Deadline) / 按最难声部折算排练难度</div>
                 </div>
               </div>
             </div>
 
             <!-- 4. Signature Highlights + Priority Bonuses + Bottleneck Note -->
             <div>
-              <div class="p-meta" style="margin-bottom: 0.35rem; font-weight: 700; color: var(--text-primary);">Stage Highlights &amp; Priority Bonuses / 舞台亮点与战略加分:</div>
+              <div class="p-meta" style="margin-bottom: 0.35rem; font-weight: 700; color: var(--text-primary);">Stage Highlights &amp; Priority Bonuses / 舞台亮点与战略加分 (+2 each):</div>
               <div class="check-strip" id="bonus-strip">
                 <button type="button" class="toggle-pill" data-flag="hl_violins">🎻 2 Violins / 双小提琴高光</button>
                 <button type="button" class="toggle-pill" data-flag="hl_vocals">🎤 3 Female Vocals / 三女声和声</button>
                 <button type="button" class="toggle-pill" data-flag="hl_choreo">💃 Choreo / 编舞走位</button>
-                <button type="button" class="toggle-pill" data-flag="bonus_sheets">📄 Sheets Ready / 已有谱子 (+1)</button>
-                <button type="button" class="toggle-pill" data-flag="bonus_sequel">⏳ Upcoming Sequel / 续作红利 (+1)</button>
-                <button type="button" class="toggle-pill" data-flag="bonus_gap">🎯 Slot Gap / 补歌单空缺 (+1)</button>
+                <button type="button" class="toggle-pill" data-flag="bonus_sheets">📄 Sheets Ready / 已有谱子 (+2)</button>
+                <button type="button" class="toggle-pill" data-flag="bonus_sequel">⏳ Upcoming Sequel / 续作红利 (+2)</button>
+                <button type="button" class="toggle-pill" data-flag="bonus_gap">🎯 Slot Gap / 补歌单空缺 (+2)</button>
               </div>
             </div>
 
@@ -1442,73 +1434,65 @@
 
       <!-- 1. Formula Overview -->
       <section class="rubric-sec">
-        <h3>1. Transparent Scoring Formula (No Black Box)</h3>
+        <h3>1. Transparent 2-Stage Formula (Desirability × Feasibility Discount)</h3>
         <div class="rubric-formula-box">
-          <div><strong>❤️ Band Passion (Top Pillar)</strong> = Average of all rated members (0–10) &nbsp;<em>[Unrated "—" excluded; any &lt;9/9 shows Pending (X/9); ≥2 ratings ≤2 flags ⚡ Polarizing]</em></div>
-          <div><strong>🌐 Market Score</strong> = Overseas (0.0–5.0) + China Circle (0.0–5.0) × 50%  &nbsp;<em>[Max 7.5 raw, or toggle to Normalized 5.0]</em></div>
-          <div><strong>⚡ Objective Priority Bonuses</strong> = Sheets Ready (+1) + Upcoming Sequel (+1) + Setlist Slot Gap (+1)  &nbsp;<em>[Max +3.0]</em></div>
-          <div style="margin-top: 0.35rem; color: var(--accent-cyan);"><strong>Total Weighted Score (0–100)</strong> = Passion-First blend (default <em>Passion Based</em>: Passion 40% + Stage Identity 15% + Market 13% + Crowd Hype 11% + Lineup Fit 9% + Feasibility 8% + Bonuses 4%).</div>
+          <div><strong>Stage 1 — Desirability (0–100)</strong> = Weighted sum of 4 orthogonal pillars: <strong>❤️ Band Passion</strong> + <strong>✨ Band Fit &amp; Identity</strong> + <strong>🌐 Market</strong> + <strong>🔥 Crowd Hype</strong>.</div>
+          <div><strong>❤️ Champion-Weighted Passion (1–10)</strong> = <code>60% × Band Avg + 40% × Top-3 Avg</code> &nbsp;<em>[Rewards a passionate core of 2–3 champions without letting 1 solo 10/10 override 5 haters; Unrated "—" excluded; &lt;9/9 shows Pending; ≥2 ratings ≤2 flags ⚡ Polarizing]</em></div>
+          <div><strong>🌐 Market Score</strong> = Overseas (0.0–5.0) + China Circle (0.0–5.0) × 50% &nbsp;<em>[Max 7.5 raw, or Normalized 5.0]</em></div>
+          <div><strong>Stage 2 — Feasibility Discount Multiplier</strong> = Convex penalty from rehearsal &amp; arrangement effort: <code>5.0→×1.00 · 4.0→×0.96 · 3.0→×0.90 · 2.0→×0.80 · 1.5→×0.73 · 1.0→×0.65</code> <em>(TBD uses neutral est. ×0.90; steeper in Tight Deadline)</em>.</div>
+          <div style="margin-top: 0.35rem; color: var(--accent-cyan);"><strong>Final Score (0–100)</strong> = <code>min(100, Desirability × Feasibility Multiplier + Priority Bonus)</code> &nbsp;<em>[Priority Bonuses: +2 each for Sheets Ready, Upcoming Sequel, or Slot Gap; max +6]</em></div>
         </div>
         <div class="p-meta" style="line-height: 1.45;">
-          <strong>How Auto Market Score Works (Replaces Raw YouTube View Buckets):</strong><br>
-          • <strong>Overseas (0–5.0)</strong>: Derived from AU/US/JP regional rankings + Song Fame + Tie-In Buzz + Trendy momentum (via Trend Radar snapshot, or live AniList + Jikan + Apple iTunes AU/JP lookup for any non-chart song).<br>
-          • <strong>China Circle (0–5.0 × 50%)</strong>: Derived from <code>max(China Mainland, China Taiwan &amp; HK)</code> + Song Fame + Tie-In Buzz, weighted at 50%. You can manually override either slider anytime or click <code>↺ Auto</code> to reset.
+          <strong>How Auto Market Score Works (Kept Separate from Crowd Hype):</strong><br>
+          • <strong>Overseas (0–5.0)</strong>: Derived from AU/US/JP regional rankings + Song Fame + Tie-In Buzz + Trendy momentum (via Trend Radar snapshot, or live AniList + Jikan + Apple iTunes AU/JP lookup for any song).<br>
+          • <strong>China Circle (0–5.0 × 50%)</strong>: Derived from <code>max(China Mainland, China Taiwan &amp; HK)</code> + Song Fame + Tie-In Buzz, weighted at 50%. Override either slider anytime or click <code>↺ Auto</code>.
         </div>
       </section>
 
-      <!-- 2. Four Core 1-5 Anchors -->
+      <!-- 2. Core Band 1-5 Anchors & Feasibility Discount Table -->
       <section class="rubric-sec">
-        <h3>2. Core Band Ratings — 1 to 5 Calibration Anchors</h3>
+        <h3>2. Stage Ratings (1–5) &amp; Feasibility Discount Multiplier</h3>
         <div class="rubric-grid">
           <div class="rubric-card">
-            <h4>🎸 Lineup Fit (1–5) — Structural Suitability</h4>
+            <h4>✨ Band Fit &amp; Stage Identity (1–5) — How It Sounds &amp; Shines</h4>
             <ul>
-              <li><strong>5 — Native Fit:</strong> Strings/synths map naturally to 2 Violins, vocal range fits our 3 female vocalists, all 9 roles click.</li>
-              <li><strong>4 — Minor Tweaks:</strong> Easy ±1–2 key transpose or light string voicing needed.</li>
-              <li><strong>3 — Playable w/ Re-arrangement:</strong> e.g. dual-guitar track adapted cleanly to 1 Guitar + 1 Keys + 2 Violins.</li>
-              <li><strong>2 — Awkward Fit:</strong> Heavy male rap/scream or sparse parts leaving violins/vocals idle.</li>
-              <li><strong>1 — Structural Mismatch:</strong> Breaks lineup or unplayable key (triggers Caution flag).</li>
+              <li><strong>5 — Signature Showstopper:</strong> Seamless fit for 1D·1K·1G·1B·2V·3Vo + dual-violin duel/harmony &amp; 3-part female vocals ("Only !NVOLUTION pulls this off").</li>
+              <li><strong>4 — Strong Highlight:</strong> Clean arrangement + memorable violin hook or 2–3 female vocal trade-offs / harmonies.</li>
+              <li><strong>3 — Clean Full-Band Fit:</strong> Everyone plays comfortably; solid standard rock/anime cover (e.g. <em>Pretender</em>).</li>
+              <li><strong>2 — Awkward Fit:</strong> Heavy vocal/instrument friction leaving violins or vocalists idle.</li>
+              <li><strong>1 — Structural Mismatch:</strong> Breaks lineup or unplayable key (triggers <strong>🔴 Caution</strong>).</li>
             </ul>
           </div>
           <div class="rubric-card">
-            <h4>✨ Stage Identity (1–5) — Signature !NVOLUTION Factor</h4>
+            <h4>🔥 Crowd Hype &amp; Engagement (1–5) — Separate from Market</h4>
             <ul>
-              <li><strong>5 — Signature Showstopper:</strong> Dual-violin harmony/duel + 3-part female vocals or choreo ("Only !NVOLUTION pulls this off").</li>
-              <li><strong>4 — Strong Highlight:</strong> Memorable violin hook or 2–3 vocalist trade-offs / rich chorus harmonies.</li>
-              <li><strong>3 — Solid Full-Band Cover:</strong> Sounds tight together, moderate visual distinction.</li>
-              <li><strong>2 — Generic Cover:</strong> Violins or extra vocalists mostly double existing parts in unison.</li>
-              <li><strong>1 — Zero Showcase:</strong> Doesn't leverage our unique 2-Violin / 3-Vocalist identity.</li>
-            </ul>
-          </div>
-          <div class="rubric-card">
-            <h4>🔥 Crowd Hype &amp; Engagement (1–5)</h4>
-            <ul>
-              <li><strong>5 — Instant Anthem:</strong> Crowd jumps, claps, or chants within 10s (e.g. <em>Shinzou wo Sasageyo</em>, <em>Idol</em>, <em>Viva La Vida</em> ending).</li>
+              <li><strong>5 — Instant Anthem:</strong> Crowd jumps, claps, or chants within 10s (e.g. <em>Shinzou wo Sasageyo</em>, <em>Idol</em>).</li>
               <li><strong>4 — High Energy:</strong> Driving BPM or iconic chorus hook that reliably lifts a standing crowd.</li>
-              <li><strong>3 — Groove / Vibe Track:</strong> Head-bop / sway energy; great mid-set pacing.</li>
+              <li><strong>3 — Groove / Vibe Track:</strong> Head-bop / sway energy; great mid-set pacing (e.g. <em>NIGHT DANCER</em>).</li>
               <li><strong>2 — Listening Piece:</strong> Emotional ballad or slower showcase; best placed intentionally as a Vocal-Rest slot.</li>
-              <li><strong>1 — Low Live Pull:</strong> Hard to engage an anime/livehouse crowd on stage.</li>
+              <li><strong>1 — Low Live Pull:</strong> Hard to engage a live anime/livehouse audience.</li>
             </ul>
           </div>
-          <div class="rubric-card">
-            <h4>⏱ Rehearsal Feasibility (1–5) — Rate by Hardest Part</h4>
+          <div class="rubric-card" style="grid-column: 1 / -1;">
+            <h4>⏱ Feasibility Discount Multiplier (1–5) — Rate by Hardest Bottleneck (Difficulty + Arrangement Effort)</h4>
             <ul>
-              <li><strong>5 — Quick Win:</strong> Stage-ready in 1–2 rehearsals; easy to lock tight.</li>
-              <li><strong>4 — Smooth:</strong> Stage-ready in 3–4 rehearsals; builds solid band tight-play.</li>
-              <li><strong>3 — Standard Project:</strong> ~1–1.5 months; manageable solo/arrangement work.</li>
-              <li><strong>2 — Heavy Lift:</strong> 2+ months; serious bottleneck (cap at 1–2 per gig cycle).</li>
-              <li><strong>1 — Redline Risk:</strong> Unlikely to be clean before gig deadline (triggers Caution flag).</li>
+              <li><strong>5.0 — Quick Win (×1.00 / Rush ×1.00):</strong> Stage-ready in 1–2 rehearsals; zero discount.</li>
+              <li><strong>4.0 — Smooth (×0.96 / Rush ×0.91):</strong> Stage-ready in 3–4 rehearsals; tiny 4% discount.</li>
+              <li><strong>3.0 — Standard Project (×0.90 / Rush ×0.77):</strong> ~1–1.5 months; normal benchmark (also neutral estimate for TBD).</li>
+              <li><strong>2.0 — Heavy Lift (×0.80 / Rush ×0.59):</strong> 2+ months; major bottleneck — high-Desirability tracks appear as <strong>🟣 Challenge</strong> picks!</li>
+              <li><strong>1.5 — Extreme Challenge (×0.73 / Rush ×0.49):</strong> e.g. <em>Being low as dirt</em> — pick intentionally (max 1–2 per cycle).</li>
+              <li><strong>1.0 — Redline Risk (×0.65 / Rush ×0.40):</strong> Unlikely to be gig-ready in time (triggers <strong>🔴 Caution</strong>).</li>
             </ul>
           </div>
         </div>
       </section>
 
-      <!-- 3. Band Passion (0-10) & Priority Bonuses -->
+      <!-- 3. Band Passion (1-10) & Priority Bonuses -->
       <section class="rubric-sec">
-        <h3>3. Band Passion (0–10 Per Member) &amp; Priority Bonuses (+1.0 Each)</h3>
+        <h3>3. Champion-Weighted Band Passion (1–10) &amp; Priority Bonuses (+2 Each)</h3>
         <div class="rubric-grid">
           <div class="rubric-card">
-            <h4>❤️ Band Passion (0–10 Average · 9 Members)</h4>
+            <h4>❤️ Band Passion (1–10 · 60% Avg + 40% Top-3)</h4>
             <div style="line-height: 1.65; margin-bottom: 0.35rem;">
               ⚽️ <strong>Rynaldo</strong> · ❄️ <strong>Eunice</strong> · 🎀 <strong>Gloria</strong><br>
               🍰 <strong>Justin</strong> · 🐈 <strong>Chloe</strong> · 🧊 <strong>Icy</strong><br>
@@ -1517,17 +1501,17 @@
             <ul>
               <li><strong>9–10 — Soul Track:</strong> Dying to play it; will pour real emotion into rehearsal &amp; stage.</li>
               <li><strong>7–8 — Excited:</strong> Genuinely love it and happy to put in practice time.</li>
-              <li><strong>4–6 — Neutral:</strong> Fine supporting the band if others love it.</li>
-              <li><strong>0–2 — Hard Pass:</strong> Really don't feel this track (≥2 ratings ≤2 triggers <strong>⚡ Polarizing</strong>).</li>
-              <li><strong>— Unrated:</strong> Excluded from average so partial votes don't drag down new songs (any song below 9/9 shows <strong>⏳ X/9 Pending</strong>).</li>
+              <li><strong>4–6 — Neutral:</strong> Fine supporting the band if others champion it.</li>
+              <li><strong>1–2 — Hard Pass:</strong> Really don't feel this track (≥2 ratings ≤2 triggers <strong>⚡ Polarizing</strong>).</li>
+              <li><strong>Why 60% Avg + 40% Top-3?</strong> 2–3 champions giving 10s (7.6) beat lukewarm all-7s (7.0), while 1 solo 10 + 5 haters giving 1s (3.1) is cleanly blocked! Any &lt;9/9 shows <strong>⏳ X/9 Pending</strong>.</li>
             </ul>
           </div>
           <div class="rubric-card">
-            <h4>⚡ Objective Priority Bonuses (Max +3.0 pts)</h4>
+            <h4>⚡ Objective Priority Bonuses (+2 Each · Max +6 pts)</h4>
             <ul>
-              <li><strong>📄 Sheets Ready (+1):</strong> Verified sheets / transcriptions or stems already in hand.</li>
-              <li><strong>⏳ Upcoming Sequel (+1):</strong> New season, movie, or game expansion coming within 6 months.</li>
-              <li><strong>🎯 Slot Gap (+1):</strong> Fills a missing setlist role (Opener, Encore, Vocal-Rest Ballad, or 2V+3Vo Showcase).</li>
+              <li><strong>📄 Sheets Ready (+2):</strong> Verified sheets / transcriptions or stems already in hand (applied after Feasibility discount so hard work like custom piano charts still counts!).</li>
+              <li><strong>⏳ Upcoming Sequel (+2):</strong> New season, movie, or game expansion coming within 6 months.</li>
+              <li><strong>🎯 Slot Gap (+2):</strong> Fills a missing setlist role (Opener, Encore, Vocal-Rest Ballad, or 2V+3Vo Showcase).</li>
             </ul>
           </div>
         </div>
@@ -1535,81 +1519,70 @@
 
       <!-- 4. Gig Mode Weights & Decision Tiers -->
       <section class="rubric-sec">
-        <h3>4. Gig Mode Weight Presets &amp; Action Tiers</h3>
+        <h3>4. Gig Mode Desirability Weights &amp; Action Tiers</h3>
         <div class="rubric-table-wrap">
           <table class="rubric-table">
             <thead>
               <tr>
                 <th>Gig Mode</th>
                 <th>❤️ Passion</th>
-                <th>✨ Stage Identity</th>
+                <th>✨ Fit &amp; Identity</th>
                 <th>🌐 Market (OS+CN×.5)</th>
                 <th>🔥 Crowd Hype</th>
-                <th>🎸 Lineup Fit</th>
-                <th>⏱ Feasibility</th>
-                <th>⚡ Bonuses</th>
+                <th>⏱ Feasibility Curve</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <td><strong>❤️ Passion Based (Default)</strong></td>
-                <td><strong>40%</strong></td>
-                <td><strong>15%</strong></td>
-                <td><strong>13%</strong> (OS+CN×.5)</td>
-                <td>11%</td>
-                <td>9%</td>
-                <td>8%</td>
-                <td>4%</td>
+                <td><strong>45%</strong></td>
+                <td><strong>22%</strong></td>
+                <td><strong>18%</strong> (OS+CN×.5)</td>
+                <td>15%</td>
+                <td>Standard (×0.65–1.00)</td>
               </tr>
               <tr>
                 <td><strong>Sydney Balanced</strong></td>
-                <td><strong>30%</strong></td>
-                <td><strong>16%</strong></td>
-                <td>14% (OS+CN×.5)</td>
-                <td>14%</td>
-                <td>11%</td>
-                <td>10%</td>
-                <td>5%</td>
+                <td><strong>35%</strong></td>
+                <td><strong>25%</strong></td>
+                <td>20% (OS+CN×.5)</td>
+                <td>20%</td>
+                <td>Standard (×0.65–1.00)</td>
               </tr>
               <tr>
                 <td><strong>🇦🇺 AU Con Stage</strong></td>
-                <td><strong>24%</strong></td>
-                <td>15%</td>
-                <td>19% (OS heavy)</td>
-                <td>17%</td>
-                <td>11%</td>
-                <td>9%</td>
-                <td>5%</td>
+                <td><strong>28%</strong></td>
+                <td>20%</td>
+                <td><strong>27%</strong> (OS heavy)</td>
+                <td><strong>25%</strong></td>
+                <td>Standard (×0.65–1.00)</td>
               </tr>
               <tr>
                 <td><strong>🏮 CN Livehouse</strong></td>
-                <td><strong>32%</strong></td>
-                <td><strong>16%</strong></td>
-                <td>15% (CN boosted)</td>
-                <td>14%</td>
-                <td>10%</td>
-                <td>8%</td>
-                <td>5%</td>
+                <td><strong>38%</strong></td>
+                <td><strong>24%</strong></td>
+                <td>21% (CN boosted)</td>
+                <td>17%</td>
+                <td>Standard (×0.65–1.00)</td>
               </tr>
               <tr>
                 <td><strong>⏱️ Tight Deadline</strong></td>
-                <td><strong>22%</strong></td>
-                <td>12%</td>
-                <td>11%</td>
-                <td>12%</td>
-                <td>17%</td>
-                <td><strong>21%</strong></td>
-                <td>5%</td>
+                <td><strong>30%</strong></td>
+                <td>25%</td>
+                <td>20%</td>
+                <td>25%</td>
+                <td><strong>Steep Rush (×0.40–1.00)</strong></td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="p-meta" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.25rem;">
-          <span class="tier-chip tier-lock">🟢 Lock In (≥74, no redline)</span>
-          <span class="tier-chip tier-quick">🟡 Quick Win (≥62 &amp; Feas ≥4)</span>
-          <span class="tier-chip tier-stretch">🟣 Stretch Showcase (≥62 &amp; Feas ≤3)</span>
-          <span class="tier-chip tier-warn">🔴 Caution (Fit≤1 or Feas≤1)</span>
-          <span class="tier-chip tier-park">⚪ Park (&lt;62)</span>
+          <span class="tier-chip tier-lock">🟢 Lock In (Final ≥70 &amp; Feas ≥3)</span>
+          <span class="tier-chip tier-stretch">🟣 Challenge (Desirability ≥68 &amp; Feas &lt;3)</span>
+          <span class="tier-chip tier-quick">🟡 Quick Win (Final ≥58 &amp; Feas ≥4)</span>
+          <span class="tier-chip tier-contend">🔵 Contender (Final ≥58)</span>
+          <span class="tier-chip tier-warn">🔴 Caution (Fit&amp;Id≤1 or Feas≤1)</span>
+          <span class="tier-chip tier-park">⚪ Park (&lt;58)</span>
           <span class="tier-chip tier-tbd">🆕 Unrated / TBD</span>
         </div>
         <div class="p-meta" style="display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; margin-top: 0.35rem;">
@@ -1629,6 +1602,6 @@
     <button id="mnav-setlist" class="mobile-nav-btn" type="button">🎤 Setlist / 歌单</button>
   </nav>
 
-  <script src="planner.js?v=20261207-12"></script>
+  <script src="planner.js?v=20261208-1"></script>
 </body>
 </html>

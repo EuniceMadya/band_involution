@@ -136,6 +136,7 @@
     originFilter: 'all', // 'all' | 'popular' | 'member' | 'fan'
     desktopView: 'pool', // 'pool' | 'setlist'
     chartMode: 'quadrant', // 'quadrant' | 'radar6'
+    quadShowAll: false, // Default: show ONLY selected song in 2D Quadrant (scales cleanly to 100+ songs)
     mobileSheetOpen: false,
     rubricOpen: false,
     searchResults: [],
@@ -2543,31 +2544,51 @@
       `<text x="13" y="${padT + plotH / 2}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}" transform="rotate(-90 13 ${padT + plotH / 2})">Feasibility / 排练可行性 (1→5) →</text>`
     );
 
-    // Plot bubbles (draw unselected first, selected on top)
-    const ordered = [...items].sort((a, b) => (a.song.id === state.selectedId ? 1 : b.song.id === state.selectedId ? -1 : 0));
-    ordered.forEach(({ song, metrics }) => {
+    // Plot selected song cleanly (and optionally subtle unlabeled dots for the rest of the pool)
+    const selSong = getSelectedSong();
+    const toPlot = state.quadShowAll
+      ? [...items].sort((a, b) => (a.song.id === state.selectedId ? 1 : b.song.id === state.selectedId ? -1 : 0))
+      : items.filter(({ song }) => selSong && song.id === selSong.id);
+
+    toPlot.forEach(({ song, metrics }) => {
       const cx = xToPx(metrics.quadX);
       const cy = yToPx(metrics.quadY);
-      const isSel = song.id === state.selectedId;
-      const r = 7 + metrics.passion.ratio * 10;
+      const isSel = selSong && song.id === selSong.id;
       const fill = metrics.tier.color;
-      const baseName = song.title.length > 16 ? `${song.title.slice(0, 15)}…` : song.title;
+
+      if (!isSel) {
+        // Subtle unlabeled background dot when "+All Dots" is toggled on (never overlaps text!)
+        parts.push(`<g class="matrix-dot" data-dot-id="${escapeHtml(song.id)}" style="cursor: pointer;">`);
+        parts.push(`<title>${escapeHtml(song.title)} · Want ${metrics.quadX.toFixed(0)} · Feas ${fmtHalf(song.feasibility)}</title>`);
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="4.5" fill="${fill}" fill-opacity="0.42" stroke="${fill}" stroke-width="1"/>`);
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="14" fill="transparent"/>`);
+        parts.push('</g>');
+        return;
+      }
+
+      const r = 8 + metrics.passion.ratio * 9;
+      const baseName = song.title.length > 22 ? `${song.title.slice(0, 21)}…` : song.title;
       const shortName = metrics.isUnrated ? `${baseName} (TBD)` : baseName;
+      const coordTag = `Want ${metrics.quadX.toFixed(0)} · Feas ${song.feasibility > 0 ? fmtHalf(song.feasibility) : 'TBD'}`;
+
+      // Dashed guide lines to X and Y axes for instant readability
+      parts.push(`<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${padT + plotH}" stroke="${colors.cyan}" stroke-opacity="0.4" stroke-dasharray="3 3" stroke-width="1"/>`);
+      parts.push(`<line x1="${padL}" y1="${cy}" x2="${cx}" y2="${cy}" stroke="${colors.cyan}" stroke-opacity="0.4" stroke-dasharray="3 3" stroke-width="1"/>`);
 
       parts.push(`<g class="matrix-dot" data-dot-id="${escapeHtml(song.id)}" style="cursor: pointer;">`);
-      if (isSel) {
-        parts.push(`<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="none" stroke="${colors.cyan}" stroke-width="2" stroke-dasharray="3 2"/>`);
-      }
+      parts.push(`<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="none" stroke="${colors.cyan}" stroke-width="2" stroke-dasharray="3 2"/>`);
       parts.push(
-        `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" fill-opacity="${metrics.isUnrated ? 0.25 : (isSel ? 0.92 : 0.62)}" stroke="${isSel ? '#ffffff' : fill}" stroke-width="${isSel ? 2 : 1.3}" ${metrics.isUnrated ? 'stroke-dasharray="3 2"' : ''}/>`
+        `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" fill-opacity="${metrics.isUnrated ? 0.3 : 0.92}" stroke="#ffffff" stroke-width="2" ${metrics.isUnrated ? 'stroke-dasharray="3 2"' : ''}/>`
       );
-      // Invisible large touch hit target
       parts.push(`<circle cx="${cx}" cy="${cy}" r="22" fill="transparent"/>`);
-      // Label
-      const labelAnchor = cx > padL + plotW * 0.72 ? 'end' : 'start';
-      const labelDx = labelAnchor === 'end' ? -(r + 5) : r + 5;
+
+      const labelAnchor = cx > padL + plotW * 0.62 ? 'end' : 'start';
+      const labelDx = labelAnchor === 'end' ? -(r + 8) : r + 8;
       parts.push(
-        `<text x="${cx + labelDx}" y="${cy + 3}" text-anchor="${labelAnchor}" font-size="${isSel ? 10.5 : 9}" font-weight="${isSel ? 800 : 600}" fill="${isSel ? colors.text : colors.muted}">${escapeHtml(shortName)}</text>`
+        `<text x="${cx + labelDx}" y="${cy - 2}" text-anchor="${labelAnchor}" font-size="11" font-weight="800" fill="${colors.text}">${escapeHtml(shortName)}</text>`
+      );
+      parts.push(
+        `<text x="${cx + labelDx}" y="${cy + 12}" text-anchor="${labelAnchor}" font-size="9.5" font-weight="600" fill="${colors.cyan}">${escapeHtml(coordTag)}</text>`
       );
       parts.push('</g>');
     });
@@ -3236,13 +3257,26 @@
       });
     });
 
-    // Chart mode tabs (2D Quadrant vs 6D Radar)
+    // Chart mode tabs (2D Quadrant vs 5D Radar) + optional "+All Dots" toggle
+    const showAllBtn = document.getElementById('btn-quad-show-all');
+    const syncQuadToggleVis = () => {
+      if (!showAllBtn) return;
+      showAllBtn.style.display = state.chartMode === 'quadrant' ? 'inline-flex' : 'none';
+      showAllBtn.classList.toggle('active', state.quadShowAll);
+    };
+    syncQuadToggleVis();
+    showAllBtn?.addEventListener('click', () => {
+      state.quadShowAll = !state.quadShowAll;
+      syncQuadToggleVis();
+      renderMatrixSvg();
+    });
     document.querySelectorAll('#chart-mode-tabs [data-cmode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.chartMode = btn.getAttribute('data-cmode') || 'quadrant';
         document.querySelectorAll('#chart-mode-tabs [data-cmode]').forEach((b) => {
           b.classList.toggle('active', b === btn);
         });
+        syncQuadToggleVis();
         renderMatrixSvg();
       });
     });

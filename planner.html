@@ -1219,9 +1219,12 @@
 
           <div class="panel-header">
             <h2 class="p-title">Band Decision Matrix / 乐队决策矩阵</h2>
-            <div class="seg-group" id="chart-mode-tabs">
-              <button class="seg-tab active" data-cmode="quadrant" type="button" style="padding: 0.26rem 0.6rem; font-size: 0.72rem;">2D Quadrant / 四象限</button>
-              <button class="seg-tab" data-cmode="radar6" type="button" style="padding: 0.26rem 0.6rem; font-size: 0.72rem;">5D Radar / 5维雷达</button>
+            <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+              <button id="btn-quad-show-all" class="toggle-pill" type="button" style="padding: 0.24rem 0.52rem; font-size: 0.68rem;" title="Optionally overlay other songs as tiny unlabeled dots / 可选叠加显示其余曲目圆点">⋯ +All Dots / 全部点</button>
+              <div class="seg-group" id="chart-mode-tabs">
+                <button class="seg-tab active" data-cmode="quadrant" type="button" style="padding: 0.26rem 0.6rem; font-size: 0.72rem;">2D Quadrant / 四象限</button>
+                <button class="seg-tab" data-cmode="radar6" type="button" style="padding: 0.26rem 0.6rem; font-size: 0.72rem;">5D Radar / 5维雷达</button>
+              </div>
             </div>
           </div>
 
@@ -1602,6 +1605,6 @@
     <button id="mnav-setlist" class="mobile-nav-btn" type="button">🎤 Setlist / 歌单</button>
   </nav>
 
-  <script src="planner.js?v=20261208-1"></script>
+  <script src="planner.js?v=20261208-2"></script>
 </body>
 </html>

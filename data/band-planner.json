@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "updated_at": "2026-12-08T04:30:11.637Z",
+  "updated_at": "2026-12-09T02:57:26.747Z",
   "updated_by": "eunice",
   "gigMode": "balanced",
   "marketScale": "raw75",
@@ -374,7 +374,7 @@
       "auto_cn": 3.9,
       "market_manual": false,
       "market_source": "Radar Auto / 雷达多维测算",
-      "market_breakdown": "AU 83 · US 81 · JP 92 | CN Mainland 88 · CN TW&HK 90 | Fame 94 · Buzz 22 · Trendy 65",
+      "market_breakdown": "AU 83 · US 81 · JP 92 | CN Mainland 88 · CN TW&HK 90 | Fame 94 · Buzz 22 · Trendy 67",
       "fit_identity": 4,
       "hype": 3,
       "feasibility": 4,
@@ -554,10 +554,12 @@
       "fit_identity": 0,
       "hype": 5,
       "feasibility": 0,
-      "passion": {},
+      "passion": {
+        "chloe": 10
+      },
       "hl_violins": false,
       "hl_vocals": false,
-      "hl_choreo": false,
+      "hl_choreo": true,
       "bonus_sheets": false,
       "bonus_sequel": false,
       "bonus_gap": false,

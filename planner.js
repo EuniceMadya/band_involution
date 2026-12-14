@@ -124,13 +124,36 @@
     warn: { label: '🔴 Caution / 需改编解决卡点', cls: 'tier-warn', color: '#ef4444' },
     park: { label: '⚪ Park / 暂缓备选', cls: 'tier-park', color: '#94a3b8' },
     tbd: { label: '🆕 Unrated / 待评估', cls: 'tier-tbd', color: '#cbd5e1' },
+    orig_priority: { label: '🟢 Priority Build / 优先推进', cls: 'tier-lock', color: '#10b981' },
+    orig_big: { label: '🟣 Big Project / 大工程', cls: 'tier-stretch', color: '#c084fc' },
+    orig_polish: { label: '🔵 Keep Polishing / 继续打磨', cls: 'tier-contend', color: '#38bdf8' },
+  };
+
+  const ORIGINAL_STAGES = [
+    { id: 'demo', icon: '🎹', short: 'Demo', label: '🎹 Demo', bilingual: '🎹 Demo / 小样' },
+    { id: 'lyrics', icon: '📓', short: 'Lyrics', label: '📓 Lyrics', bilingual: '📓 Lyrics / 作词' },
+    { id: 'arrangement', icon: '🎼', short: 'Arr.', label: '🎼 Arrangement', bilingual: '🎼 Arrangement / 编曲' },
+    { id: 'rehearsal', icon: '🥁', short: 'Reh.', label: '🥁 Rehearsal', bilingual: '🥁 Rehearsal / 排练' },
+    { id: 'stage_ready', icon: '🎤', short: 'Ready', label: '🎤 Stage-Ready', bilingual: '🎤 Stage-Ready / 可上台' },
+    { id: 'released', icon: '💿', short: 'Rel.', label: '💿 Released', bilingual: '💿 Released / 已发布' },
+  ];
+  const ORIGINAL_STAGE_MAP = Object.fromEntries(ORIGINAL_STAGES.map((s, i) => [s.id, { ...s, index: i }]));
+  const ORIGINAL_STALE_DAYS = 21;
+  const ORIGINAL_SCORING_MODE = {
+    w: { passion: 50, fit_identity: 25, hype: 25 },
+    feasMaxDrop: 0.35,
+    feasPower: 1.55,
   };
 
   const state = {
     snapshot: null,
     candidates: [],
-    setlist: [], // [{ uid, songId, title, artist, source: 'candidate'|'repertoire', role, os, cn, identity, feasibility, hl_violins, hl_vocals, origin }]
+    setlist: [], // [{ uid, songId, title, artist, source: 'candidate'|'repertoire', role, os, cn, identity, feasibility, hl_violins, hl_vocals, origins, youtube_url, isOriginal, stage, lead, bpm, drive_url }]
     selectedId: null,
+    poolType: 'cover', // 'cover' | 'original'
+    stageFilter: 'all', // 'all' | ORIGINAL_STAGES[].id
+    lastSelectedByPool: { cover: null, original: null },
+    originalsInitialized: false,
     gigMode: 'passion',
     marketScale: 'raw75', // 'raw75' | 'norm5'
     originFilter: 'all', // 'all' | 'popular' | 'member' | 'fan'
@@ -382,7 +405,7 @@
     return out;
   }
 
-  function computePassionStats(passionMap) {
+  function computePassionStats(passionMap, excludeTopIds = null) {
     const map = passionMap && typeof passionMap === 'object' ? passionMap : {};
     const entries = MEMBERS
       .filter((m) => map[m.id] !== undefined && map[m.id] !== null && map[m.id] !== '')
@@ -399,14 +422,24 @@
         lowCount: 0,
         isPendingQuorum: true,
         isPolarizing: false,
+        excludedTopCount: 0,
+        authorOnlyTop: false,
       };
     }
     const sum = entries.reduce((acc, e) => acc + e.score, 0);
     const rawAvg = sum / count;
-    const sortedScores = entries.map((e) => e.score).sort((a, b) => b - a);
-    const topK = sortedScores.slice(0, Math.min(3, count));
+    const hasExclusions = excludeTopIds && excludeTopIds.size > 0;
+    const nonAuthorEntries = hasExclusions
+      ? entries.filter((e) => !excludeTopIds.has(e.member.id))
+      : entries;
+    const authorOnlyTop = hasExclusions && nonAuthorEntries.length === 0;
+    const topPool = authorOnlyTop ? entries : nonAuthorEntries;
+    const excludedTopCount = hasExclusions ? entries.length - nonAuthorEntries.length : 0;
+
+    const sortedScores = topPool.map((e) => e.score).sort((a, b) => b - a);
+    const topK = sortedScores.slice(0, Math.min(3, sortedScores.length));
     const rawTopAvg = topK.reduce((acc, s) => acc + s, 0) / topK.length;
-    // Champion-Weighted Passion: 60% Band Avg + 40% Top-3 Avg
+    // Champion-Weighted Passion: 60% Band Avg + 40% Top-3 Avg (excluding credited authors from Top-3 on Originals)
     const blended = round1(0.60 * rawAvg + 0.40 * rawTopAvg);
     const lowCount = entries.filter((e) => e.score <= PASSION_LOW_CUTOFF).length;
     return {
@@ -419,7 +452,105 @@
       lowCount,
       isPendingQuorum: count < MEMBERS.length,
       isPolarizing: lowCount >= 2,
+      excludedTopCount,
+      authorOnlyTop,
     };
+  }
+
+  function isOriginalSong(song) {
+    return Boolean(song && song.type === 'original');
+  }
+
+  function getOriginalStageMeta(stageId) {
+    return ORIGINAL_STAGE_MAP[stageId] || ORIGINAL_STAGE_MAP.demo;
+  }
+
+  function isOriginalStageReady(stageId) {
+    return stageId === 'stage_ready' || stageId === 'released';
+  }
+
+  function getMemberById(id) {
+    const norm = id === 'peter' ? 'icy' : id;
+    return MEMBERS.find((m) => m.id === norm) || null;
+  }
+
+  function formatMemberShort(id) {
+    const m = getMemberById(id);
+    return m ? `${m.emoji} ${m.name}` : 'Unassigned / 待定';
+  }
+
+  function normalizeMemberList(arr) {
+    if (!Array.isArray(arr)) return [];
+    const seen = new Set();
+    arr.forEach((rawId) => {
+      const m = getMemberById(String(rawId || '').trim());
+      if (m) seen.add(m.id);
+    });
+    return MEMBERS.map((m) => m.id).filter((id) => seen.has(id));
+  }
+
+  function normalizeDebutLogs(rawLogs) {
+    if (!Array.isArray(rawLogs)) return [];
+    return rawLogs
+      .filter((g) => g && (String(g.venue || '').trim() || String(g.date || '').trim() || String(g.notes || '').trim()))
+      .map((g) => ({
+        id: g.id || makeId('gig'),
+        date: String(g.date || '').trim().slice(0, 10),
+        venue: String(g.venue || '').trim(),
+        reaction: Math.round(clamp(1, 5, Number(g.reaction || 4))),
+        notes: String(g.notes || '').trim(),
+      }));
+  }
+
+  function normalizeOriginalMeta(rawOrig) {
+    const o = rawOrig && typeof rawOrig === 'object' ? rawOrig : {};
+    const stage = ORIGINAL_STAGE_MAP[o.stage] ? o.stage : 'demo';
+    const leadMember = getMemberById(o.lead);
+    const rawCredits = o.credits && typeof o.credits === 'object' ? o.credits : {};
+    const bpmText = String(o.bpm !== undefined && o.bpm !== null ? o.bpm : '?').trim() || '?';
+    return {
+      stage,
+      lead: leadMember ? leadMember.id : '',
+      bpm: bpmText.slice(0, 24),
+      next_step: String(o.next_step || '').trim(),
+      next_due: String(o.next_due || '').trim().slice(0, 10),
+      stage_updated_at: String(o.stage_updated_at || new Date().toISOString().slice(0, 10)).trim().slice(0, 10),
+      drive_url: sanitizeExternalUrl(o.drive_url),
+      credits: {
+        composer: normalizeMemberList(rawCredits.composer),
+        lyricist: normalizeMemberList(rawCredits.lyricist),
+        arranger: normalizeMemberList(rawCredits.arranger),
+      },
+      debut_logs: normalizeDebutLogs(o.debut_logs),
+    };
+  }
+
+  function getCreditedAuthorIds(song) {
+    const set = new Set();
+    if (!isOriginalSong(song) || !song.original || !song.original.credits) return set;
+    const c = song.original.credits;
+    ['composer', 'lyricist', 'arranger'].forEach((role) => {
+      (c[role] || []).forEach((id) => set.add(id));
+    });
+    return set;
+  }
+
+  function getOriginalStaleInfo(song) {
+    if (!isOriginalSong(song) || !song.original) return { isStale: false, days: 0, weeks: 0 };
+    if (isOriginalStageReady(song.original.stage)) return { isStale: false, days: 0, weeks: 0 };
+    const iso = String(song.original.stage_updated_at || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { isStale: false, days: 0, weeks: 0 };
+    const ts = Date.parse(`${iso}T00:00:00Z`);
+    if (!Number.isFinite(ts)) return { isStale: false, days: 0, weeks: 0 };
+    const days = Math.floor((Date.now() - ts) / 86400000);
+    if (days < ORIGINAL_STALE_DAYS) return { isStale: false, days: Math.max(0, days), weeks: 0 };
+    return { isStale: true, days, weeks: Math.floor(days / 7) };
+  }
+
+  function touchOriginalProgress(song) {
+    if (!isOriginalSong(song) || !song.original) return;
+    song.original.stage_updated_at = new Date().toISOString().slice(0, 10);
+    state.originalsInitialized = true;
   }
 
   function computeFeasibilityMultiplier(feas, mode) {
@@ -448,20 +579,22 @@
   }
 
   function normalizeCandidate(raw) {
+    const type = raw.type === 'original' ? 'original' : 'cover';
     const passion = normalizePassion(raw.passion);
     const os = round1(clamp(0, 5, raw.market_os ?? raw.auto_os ?? 3.0));
     const cn = round1(clamp(0, 5, raw.market_cn ?? raw.auto_cn ?? 2.8));
     const autoOs = round1(clamp(0, 5, raw.auto_os ?? os));
     const autoCn = round1(clamp(0, 5, raw.auto_cn ?? cn));
-    const origins = normalizeOrigins(raw.origins, raw.origin);
-    return {
-      id: raw.id || makeId('cand'),
+    const origins = type === 'original' ? [] : normalizeOrigins(raw.origins, raw.origin);
+    const base = {
+      id: raw.id || makeId(type === 'original' ? 'orig' : 'cand'),
+      type,
       radar_entity_id: raw.radar_entity_id || '',
-      title: String(raw.title || 'Untitled Song').trim(),
-      artist: String(raw.artist || 'Unknown Artist').trim(),
+      title: String(raw.title || (type === 'original' ? 'Untitled Original' : 'Untitled Song')).trim(),
+      artist: String(raw.artist || (type === 'original' ? '!NVOLUTION Original' : 'Unknown Artist')).trim(),
       tie_in: String(raw.tie_in || '').trim(),
       origins,
-      fan_requests: Math.max(0, Math.round(Number(raw.fan_requests || (origins.includes('fan') ? 1 : 0)))),
+      fan_requests: type === 'original' ? 0 : Math.max(0, Math.round(Number(raw.fan_requests || (origins.includes('fan') ? 1 : 0)))),
       market_os: os,
       market_cn: cn,
       auto_os: autoOs,
@@ -476,17 +609,78 @@
       hl_violins: Boolean(raw.hl_violins),
       hl_vocals: Boolean(raw.hl_vocals),
       hl_choreo: Boolean(raw.hl_choreo),
-      bonus_sheets: Boolean(raw.bonus_sheets),
-      bonus_sequel: Boolean(raw.bonus_sequel),
-      bonus_gap: Boolean(raw.bonus_gap),
+      bonus_sheets: type === 'original' ? false : Boolean(raw.bonus_sheets),
+      bonus_sequel: type === 'original' ? false : Boolean(raw.bonus_sequel),
+      bonus_gap: type === 'original' ? false : Boolean(raw.bonus_gap),
       bottleneck: String(raw.bottleneck || ''),
       youtube_url: sanitizeExternalUrl(raw.youtube_url),
       notes: String(raw.notes || ''),
       comments: normalizeComments(raw.comments),
     };
+    if (type === 'original') {
+      base.original = normalizeOriginalMeta(raw.original);
+    }
+    return base;
   }
 
   function scoreCandidate(song) {
+    const fitId = Number(song.fit_identity) || 0;
+    const hype = Number(song.hype) || 0;
+    const feas = Number(song.feasibility) || 0;
+    const ratedCoreCount = [fitId, hype, feas].filter((v) => v > 0).length;
+
+    if (isOriginalSong(song)) {
+      const excludeIds = getCreditedAuthorIds(song);
+      const pStats = computePassionStats(song.passion, excludeIds);
+      const w = ORIGINAL_SCORING_MODE.w;
+      let weightedSum = 0;
+      let activeWeight = 0;
+      if (pStats.count > 0) { weightedSum += pStats.ratio * w.passion; activeWeight += w.passion; }
+      if (fitId > 0) { weightedSum += clamp(0, 1, fitId / 5) * w.fit_identity; activeWeight += w.fit_identity; }
+      if (hype > 0) { weightedSum += clamp(0, 1, hype / 5) * w.hype; activeWeight += w.hype; }
+      const isUnrated = activeWeight === 0 && feas === 0;
+      const desirability = activeWeight > 0 ? round1((weightedSum / activeWeight) * 100) : null;
+      const feasMult = computeFeasibilityMultiplier(feas, ORIGINAL_SCORING_MODE);
+      const total100 =
+        desirability === null
+          ? null
+          : round1(clamp(0, 100, desirability * feasMult.mult));
+
+      let tierKey = 'orig_polish';
+      if (isUnrated || desirability === null) {
+        tierKey = 'tbd';
+      } else if (fitId > 0 && fitId <= 1) {
+        tierKey = 'warn';
+      } else if (total100 >= 70 && (feas === 0 || feas >= 3)) {
+        tierKey = 'orig_priority';
+      } else if (desirability >= 68 && feas > 0 && feas < 3) {
+        tierKey = 'orig_big';
+      }
+
+      return {
+        isOriginal: true,
+        os: 0,
+        cn: 0,
+        cnHalf: 0,
+        rawMarket75: 0,
+        normMarket5: 0,
+        displayMarket: 0,
+        displayMarketMax: 0,
+        marketRatio: 0,
+        passion: pStats,
+        desirability,
+        feasMult,
+        bonusPts: 0,
+        isUnrated: isUnrated || desirability === null,
+        ratedCoreCount,
+        total100,
+        tierKey,
+        tier: TIER_META[tierKey],
+        quadX: desirability !== null ? desirability : 50,
+        quadY: feasMult.effFeas,
+      };
+    }
+
     const mode = GIG_MODES[state.gigMode] || GIG_MODES.passion;
     const os = clamp(0, 5, song.market_os);
     const cn = clamp(0, 5, song.market_cn);
@@ -496,11 +690,6 @@
 
     const effMarket = os * mode.osFactor + cn * mode.cnFactor;
     const marketRatio = clamp(0, 1, effMarket / mode.marketDenom);
-
-    const fitId = Number(song.fit_identity) || 0;
-    const hype = Number(song.hype) || 0;
-    const feas = Number(song.feasibility) || 0;
-    const ratedCoreCount = [fitId, hype, feas].filter((v) => v > 0).length;
 
     const pStats = computePassionStats(song.passion);
     const isUnrated = ratedCoreCount === 0 && pStats.count === 0;
@@ -554,6 +743,7 @@
     const quadY = feasMult.effFeas;
 
     return {
+      isOriginal: false,
       os,
       cn,
       cnHalf,
@@ -576,10 +766,21 @@
     };
   }
 
-  function getSortedCandidates(applyFilter = true) {
-    const list = applyFilter && state.originFilter !== 'all'
-      ? state.candidates.filter((c) => Array.isArray(c.origins) && c.origins.includes(state.originFilter))
-      : [...state.candidates];
+  function getPoolCandidates(poolType = state.poolType) {
+    const target = poolType === 'original' ? 'original' : 'cover';
+    return state.candidates.filter((c) => (isOriginalSong(c) ? 'original' : 'cover') === target);
+  }
+
+  function getSortedCandidates(applyFilter = true, poolType = state.poolType) {
+    const target = poolType === 'original' ? 'original' : 'cover';
+    let list = getPoolCandidates(target);
+    if (applyFilter) {
+      if (target === 'cover' && state.originFilter !== 'all') {
+        list = list.filter((c) => Array.isArray(c.origins) && c.origins.includes(state.originFilter));
+      } else if (target === 'original' && state.stageFilter !== 'all') {
+        list = list.filter((c) => c.original && c.original.stage === state.stageFilter);
+      }
+    }
     return list
       .map((c) => ({ song: c, metrics: scoreCandidate(c) }))
       .sort((a, b) => {
@@ -590,18 +791,49 @@
         const pa = a.metrics.passion.blended ?? -1;
         const pb = b.metrics.passion.blended ?? -1;
         if (pb !== pa) return pb - pa;
-        if (b.metrics.marketRatio !== a.metrics.marketRatio) return b.metrics.marketRatio - a.metrics.marketRatio;
+        if (target === 'original') {
+          const sa = getOriginalStageMeta(a.song.original && a.song.original.stage).index;
+          const sb = getOriginalStageMeta(b.song.original && b.song.original.stage).index;
+          if (sb !== sa) return sb - sa;
+        } else if (b.metrics.marketRatio !== a.metrics.marketRatio) {
+          return b.metrics.marketRatio - a.metrics.marketRatio;
+        }
         return a.song.title.localeCompare(b.song.title);
       });
   }
 
   function getSelectedSong() {
-    if (!state.candidates.length) return null;
-    const found = state.candidates.find((c) => c.id === state.selectedId);
-    if (found) return found;
-    const sorted = getSortedCandidates(false);
+    const pool = getPoolCandidates(state.poolType);
+    if (!pool.length) {
+      state.selectedId = null;
+      return null;
+    }
+    const found = pool.find((c) => c.id === state.selectedId);
+    if (found) {
+      state.lastSelectedByPool[state.poolType] = found.id;
+      return found;
+    }
+    const rememberedId = state.lastSelectedByPool[state.poolType];
+    const remembered = rememberedId ? pool.find((c) => c.id === rememberedId) : null;
+    if (remembered) {
+      state.selectedId = remembered.id;
+      return remembered;
+    }
+    const sorted = getSortedCandidates(false, state.poolType);
     state.selectedId = sorted[0] ? sorted[0].song.id : null;
+    state.lastSelectedByPool[state.poolType] = state.selectedId;
     return sorted[0] ? sorted[0].song : null;
+  }
+
+  function switchPoolType(newType) {
+    const next = newType === 'original' ? 'original' : 'cover';
+    if (state.poolType === next) return;
+    if (state.selectedId) {
+      state.lastSelectedByPool[state.poolType] = state.selectedId;
+    }
+    state.poolType = next;
+    state.selectedId = state.lastSelectedByPool[next] || null;
+    renderAll();
   }
 
   // --- Real !NVOLUTION Band Candidate List (8 Songs) ---
@@ -817,7 +1049,7 @@
       },
     ];
 
-    return specs.map((sp) => {
+    const coverList = specs.map((sp) => {
       const ent = sp.entityId ? byId.get(sp.entityId) : null;
       const market = ent
         ? computeMarketFromRadarEntity(ent)
@@ -855,6 +1087,33 @@
         comments: sp.comments || [],
       });
     });
+    return [...coverList, buildStarterOriginal()];
+  }
+
+  function buildStarterOriginal() {
+    return normalizeCandidate({
+      id: 'orig-three-angels',
+      type: 'original',
+      title: 'Three Angels',
+      artist: '!NVOLUTION Original',
+      tie_in: '',
+      origins: [],
+      fit_identity: 0,
+      hype: 0,
+      feasibility: 0,
+      passion: {},
+      original: {
+        stage: 'demo',
+        lead: 'rynaldo',
+        bpm: '?',
+        next_step: 'Local writing phase',
+        next_due: '',
+        stage_updated_at: '2026-12-14',
+        drive_url: '',
+        credits: { composer: [], lyricist: [], arranger: [] },
+        debut_logs: [],
+      },
+    });
   }
 
   // --- Persistence, GitHub Cloud Sync (data/band-planner.json) & URL Hash Sharing ---
@@ -879,6 +1138,7 @@
       updated_by: state.authorId || 'band',
       gigMode: state.gigMode,
       marketScale: state.marketScale,
+      originals_initialized: Boolean(state.originalsInitialized || state.candidates.some(isOriginalSong)),
       candidates: state.candidates,
       setlist: state.setlist,
     };
@@ -958,23 +1218,39 @@
     if (Array.isArray(payload.candidates)) {
       state.candidates = payload.candidates.map(normalizeCandidate);
     }
+    const hasAnyOriginal = state.candidates.some(isOriginalSong);
+    state.originalsInitialized = Boolean(payload.originals_initialized || hasAnyOriginal);
+    if (!state.originalsInitialized) {
+      state.candidates.push(buildStarterOriginal());
+    }
     if (Array.isArray(payload.setlist)) {
-      state.setlist = payload.setlist.map((item) => ({
-        uid: item.uid || makeId('slot'),
-        songId: item.songId || '',
-        title: String(item.title || 'Untitled'),
-        artist: String(item.artist || ''),
-        source: item.source === 'repertoire' ? 'repertoire' : 'candidate',
-        role: SETLIST_ROLES.some((r) => r.id === item.role) ? item.role : 'hype',
-        os: Number(item.os || 3.5),
-        cn: Number(item.cn || 3.2),
-        identity: Number(item.identity || 3),
-        feasibility: Number(item.feasibility || 4),
-        hl_violins: Boolean(item.hl_violins),
-        hl_vocals: Boolean(item.hl_vocals),
-        origins: normalizeOrigins(item.origins, item.origin),
-        youtube_url: sanitizeExternalUrl(item.youtube_url),
-      }));
+      const candById = new Map(state.candidates.map((c) => [c.id, c]));
+      state.setlist = payload.setlist.map((item) => {
+        const linked = item.source !== 'repertoire' && item.songId ? candById.get(item.songId) : null;
+        const isOrig = linked ? isOriginalSong(linked) : Boolean(item.isOriginal);
+        const origMeta = linked && linked.original ? linked.original : null;
+        return {
+          uid: item.uid || makeId('slot'),
+          songId: item.songId || '',
+          title: linked ? linked.title : String(item.title || 'Untitled'),
+          artist: linked ? linked.artist : String(item.artist || ''),
+          source: item.source === 'repertoire' ? 'repertoire' : 'candidate',
+          role: SETLIST_ROLES.some((r) => r.id === item.role) ? item.role : 'hype',
+          os: linked ? linked.market_os : Number(item.os || 3.5),
+          cn: linked ? linked.market_cn : Number(item.cn || 3.2),
+          identity: linked ? linked.fit_identity : Number(item.identity || 3),
+          feasibility: linked ? linked.feasibility : Number(item.feasibility || 4),
+          hl_violins: linked ? linked.hl_violins : Boolean(item.hl_violins),
+          hl_vocals: linked ? linked.hl_vocals : Boolean(item.hl_vocals),
+          origins: isOrig ? [] : normalizeOrigins(linked ? linked.origins : item.origins, item.origin),
+          youtube_url: sanitizeExternalUrl(linked ? linked.youtube_url : item.youtube_url),
+          isOriginal: isOrig,
+          stage: isOrig ? (origMeta ? origMeta.stage : (ORIGINAL_STAGE_MAP[item.stage] ? item.stage : 'demo')) : '',
+          lead: isOrig ? (origMeta ? origMeta.lead : String(item.lead || '')) : '',
+          bpm: isOrig ? (origMeta ? origMeta.bpm : String(item.bpm || '?')) : '',
+          drive_url: isOrig ? sanitizeExternalUrl(origMeta ? origMeta.drive_url : item.drive_url) : '',
+        };
+      });
     }
     if (GIG_MODES[payload.gigMode]) state.gigMode = payload.gigMode;
     if (payload.marketScale === 'norm5' || payload.marketScale === 'raw75') {
@@ -982,8 +1258,9 @@
     }
     if (payload.updated_at) state.cloudUpdatedAt = String(payload.updated_at);
     if (payload.updated_by) state.cloudUpdatedBy = String(payload.updated_by);
-    const sorted = getSortedCandidates(false);
+    const sorted = getSortedCandidates(false, state.poolType);
     state.selectedId = sorted[0] ? sorted[0].song.id : null;
+    state.lastSelectedByPool[state.poolType] = state.selectedId;
     return true;
   }
 
@@ -1782,7 +2059,7 @@
         const cnHalf = round1(item.market_cn * 0.5);
         const mTotal = round1(item.market_os + cnHalf);
         const alreadyIn = state.candidates.some(
-          (c) => normKey(c.title) === normKey(item.title) && normKey(c.artist) === normKey(item.artist)
+          (c) => !isOriginalSong(c) && normKey(c.title) === normKey(item.title) && normKey(c.artist) === normKey(item.artist)
         );
         return `
           <div class="search-res-row">
@@ -1830,13 +2107,14 @@
 
   function addCandidateFromSearch(item, origin = 'popular') {
     const existing = state.candidates.find(
-      (c) => normKey(c.title) === normKey(item.title) && normKey(c.artist) === normKey(item.artist)
+      (c) => !isOriginalSong(c) && normKey(c.title) === normKey(item.title) && normKey(c.artist) === normKey(item.artist)
     );
     if (existing) {
       existing.origins = addOriginTag(existing.origins, origin);
       if (origin === 'fan') {
         existing.fan_requests = (existing.fan_requests || 0) + 1;
       }
+      state.poolType = 'cover';
       state.selectedId = existing.id;
       saveLocalState();
       renderAll();
@@ -1846,6 +2124,7 @@
 
     const cand = normalizeCandidate({
       id: makeId('cand'),
+      type: 'cover',
       radar_entity_id: item.radar_entity_id || '',
       title: item.title,
       artist: item.artist,
@@ -1859,14 +2138,14 @@
       market_manual: false,
       market_source: item.market_source,
       market_breakdown: item.market_breakdown,
-      suitability: 0,
-      identity: 0,
+      fit_identity: 0,
       hype: 0,
       feasibility: 0,
-      votes: [],
+      passion: {},
       bonus_sequel: Boolean(item.has_sequel),
     });
     state.candidates.unshift(cand);
+    state.poolType = 'cover';
     state.selectedId = cand.id;
     state.originFilter = 'all';
     saveLocalState();
@@ -1895,6 +2174,7 @@
     }
     const cand = normalizeCandidate({
       id: makeId('custom'),
+      type: 'cover',
       title,
       artist: artist || 'Custom / 待填歌手',
       tie_in: 'Custom Entry / 手动添加',
@@ -1906,16 +2186,75 @@
       market_manual: true,
       market_source: 'Manual / 手动评分',
       market_breakdown: 'Click ↺ Auto to live-score or drag sliders / 可点 ↺ Auto 实时测算或手动拖动滑块',
-      suitability: 0,
-      identity: 0,
+      fit_identity: 0,
       hype: 0,
       feasibility: 0,
-      votes: [],
+      passion: {},
     });
     state.candidates.unshift(cand);
+    state.poolType = 'cover';
     state.selectedId = cand.id;
     state.originFilter = 'all';
     if (inputEl) inputEl.value = '';
+    saveLocalState();
+    renderAll();
+    if (isMobileViewport()) openMobileSheet();
+  }
+
+  function handleAddOriginal() {
+    const titleEl = document.getElementById('orig-new-title');
+    const leadEl = document.getElementById('orig-new-lead');
+    const bpmEl = document.getElementById('orig-new-bpm');
+    const driveEl = document.getElementById('orig-new-drive');
+    let title = (titleEl ? titleEl.value : '').trim();
+    if (!title) {
+      const entered = window.prompt(
+        'Enter working title for the original track / 请输入原创歌曲暂定名：',
+        ''
+      );
+      if (!entered || !entered.trim()) {
+        if (titleEl) titleEl.focus();
+        return;
+      }
+      title = entered.trim();
+    }
+    const lead = leadEl ? leadEl.value : '';
+    const bpm = (bpmEl ? bpmEl.value : '').trim() || '?';
+    const driveUrl = sanitizeExternalUrl(driveEl ? driveEl.value : '');
+    const today = new Date().toISOString().slice(0, 10);
+
+    const cand = normalizeCandidate({
+      id: makeId('orig'),
+      type: 'original',
+      title,
+      artist: '!NVOLUTION Original',
+      tie_in: '',
+      origins: [],
+      fit_identity: 0,
+      hype: 0,
+      feasibility: 0,
+      passion: {},
+      original: {
+        stage: 'demo',
+        lead,
+        bpm,
+        next_step: '',
+        next_due: '',
+        stage_updated_at: today,
+        drive_url: driveUrl,
+        credits: { composer: [], lyricist: [], arranger: [] },
+        debut_logs: [],
+      },
+    });
+    state.originalsInitialized = true;
+    state.candidates.unshift(cand);
+    state.poolType = 'original';
+    state.stageFilter = 'all';
+    state.selectedId = cand.id;
+    state.lastSelectedByPool.original = cand.id;
+    if (titleEl) titleEl.value = '';
+    if (bpmEl) bpmEl.value = '?';
+    if (driveEl) driveEl.value = '';
     saveLocalState();
     renderAll();
     if (isMobileViewport()) openMobileSheet();
@@ -1952,9 +2291,9 @@
         artistGuess = parts.slice(1).join(' - ').trim();
       }
 
-      // Check existing candidates first to avoid duplicates (append 'fan' tag without overwriting existing tags)
+      // Check existing cover candidates first to avoid duplicates (append 'fan' tag without overwriting existing tags)
       const existing = state.candidates.find(
-        (c) => fuzzyScore(titleGuess, c.title) >= 0.85 || fuzzyScore(line, `${c.title} ${c.artist}`) >= 0.85
+        (c) => !isOriginalSong(c) && (fuzzyScore(titleGuess, c.title) >= 0.85 || fuzzyScore(line, `${c.title} ${c.artist}`) >= 0.85)
       );
       if (existing) {
         existing.fan_requests = (existing.fan_requests || 0) + 1;
@@ -1968,8 +2307,8 @@
       );
       const scored = await lookupBestAutoScoreForQuery(line);
       if (scored) {
-        // Check again against matched canonical title
-        const dup = state.candidates.find((c) => normKey(c.title) === normKey(scored.title));
+        // Check again against matched canonical title (covers only)
+        const dup = state.candidates.find((c) => !isOriginalSong(c) && normKey(c.title) === normKey(scored.title));
         if (dup) {
           dup.fan_requests = (dup.fan_requests || 0) + 1;
           dup.origins = addOriginTag(dup.origins, 'fan');
@@ -1978,12 +2317,13 @@
           const cand = normalizeCandidate({
             ...scored,
             id: makeId('fan'),
+            type: 'cover',
             origins: scored.radar_entity_id ? ['popular', 'fan'] : ['fan'],
             fan_requests: 1,
-            suitability: 0,
-            identity: 0,
+            fit_identity: 0,
             hype: 0,
             feasibility: 0,
+            passion: {},
             bonus_sequel: Boolean(scored.has_sequel),
           });
           state.candidates.unshift(cand);
@@ -1993,6 +2333,7 @@
       } else {
         const cand = normalizeCandidate({
           id: makeId('fan'),
+          type: 'cover',
           title: titleGuess,
           artist: artistGuess || 'IG Fan Request / 粉丝点歌',
           tie_in: 'IG Story Request',
@@ -2015,6 +2356,7 @@
     ta.value = '';
     const box = document.getElementById('fan-import-box');
     if (box) box.classList.remove('open');
+    state.poolType = 'cover';
     state.originFilter = 'all';
     saveLocalState();
     renderAll();
@@ -2040,44 +2382,161 @@
       .join(' ');
   }
 
+  function renderStageDotsHtml(stageId) {
+    const curIdx = getOriginalStageMeta(stageId).index;
+    const parts = ['<span class="stage-dots">'];
+    ORIGINAL_STAGES.forEach((st, idx) => {
+      const dotCls = idx < curIdx ? 'done' : idx === curIdx ? 'current' : '';
+      parts.push(`<span class="stage-dot ${dotCls}" title="${escapeHtml(st.bilingual)}"></span>`);
+      if (idx < ORIGINAL_STAGES.length - 1) {
+        parts.push(`<span class="stage-line ${idx < curIdx ? 'done' : ''}"></span>`);
+      }
+    });
+    parts.push('</span>');
+    return parts.join('');
+  }
+
+  function renderCreditsMiniHtml(credits) {
+    if (!credits || typeof credits !== 'object') return '';
+    const roles = [
+      { key: 'composer', icon: '🎹', title: 'Composer / 作曲' },
+      { key: 'lyricist', icon: '📓', title: 'Lyricist / 作词' },
+      { key: 'arranger', icon: '🎼', title: 'Arranger / 编曲' },
+    ];
+    const segs = [];
+    roles.forEach((r) => {
+      const ids = Array.isArray(credits[r.key]) ? credits[r.key] : [];
+      if (!ids.length) return;
+      const emojis = ids.map((id) => {
+        const m = getMemberById(id);
+        return m ? m.emoji : '';
+      }).filter(Boolean).join('');
+      const names = ids.map((id) => {
+        const m = getMemberById(id);
+        return m ? m.name : '';
+      }).filter(Boolean).join(', ');
+      if (emojis) {
+        segs.push(`<span title="${escapeHtml(r.title)}: ${escapeHtml(names)}">${r.icon}${emojis}</span>`);
+      }
+    });
+    return segs.join(' · ');
+  }
+
+  function syncPoolModeChrome() {
+    const isOrig = state.poolType === 'original';
+    const coverCount = getPoolCandidates('cover').length;
+    const origCount = getPoolCandidates('original').length;
+
+    document.querySelectorAll('#pool-type-tabs [data-pool-type]').forEach((btn) => {
+      const t = btn.getAttribute('data-pool-type');
+      btn.classList.toggle('active', t === state.poolType);
+      btn.textContent =
+        t === 'original'
+          ? `💎 Originals / 原创 (${origCount})`
+          : `🎧 Covers / 翻唱 (${coverCount})`;
+    });
+
+    const coverHero = document.getElementById('covers-search-hero');
+    const origHero = document.getElementById('originals-add-hero');
+    if (coverHero) coverHero.style.display = isOrig ? 'none' : '';
+    if (origHero) origHero.style.display = isOrig ? '' : 'none';
+
+    const wrapGig = document.getElementById('wrap-gig-mode');
+    const wrapScale = document.getElementById('wrap-market-scale');
+    const origPill = document.getElementById('originals-formula-pill');
+    if (wrapGig) wrapGig.style.display = isOrig ? 'none' : 'inline-flex';
+    if (wrapScale) wrapScale.style.display = isOrig ? 'none' : 'inline-flex';
+    if (origPill) origPill.style.display = isOrig ? 'inline-flex' : 'none';
+
+    const originTabs = document.getElementById('origin-filter-tabs');
+    const stageTabs = document.getElementById('stage-filter-tabs');
+    if (originTabs) originTabs.style.display = isOrig ? 'none' : 'flex';
+    if (stageTabs) stageTabs.style.display = isOrig ? 'flex' : 'none';
+
+    const titleEl = document.getElementById('pool-panel-title');
+    const hintEl = document.getElementById('pool-panel-hint');
+    if (titleEl) {
+      titleEl.textContent = isOrig ? 'Band Originals / 乐队原创曲目' : 'Songs To Do Next / 候选曲排名';
+    }
+    if (hintEl) {
+      hintEl.textContent = isOrig
+        ? 'Tap any original to update stage, Lead & ratings / 点原创曲更新进度与打分'
+        : 'Tap any song to rate & passion-score / 点任意曲目打分评估';
+    }
+
+    const radarBtn = document.getElementById('btn-chart-radar');
+    if (radarBtn) {
+      radarBtn.textContent = isOrig ? '4D Radar / 4维雷达' : '5D Radar / 5维雷达';
+    }
+  }
+
   function renderCandidateList() {
+    syncPoolModeChrome();
     const container = document.getElementById('cand-list');
     const metaEl = document.getElementById('pool-count-meta');
     if (!container) return;
 
-    const sorted = getSortedCandidates(true);
-    const totalCount = state.candidates.length;
+    const isOrigPool = state.poolType === 'original';
+    const poolAll = getPoolCandidates(state.poolType);
+    const sorted = getSortedCandidates(true, state.poolType);
+    const totalCount = poolAll.length;
     if (metaEl) {
-      metaEl.textContent =
-        state.originFilter === 'all'
-          ? `${totalCount} songs / 共 ${totalCount} 首候选`
-          : `Showing ${sorted.length} / ${totalCount} songs · 筛选 ${sorted.length}/${totalCount} 首`;
+      if (isOrigPool) {
+        metaEl.textContent =
+          state.stageFilter === 'all'
+            ? `${totalCount} original${totalCount === 1 ? '' : 's'} / 共 ${totalCount} 首原创`
+            : `Showing ${sorted.length} / ${totalCount} originals · 筛选 ${sorted.length}/${totalCount} 首`;
+      } else {
+        metaEl.textContent =
+          state.originFilter === 'all'
+            ? `${totalCount} covers / 共 ${totalCount} 首翻唱候选`
+            : `Showing ${sorted.length} / ${totalCount} covers · 筛选 ${sorted.length}/${totalCount} 首`;
+      }
     }
 
-    // Update origin filter button active state + counts (multi-select membership)
-    const counts = {
-      all: state.candidates.length,
-      popular: state.candidates.filter((c) => c.origins.includes('popular')).length,
-      member: state.candidates.filter((c) => c.origins.includes('member')).length,
-      fan: state.candidates.filter((c) => c.origins.includes('fan')).length,
-    };
-    document.querySelectorAll('#origin-filter-tabs [data-origin-filter]').forEach((btn) => {
-      const f = btn.getAttribute('data-origin-filter');
-      btn.classList.toggle('active', f === state.originFilter);
-      const base =
-        f === 'all'
-          ? 'All / 全部'
-          : f === 'popular'
-          ? '🔥 Popular / 热门'
-          : f === 'member'
-          ? '🎸 Member / 成员选'
-          : "💌 Fan's Pick / 粉丝";
-      btn.textContent = `${base} (${counts[f] || 0})`;
-    });
+    if (isOrigPool) {
+      // Update stage filter counts
+      const stageCounts = { all: poolAll.length };
+      ORIGINAL_STAGES.forEach((st) => {
+        stageCounts[st.id] = poolAll.filter((c) => c.original && c.original.stage === st.id).length;
+      });
+      document.querySelectorAll('#stage-filter-tabs [data-stage-filter]').forEach((btn) => {
+        const f = btn.getAttribute('data-stage-filter');
+        btn.classList.toggle('active', f === state.stageFilter);
+        if (f === 'all') {
+          btn.textContent = `All / 全部 (${stageCounts.all || 0})`;
+        } else {
+          const st = ORIGINAL_STAGE_MAP[f];
+          if (st) btn.textContent = `${st.icon} ${st.short} (${stageCounts[f] || 0})`;
+        }
+      });
+    } else {
+      // Update origin filter button active state + counts (multi-select membership)
+      const counts = {
+        all: poolAll.length,
+        popular: poolAll.filter((c) => c.origins.includes('popular')).length,
+        member: poolAll.filter((c) => c.origins.includes('member')).length,
+        fan: poolAll.filter((c) => c.origins.includes('fan')).length,
+      };
+      document.querySelectorAll('#origin-filter-tabs [data-origin-filter]').forEach((btn) => {
+        const f = btn.getAttribute('data-origin-filter');
+        btn.classList.toggle('active', f === state.originFilter);
+        const base =
+          f === 'all'
+            ? 'All / 全部'
+            : f === 'popular'
+            ? '🔥 Popular / 热门'
+            : f === 'member'
+            ? '🎸 Member / 成员选'
+            : "💌 Fan's Pick / 粉丝";
+        btn.textContent = `${base} (${counts[f] || 0})`;
+      });
+    }
 
     if (!sorted.length) {
-      container.innerHTML =
-        '<div class="p-meta" style="padding: 1rem 0.25rem;">No songs match this filter — search above or switch filter to All. / 当前筛选下暂无歌曲，请上方搜索添加或切回全部。</div>';
+      container.innerHTML = isOrigPool
+        ? '<div class="p-meta" style="padding: 1rem 0.25rem;">No originals in this stage — add one above or switch filter to All. / 当前阶段暂无原创曲，请在上方添加或切回全部。</div>'
+        : '<div class="p-meta" style="padding: 1rem 0.25rem;">No songs match this filter — search above or switch filter to All. / 当前筛选下暂无歌曲，请上方搜索添加或切回全部。</div>';
       return;
     }
 
@@ -2088,11 +2547,15 @@
         const isSel = song.id === state.selectedId;
         const inSet = setlistSongIds.has(song.id);
         const pStats = metrics.passion;
+        const authorIds = isOrigPool ? getCreditedAuthorIds(song) : null;
         const passionChipsHtml = pStats.entries
-          .map(
-            ({ member, score }) =>
-              `<span class="emoji-mini" title="${escapeHtml(member.name)}: ${score}/10">${member.emoji}${score}</span>`
-          )
+          .map(({ member, score }) => {
+            const isAuth = authorIds && authorIds.has(member.id);
+            const titleTxt = isAuth
+              ? `${member.name}: ${score}/10 (Credited author: counts in Avg, excl. from Top-3)`
+              : `${member.name}: ${score}/10`;
+            return `<span class="emoji-mini" title="${escapeHtml(titleTxt)}">${member.emoji}${score}${isAuth ? '✍️' : ''}</span>`;
+          })
           .join('');
         const passionBadgeHtml =
           pStats.blended !== null
@@ -2117,6 +2580,69 @@
           metrics.desirability !== null
             ? `<span class="p-meta" style="font-size: 0.64rem;">Want ${metrics.desirability.toFixed(0)} ${multText}</span>`
             : '';
+
+        if (isOrigPool) {
+          const orig = song.original || normalizeOriginalMeta({});
+          const stMeta = getOriginalStageMeta(orig.stage);
+          const stale = getOriginalStaleInfo(song);
+          const leadShort = formatMemberShort(orig.lead);
+          const bpmDisp = orig.bpm ? (orig.bpm === '?' ? 'BPM ?' : `BPM ${orig.bpm}`) : 'BPM ?';
+          const driveChipHtml = orig.drive_url
+            ? `<a class="drive-chip" href="${escapeHtml(orig.drive_url)}" target="_blank" rel="noopener noreferrer" title="Open Band Google Drive Folder / 打开 Google Drive 文件夹">📁 Drive</a>`
+            : '';
+          const staleHtml = stale.isStale
+            ? `<span class="stale-chip" title="No stage/next-step update for ${stale.days} days (since ${escapeHtml(orig.stage_updated_at)}) / 已 ${stale.days} 天未更新">⏰ ${stale.weeks}w stale · ${escapeHtml(leadShort)}</span>`
+            : '';
+          const creditsHtml = renderCreditsMiniHtml(orig.credits);
+          const debutCount = Array.isArray(orig.debut_logs) ? orig.debut_logs.length : 0;
+          const nextLineHtml = orig.next_step
+            ? `<div class="orig-next-line"><span>👉 <strong>Next:</strong> ${escapeHtml(orig.next_step)}${orig.next_due ? ` <span class="p-meta">· due ${escapeHtml(orig.next_due)}</span>` : ''}</span>${staleHtml}</div>`
+            : staleHtml
+            ? `<div class="orig-next-line">${staleHtml}</div>`
+            : '';
+
+          return `
+            <div class="cand-card ${isSel ? 'selected' : ''}" data-cand-id="${escapeHtml(song.id)}">
+              <div class="cand-top">
+                <div class="cand-rank ${!metrics.isUnrated && idx < 3 ? 'top3' : ''}">${metrics.isUnrated ? 'NEW' : `#${idx + 1}`}</div>
+                <div style="min-width: 0;">
+                  <div class="cand-title">
+                    💎 ${escapeHtml(song.title)}
+                    ${driveChipHtml}
+                    ${pendingFlagHtml}
+                    ${polarFlagHtml}
+                    ${inSet ? '<span class="p-pill ok" style="font-size: 0.6rem; padding: 0.06rem 0.36rem; margin-left: 0.2rem;">🎤 Setlist</span>' : ''}
+                  </div>
+                  <div class="cand-sub">
+                    🚩 Lead ${escapeHtml(leadShort)} · ♩ ${escapeHtml(bpmDisp)}${creditsHtml ? ` · ${creditsHtml}` : ''}
+                  </div>
+                </div>
+                <div class="cand-score-col">
+                  <div class="cand-total">${scoreDisp}</div>
+                  ${desSubHtml}
+                  <span class="tier-chip ${metrics.tier.cls}">${metrics.tier.label}</span>
+                </div>
+              </div>
+              <div class="orig-mini-progress">
+                ${renderStageDotsHtml(orig.stage)}
+                <span class="stage-chip ${isOriginalStageReady(orig.stage) ? 'ready' : ''}">${escapeHtml(stMeta.bilingual)}</span>
+              </div>
+              ${nextLineHtml}
+              <div class="cand-bottom-row">
+                <div class="p-meta" style="font-size: 0.69rem;">
+                  ${passionBadgeHtml}
+                  · ✨${fmtHalf(song.fit_identity)} 🎣${fmtHalf(song.hype)} ⏱${fmtHalf(song.feasibility)}
+                  ${hlIcons ? ` · ${hlIcons}` : ''}
+                  ${debutCount ? ` · 🎪${debutCount}` : ''}
+                  ${cmtCount ? ` · 💬${cmtCount}` : ''}
+                </div>
+                <div class="emoji-mini-strip">
+                  ${passionChipsHtml || '<span class="p-meta" style="font-size: 0.68rem;">No passion ratings / 暂无热爱度打分</span>'}
+                </div>
+              </div>
+            </div>
+          `;
+        }
 
         return `
           <div class="cand-card ${isSel ? 'selected' : ''}" data-cand-id="${escapeHtml(song.id)}">
@@ -2159,7 +2685,7 @@
       })
       .join('');
 
-    container.querySelectorAll('.yt-chip').forEach((a) => {
+    container.querySelectorAll('.yt-chip, .drive-chip').forEach((a) => {
       a.addEventListener('click', (ev) => ev.stopPropagation());
     });
 
@@ -2168,6 +2694,7 @@
         const id = card.getAttribute('data-cand-id');
         if (!id) return;
         state.selectedId = id;
+        state.lastSelectedByPool[state.poolType] = id;
         renderCandidateList();
         renderEditor();
         renderMatrixSvg();
@@ -2176,28 +2703,325 @@
     });
   }
 
+  function populateOriginalLeadSelects() {
+    const buildOpts = (includePlaceholder) => {
+      const opts = includePlaceholder
+        ? ['<option value="">🚩 Lead / 牵头人 (TBD)</option>']
+        : ['<option value="">Unassigned / 待定</option>'];
+      MEMBERS.forEach((m) => {
+        opts.push(`<option value="${m.id}">${m.emoji} ${escapeHtml(m.name)}</option>`);
+      });
+      return opts.join('');
+    };
+    const newLead = document.getElementById('orig-new-lead');
+    if (newLead && newLead.options.length === 0) {
+      newLead.innerHTML = buildOpts(true);
+    }
+    const edLead = document.getElementById('ed-orig-lead');
+    if (edLead && edLead.options.length === 0) {
+      edLead.innerHTML = buildOpts(false);
+    }
+  }
+
+  function renderOriginalWorkshop(song) {
+    populateOriginalLeadSelects();
+    const orig = song.original || (song.original = normalizeOriginalMeta({}));
+    const stale = getOriginalStaleInfo(song);
+
+    const titleInput = document.getElementById('ed-orig-title');
+    if (titleInput && document.activeElement !== titleInput) {
+      titleInput.value = song.title || '';
+    }
+    const leadSel = document.getElementById('ed-orig-lead');
+    if (leadSel && leadSel.value !== (orig.lead || '')) {
+      leadSel.value = orig.lead || '';
+    }
+    const bpmInput = document.getElementById('ed-orig-bpm');
+    if (bpmInput && document.activeElement !== bpmInput) {
+      bpmInput.value = orig.bpm || '?';
+    }
+    const nextInput = document.getElementById('ed-orig-next-step');
+    if (nextInput && document.activeElement !== nextInput) {
+      nextInput.value = orig.next_step || '';
+    }
+    const dueInput = document.getElementById('ed-orig-next-due');
+    if (dueInput && document.activeElement !== dueInput) {
+      dueInput.value = orig.next_due || '';
+    }
+    const driveInput = document.getElementById('ed-orig-drive');
+    if (driveInput && document.activeElement !== driveInput) {
+      driveInput.value = orig.drive_url || '';
+    }
+
+    const updatedEl = document.getElementById('ed-orig-updated');
+    if (updatedEl) {
+      updatedEl.textContent = orig.stage_updated_at
+        ? `Updated ${orig.stage_updated_at}`
+        : '';
+    }
+    const staleEl = document.getElementById('ed-orig-stale-badge');
+    if (staleEl) {
+      staleEl.innerHTML = stale.isStale
+        ? `<span class="stale-chip">⏰ ${stale.weeks}w without update / ${stale.weeks}周未推进 · ${escapeHtml(formatMemberShort(orig.lead))}</span>`
+        : '';
+    }
+
+    // 6-step clickable stage stepper
+    const stepperEl = document.getElementById('orig-stage-stepper');
+    if (stepperEl) {
+      const curIdx = getOriginalStageMeta(orig.stage).index;
+      stepperEl.innerHTML = ORIGINAL_STAGES.map((st, idx) => {
+        const cls = idx === curIdx ? 'active' : idx < curIdx ? 'passed' : '';
+        return `
+          <button type="button" class="stage-step-btn ${cls}" data-orig-stage="${st.id}" title="${escapeHtml(st.bilingual)}">
+            <span class="stage-step-icon">${st.icon}</span>
+            <span>${escapeHtml(st.short)}</span>
+          </button>
+        `;
+      }).join('');
+      stepperEl.querySelectorAll('[data-orig-stage]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const stId = btn.getAttribute('data-orig-stage');
+          if (!stId || !ORIGINAL_STAGE_MAP[stId]) return;
+          orig.stage = stId;
+          touchOriginalProgress(song);
+          onSongMutated();
+        });
+      });
+    }
+
+    // Credits multi-select member chips
+    ['composer', 'lyricist', 'arranger'].forEach((role) => {
+      const box = document.getElementById(`orig-credits-${role}`);
+      if (!box) return;
+      const activeIds = new Set((orig.credits && orig.credits[role]) || []);
+      box.innerHTML = MEMBERS.map((m) => `
+        <button type="button" class="credit-chip ${activeIds.has(m.id) ? 'active' : ''}" data-credit-role="${role}" data-credit-member="${m.id}">
+          ${m.emoji} ${escapeHtml(m.name)}
+        </button>
+      `).join('');
+      box.querySelectorAll('[data-credit-member]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mid = btn.getAttribute('data-credit-member');
+          if (!mid) return;
+          if (!orig.credits || typeof orig.credits !== 'object') {
+            orig.credits = { composer: [], lyricist: [], arranger: [] };
+          }
+          const set = new Set(orig.credits[role] || []);
+          if (set.has(mid)) set.delete(mid);
+          else set.add(mid);
+          orig.credits[role] = MEMBERS.map((m) => m.id).filter((id) => set.has(id));
+          state.originalsInitialized = true;
+          onSongMutated();
+        });
+      });
+    });
+
+    renderDebutLogsSection(song);
+  }
+
+  function renderDebutLogsSection(song) {
+    const listEl = document.getElementById('ed-debut-list');
+    const countEl = document.getElementById('ed-debut-count');
+    if (!listEl) return;
+    const logs = (song.original && Array.isArray(song.original.debut_logs)) ? song.original.debut_logs : [];
+    if (countEl) {
+      countEl.textContent = `${logs.length} gig${logs.length === 1 ? '' : 's'} / ${logs.length} 场`;
+    }
+    if (!logs.length) {
+      listEl.innerHTML =
+        '<div class="slider-hint">No live performances logged yet — after debuting on stage, record venue &amp; crowd reaction here (also handy for APRA AMCOS live reporting). / 暂未首演，上台后可在此记录场地、观众反响与复盘（也便于 APRA AMCOS 现场申报）。</div>';
+      return;
+    }
+    listEl.innerHTML = logs
+      .map((g, idx) => {
+        const stars = '★'.repeat(g.reaction) + '☆'.repeat(Math.max(0, 5 - g.reaction));
+        return `
+          <div class="debut-item">
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-weight: 800; color: var(--text-primary);">
+                ${g.date ? `${escapeHtml(g.date)} · ` : ''}${escapeHtml(g.venue || 'Live Gig')}
+                <span style="color: var(--accent-cyan); margin-left: 0.3rem;">${stars} (${g.reaction}/5)</span>
+              </div>
+              ${g.notes ? `<div class="p-meta" style="margin-top: 0.14rem; color: var(--text-secondary);">${escapeHtml(g.notes)}</div>` : ''}
+            </div>
+            <button type="button" class="p-btn danger" data-del-debut="${idx}" style="padding: 0.14rem 0.4rem; font-size: 0.66rem;" title="Delete log / 删除记录">✕</button>
+          </div>
+        `;
+      })
+      .join('');
+    listEl.querySelectorAll('[data-del-debut]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-del-debut'));
+        if (song.original && Array.isArray(song.original.debut_logs) && idx >= 0 && idx < song.original.debut_logs.length) {
+          song.original.debut_logs.splice(idx, 1);
+          onSongMutated();
+        }
+      });
+    });
+  }
+
+  function handleAddDebutLog() {
+    const song = getSelectedSong();
+    if (!song || !isOriginalSong(song)) return;
+    const dateEl = document.getElementById('ed-debut-date');
+    const venueEl = document.getElementById('ed-debut-venue');
+    const reactEl = document.getElementById('ed-debut-reaction');
+    const notesEl = document.getElementById('ed-debut-notes');
+    const venue = (venueEl ? venueEl.value : '').trim();
+    const notes = (notesEl ? notesEl.value : '').trim();
+    const date = (dateEl ? dateEl.value : '').trim() || new Date().toISOString().slice(0, 10);
+    if (!venue && !notes) {
+      if (venueEl) venueEl.focus();
+      return;
+    }
+    const orig = song.original || (song.original = normalizeOriginalMeta({}));
+    if (!Array.isArray(orig.debut_logs)) orig.debut_logs = [];
+    orig.debut_logs.unshift({
+      id: makeId('gig'),
+      date,
+      venue: venue || 'Live Performance',
+      reaction: Math.round(clamp(1, 5, Number(reactEl ? reactEl.value : 4))),
+      notes,
+    });
+    if (venueEl) venueEl.value = '';
+    if (notesEl) notesEl.value = '';
+    state.originalsInitialized = true;
+    onSongMutated();
+  }
+
   // --- Render Interactive Song Editor ---
   function renderEditor() {
     const song = getSelectedSong();
     const editorEl = document.getElementById('song-editor');
     if (!editorEl) return;
 
+    const isOrigPool = state.poolType === 'original';
+    const origCard = document.getElementById('original-workshop-card');
+    const debutSec = document.getElementById('orig-debut-section');
+    const coverOriginsRow = document.getElementById('cover-origins-row');
+    const coverMarketCard = document.getElementById('cover-market-card');
+    const coverYtRow = document.getElementById('cover-youtube-row');
+    const ytBtn = document.getElementById('ed-yt-link');
+    const driveBtn = document.getElementById('ed-drive-link');
+    const setBtn = document.getElementById('btn-toggle-setlist');
+    const delBtn = document.getElementById('btn-delete-song');
+
     if (!song) {
-      document.getElementById('ed-title').textContent = 'Add a song to begin / 请先添加一首歌';
+      document.getElementById('ed-title').textContent = isOrigPool
+        ? 'Add an original track above / 请在上方添加原创曲'
+        : 'Add a song to begin / 请先添加一首歌';
       document.getElementById('ed-sub').textContent = '';
+      const tierEl = document.getElementById('ed-tier');
+      if (tierEl) {
+        tierEl.className = 'tier-chip tier-tbd';
+        tierEl.textContent = '--';
+      }
+      const originBadgesEl = document.getElementById('ed-origin-badges');
+      if (originBadgesEl) originBadgesEl.innerHTML = '';
+      if (origCard) origCard.style.display = 'none';
+      if (debutSec) debutSec.style.display = 'none';
+      if (coverOriginsRow) coverOriginsRow.style.display = 'none';
+      if (coverMarketCard) coverMarketCard.style.display = 'none';
+      if (coverYtRow) coverYtRow.style.display = 'none';
+      if (ytBtn) ytBtn.style.display = 'none';
+      if (driveBtn) driveBtn.style.display = 'none';
+      if (setBtn) setBtn.style.display = 'none';
+      if (delBtn) delBtn.style.display = 'none';
+      const voteGrid = document.getElementById('emoji-vote-grid');
+      if (voteGrid) voteGrid.innerHTML = '';
+      const cmtList = document.getElementById('ed-comments-list');
+      if (cmtList) cmtList.innerHTML = '';
+      const pSum = document.getElementById('ed-emoji-pts');
+      if (pSum) pSum.textContent = 'TBD (0/9 rated)';
+      const pFlags = document.getElementById('ed-passion-flags');
+      if (pFlags) pFlags.innerHTML = '';
       return;
     }
 
+    if (setBtn) setBtn.style.display = 'inline-flex';
+    if (delBtn) delBtn.style.display = 'inline-flex';
+
+    const isOrig = isOriginalSong(song);
     const metrics = scoreCandidate(song);
     const scoreStr = metrics.total100 === null ? 'TBD' : `${metrics.total100.toFixed(1)}/100`;
 
-    document.getElementById('ed-title').textContent = song.title;
+    // Toggle Cover-only vs Original-only sections
+    if (origCard) origCard.style.display = isOrig ? 'flex' : 'none';
+    if (debutSec) debutSec.style.display = isOrig ? 'flex' : 'none';
+    if (coverOriginsRow) coverOriginsRow.style.display = isOrig ? 'none' : 'flex';
+    if (coverMarketCard) coverMarketCard.style.display = isOrig ? 'none' : 'flex';
+    if (coverYtRow) coverYtRow.style.display = isOrig ? 'none' : 'flex';
+    document.querySelectorAll('#bonus-strip .cover-only-flag').forEach((btn) => {
+      btn.style.display = isOrig ? 'none' : 'inline-flex';
+    });
+
+    // Dynamic labels for Cover vs Original
+    const lblFit = document.getElementById('lbl-fit_identity');
+    const hintFit = document.getElementById('hint-fit_identity');
+    const lblHype = document.getElementById('lbl-hype');
+    const hintHype = document.getElementById('hint-hype');
+    const hintFeas = document.getElementById('hint-feasibility');
+    const bonusLbl = document.getElementById('bonus-section-label');
+    const notesLbl = document.getElementById('lbl-notes');
+    const notesEl = document.getElementById('ed-notes');
+    const cmtInput = document.getElementById('ed-comment-input');
+
+    if (lblFit) lblFit.textContent = '✨ Band Fit & Identity / 编制与舞台辨识';
+    if (hintFit) {
+      hintFit.textContent = isOrig
+        ? 'Tailored for 1D·1K·1G·1B·2V·3Vo? 5=Signature dual-violin + 3-vocal original / 是否充分发挥双提琴+三女声编制特色'
+        : '1=Mismatch · 3=Clean full-band fit · 5=Signature 2V+3Vo showstopper / 编制顺滑与招牌辨识度';
+    }
+    if (lblHype) {
+      lblHype.textContent = isOrig
+        ? '🎣 First-Listen Hook / 首听抓耳度'
+        : '🔥 Crowd Hype / 现场互动燃度';
+    }
+    if (hintHype) {
+      hintHype.textContent = isOrig
+        ? 'Can first-time listeners get hooked & vibe by the 2nd chorus? / 没听过的观众到第二遍副歌时能否跟着嗨、跟着喊'
+        : 'Live BPM groove, chants & sing-along (kept separate from Market) / 现场带动感与大合唱';
+    }
+    if (hintFeas) {
+      hintFeas.textContent = isOrig
+        ? 'Discounts Desirability by current arrangement difficulty (5=×1.00, 3=×0.90, 1.5=×0.73, 1=×0.65) / 按当前编曲最难声部折算可行性'
+        : 'Discounts Desirability by rehearsal + arrangement effort (rate by hardest part: 5=×1.00, 3=×0.90, 1.5=×0.73, 1=×0.65; steeper in Tight Deadline) / 按最难声部折算排练难度';
+    }
+    if (bonusLbl) {
+      bonusLbl.textContent = isOrig
+        ? 'Stage Highlights / 舞台亮点 (drives Setlist 2V+3Vo Showcase check):'
+        : 'Stage Highlights & Priority Bonuses / 舞台亮点与战略加分 (+2 each):';
+    }
+    if (notesLbl) {
+      notesLbl.textContent = isOrig
+        ? 'Arrangement & Rehearsal Notes / 编曲与排练备注 (BPM shifts, harmonies, Drive notes...):'
+        : 'Arrangement Notes / 编排与排练备注 (Key, BPM, Sheets...):';
+    }
+    if (notesEl) {
+      notesEl.placeholder = isOrig
+        ? 'e.g. Tempo shifts 128→145 in bridge, dual violin harmony in chorus 2 (keep unreleased lyrics in Drive)...'
+        : 'e.g. +2 key for female vocals, Justin has piano sheets ready...';
+    }
+    if (cmtInput) {
+      cmtInput.placeholder = isOrig
+        ? 'Add band feedback (do not paste unreleased lyrics here)... / 写下编曲或排练建议（未发布歌词请放 Drive）...'
+        : 'Add a comment or pitch note... / 写下推荐理由、谱子或排练看法...';
+    }
+
+    document.getElementById('ed-title').textContent = isOrig ? `💎 ${song.title}` : song.title;
     const previewTitle = document.getElementById('sheet-preview-title');
-    if (previewTitle) previewTitle.textContent = `${song.title} · ${scoreStr}`;
+    if (previewTitle) previewTitle.textContent = `${isOrig ? '💎 ' : ''}${song.title} · ${scoreStr}`;
 
     const originBadgesEl = document.getElementById('ed-origin-badges');
     if (originBadgesEl) {
-      originBadgesEl.innerHTML = renderOriginBadgesHtml(song.origins, song.fan_requests);
+      if (isOrig) {
+        const stMeta = getOriginalStageMeta(song.original && song.original.stage);
+        const readyCls = isOriginalStageReady(stMeta.id) ? 'ready' : '';
+        originBadgesEl.innerHTML = `<span class="orig-badge">💎 Original</span> <span class="stage-chip ${readyCls}">${escapeHtml(stMeta.bilingual)}</span>`;
+      } else {
+        originBadgesEl.innerHTML = renderOriginBadgesHtml(song.origins, song.fan_requests);
+      }
     }
 
     const tierEl = document.getElementById('ed-tier');
@@ -2212,39 +3036,87 @@
         metrics.desirability !== null
           ? `Desirability ${metrics.desirability.toFixed(1)} × ${metrics.feasMult.mult.toFixed(2)}${metrics.feasMult.isEst ? ' (est.)' : ''}${metrics.bonusPts ? ` + ${metrics.bonusPts}` : ''} = ${metrics.total100.toFixed(1)}`
           : 'Unrated / 待评估';
-      subEl.textContent = `${song.artist}${song.tie_in ? ` · ${song.tie_in}` : ''} · ${formulaLine}`;
+      if (isOrig) {
+        const orig = song.original || normalizeOriginalMeta({});
+        const bpmStr = orig.bpm === '?' ? 'BPM ?' : `BPM ${orig.bpm}`;
+        subEl.textContent = `🚩 Lead ${formatMemberShort(orig.lead)} · ♩ ${bpmStr} · ${formulaLine}`;
+      } else {
+        subEl.textContent = `${song.artist}${song.tie_in ? ` · ${song.tie_in}` : ''} · ${formulaLine}`;
+      }
     }
 
-    // YouTube link button + Setlist toggle button
-    const ytBtn = document.getElementById('ed-yt-link');
+    // Header Action Buttons (YouTube for Covers, Google Drive for Originals)
     if (ytBtn) {
-      ytBtn.href = getSongYoutubeHref(song);
-      ytBtn.textContent = song.youtube_url ? '▶ YouTube MV' : '▶ YouTube';
+      ytBtn.style.display = isOrig ? 'none' : 'inline-flex';
+      if (!isOrig) {
+        ytBtn.href = getSongYoutubeHref(song);
+        ytBtn.textContent = song.youtube_url ? '▶ YouTube MV' : '▶ YouTube';
+      }
     }
+    if (driveBtn) {
+      if (isOrig) {
+        const dUrl = song.original && song.original.drive_url;
+        driveBtn.style.display = 'inline-flex';
+        driveBtn.href = dUrl || '#ed-orig-drive';
+        driveBtn.target = dUrl ? '_blank' : '_self';
+        driveBtn.textContent = dUrl ? '📁 Drive ↗' : '📁 Link Drive';
+      } else {
+        driveBtn.style.display = 'none';
+      }
+    }
+
     const inSetlist = state.setlist.some((s) => s.source === 'candidate' && s.songId === song.id);
-    const setBtn = document.getElementById('btn-toggle-setlist');
     if (setBtn) {
       setBtn.textContent = inSetlist ? '✓ In Setlist / 已在歌单 (移除)' : '＋ Add to Setlist / 加入歌单';
       setBtn.classList.toggle('primary', !inSetlist);
     }
 
-    // Origin Tag Pills (Multi-Select) + Fan Count
-    document.querySelectorAll('#origin-tag-pills [data-origin]').forEach((btn) => {
-      btn.classList.toggle('active', song.origins.includes(btn.getAttribute('data-origin')));
-    });
-    const fanCountEl = document.getElementById('ed-fan-count');
-    if (fanCountEl && Number(fanCountEl.value) !== song.fan_requests) {
-      fanCountEl.value = String(song.fan_requests || 0);
+    if (isOrig) {
+      renderOriginalWorkshop(song);
+    } else {
+      // Origin Tag Pills (Multi-Select) + Fan Count
+      document.querySelectorAll('#origin-tag-pills [data-origin]').forEach((btn) => {
+        btn.classList.toggle('active', song.origins.includes(btn.getAttribute('data-origin')));
+      });
+      const fanCountEl = document.getElementById('ed-fan-count');
+      if (fanCountEl && Number(fanCountEl.value) !== song.fan_requests) {
+        fanCountEl.value = String(song.fan_requests || 0);
+      }
+
+      // Market Score Card (OS 0-5 + CN 0-5 x 50%)
+      const mTotalEl = document.getElementById('ed-market-total');
+      if (mTotalEl) {
+        mTotalEl.textContent = `${metrics.displayMarket.toFixed(1)} / ${metrics.displayMarketMax}`;
+      }
+      const mSrcEl = document.getElementById('ed-market-src');
+      if (mSrcEl) {
+        mSrcEl.textContent = song.market_manual ? 'Manual / 手动微调' : song.market_source;
+        mSrcEl.className = `p-pill ${song.market_manual ? 'warn' : 'ok'}`;
+      }
+      document.getElementById('ed-os-val').textContent = song.market_os.toFixed(1);
+      document.getElementById('rng-os').value = String(song.market_os);
+      document.getElementById('ed-cn-val').textContent = `${song.market_cn.toFixed(1)} (+${metrics.cnHalf.toFixed(1)})`;
+      document.getElementById('rng-cn').value = String(song.market_cn);
+      document.getElementById('ed-market-breakdown').textContent =
+        song.market_breakdown || 'Auto-scored from multi-dimensional charts / 多维度榜单自动测算';
     }
 
     // 9-Member 1-10 Passion Rating Grid (60% Avg + 40% Top-3; Unrated = —)
     const pStats = metrics.passion;
+    const authorIds = isOrig ? getCreditedAuthorIds(song) : new Set();
     const passionSummaryEl = document.getElementById('ed-emoji-pts');
     if (passionSummaryEl) {
-      passionSummaryEl.textContent =
-        pStats.blended !== null
-          ? `${pStats.blended.toFixed(1)} / 10 (Avg ${pStats.avg.toFixed(1)} · Top3 ${pStats.topAvg.toFixed(1)} · ${pStats.count}/${MEMBERS.length})`
-          : `TBD (0/${MEMBERS.length} rated)`;
+      if (pStats.blended !== null) {
+        const authNote =
+          isOrig && pStats.excludedTopCount > 0
+            ? pStats.authorOnlyTop
+              ? ' · ✍️ author-only so far'
+              : ' · ✍️ excl. from Top3'
+            : '';
+        passionSummaryEl.textContent = `${pStats.blended.toFixed(1)} / 10 (Avg ${pStats.avg.toFixed(1)} · Top3 ${pStats.topAvg.toFixed(1)} · ${pStats.count}/${MEMBERS.length}${authNote})`;
+      } else {
+        passionSummaryEl.textContent = `TBD (0/${MEMBERS.length} rated)`;
+      }
     }
     const flagsEl = document.getElementById('ed-passion-flags');
     if (flagsEl) {
@@ -2275,9 +3147,13 @@
         const rawVal = song.passion && song.passion[m.id] !== undefined ? song.passion[m.id] : null;
         const val = rawVal !== null && rawVal !== '' ? Number(rawVal) : null;
         const tierCls = val === null ? '' : val >= 8 ? 'p-high' : val >= 4 ? 'p-mid' : 'p-low';
+        const isAuthor = authorIds.has(m.id);
+        const authorTag = isAuthor
+          ? '<span class="author-mark" title="Credited author: counts in Avg, excluded from Top-3 boost / 署名作者：计入均分，不计入 Top-3 加权">✍️</span>'
+          : '';
         return `
           <div class="passion-tile ${tierCls}">
-            <span class="passion-name"><span>${m.emoji}</span><span>${escapeHtml(m.name)}</span></span>
+            <span class="passion-name"><span>${m.emoji}</span><span>${escapeHtml(m.name)}</span>${authorTag}</span>
             <select class="passion-select" data-member-passion="${m.id}" aria-label="${escapeHtml(m.name)} Passion Score (1-10)">
               ${scoreOpts(val)}
             </select>
@@ -2299,24 +3175,7 @@
       });
     }
 
-    // Market Score Card (OS 0-5 + CN 0-5 x 50%)
-    const mTotalEl = document.getElementById('ed-market-total');
-    if (mTotalEl) {
-      mTotalEl.textContent = `${metrics.displayMarket.toFixed(1)} / ${metrics.displayMarketMax}`;
-    }
-    const mSrcEl = document.getElementById('ed-market-src');
-    if (mSrcEl) {
-      mSrcEl.textContent = song.market_manual ? 'Manual / 手动微调' : song.market_source;
-      mSrcEl.className = `p-pill ${song.market_manual ? 'warn' : 'ok'}`;
-    }
-    document.getElementById('ed-os-val').textContent = song.market_os.toFixed(1);
-    document.getElementById('rng-os').value = String(song.market_os);
-    document.getElementById('ed-cn-val').textContent = `${song.market_cn.toFixed(1)} (+${metrics.cnHalf.toFixed(1)})`;
-    document.getElementById('rng-cn').value = String(song.market_cn);
-    document.getElementById('ed-market-breakdown').textContent =
-      song.market_breakdown || 'Auto-scored from multi-dimensional charts / 多维度榜单自动测算';
-
-    // Stage Ratings (Band Fit & Identity + Crowd Hype) & Feasibility Discount Multiplier (0.5 steps)
+    // Stage Ratings (Band Fit & Identity + Crowd Hype / First-Listen Hook) & Feasibility Discount Multiplier (0.5 steps)
     ['fit_identity', 'hype', 'feasibility'].forEach((field) => {
       const val = Number(song[field]) || 0;
       const lbl = document.getElementById(`val-${field}`);
@@ -2359,7 +3218,6 @@
     if (ytInput && document.activeElement !== ytInput) ytInput.value = song.youtube_url || '';
     const bnEl = document.getElementById('ed-bottleneck');
     if (bnEl && bnEl.value !== song.bottleneck) bnEl.value = song.bottleneck || '';
-    const notesEl = document.getElementById('ed-notes');
     if (notesEl && document.activeElement !== notesEl) notesEl.value = song.notes || '';
 
     // Per-Song Band Comments Thread
@@ -2431,6 +3289,8 @@
   }
 
   function syncSetlistFromCandidate(song) {
+    const isOrig = isOriginalSong(song);
+    const orig = isOrig && song.original ? song.original : null;
     state.setlist.forEach((slot) => {
       if (slot.source === 'candidate' && slot.songId === song.id) {
         slot.title = song.title;
@@ -2441,8 +3301,13 @@
         slot.feasibility = song.feasibility;
         slot.hl_violins = song.hl_violins;
         slot.hl_vocals = song.hl_vocals;
-        slot.origins = [...song.origins];
+        slot.origins = isOrig ? [] : [...song.origins];
         slot.youtube_url = song.youtube_url || '';
+        slot.isOriginal = isOrig;
+        slot.stage = orig ? orig.stage : '';
+        slot.lead = orig ? orig.lead : '';
+        slot.bpm = orig ? orig.bpm : '';
+        slot.drive_url = orig ? orig.drive_url : '';
       }
     });
   }
@@ -2500,10 +3365,11 @@
     const midX = xToPx(68);
     const midY = yToPx(3.0);
 
-    const items = getSortedCandidates(false);
+    const isOrigPool = state.poolType === 'original';
+    const items = getSortedCandidates(false, state.poolType);
     const parts = [];
 
-    // Shaded Top-Right "Lock In" & Bottom-Right "Challenge" zones
+    // Shaded Top-Right "Lock In / Priority Build" & Bottom-Right "Challenge / Big Project" zones
     parts.push(
       `<rect x="${midX}" y="${padT}" width="${padL + plotW - midX}" height="${midY - padT}" fill="rgba(16, 185, 129, 0.08)" rx="4"/>`
     );
@@ -2523,23 +3389,39 @@
 
     // Quadrant Labels
     const qFont = compact ? 9 : 10;
-    parts.push(
-      `<text x="${padL + plotW - 6}" y="${padT + 13}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#10b981">🟢 LOCK IN / 闭眼定曲</text>`
-    );
-    parts.push(
-      `<text x="${padL + 6}" y="${padT + 13}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#f59e0b">🟡 QUICK WIN / 速成</text>`
-    );
-    parts.push(
-      `<text x="${padL + plotW - 6}" y="${padT + plotH - 6}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#c084fc">🟣 CHALLENGE / 硬核挑战</text>`
-    );
-    parts.push(
-      `<text x="${padL + 6}" y="${padT + plotH - 6}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#94a3b8">⚪ PARK / 暂缓</text>`
-    );
-
-    // Axis titles
-    parts.push(
-      `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}">Desirability / 想演度 (Passion + Fit&amp;Id + Market + Hype) →</text>`
-    );
+    if (isOrigPool) {
+      parts.push(
+        `<text x="${padL + plotW - 6}" y="${padT + 13}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#10b981">🟢 PRIORITY BUILD / 优先推进</text>`
+      );
+      parts.push(
+        `<text x="${padL + 6}" y="${padT + 13}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#38bdf8">🔵 KEEP POLISHING / 继续打磨</text>`
+      );
+      parts.push(
+        `<text x="${padL + plotW - 6}" y="${padT + plotH - 6}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#c084fc">🟣 BIG PROJECT / 大工程</text>`
+      );
+      parts.push(
+        `<text x="${padL + 6}" y="${padT + plotH - 6}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#38bdf8">🔵 POLISH &amp; SIMPLIFY / 打磨简化</text>`
+      );
+      parts.push(
+        `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}">Desirability / 想演度 (Passion 50% + Fit&amp;Id 25% + Hook 25%) →</text>`
+      );
+    } else {
+      parts.push(
+        `<text x="${padL + plotW - 6}" y="${padT + 13}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#10b981">🟢 LOCK IN / 闭眼定曲</text>`
+      );
+      parts.push(
+        `<text x="${padL + 6}" y="${padT + 13}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#f59e0b">🟡 QUICK WIN / 速成</text>`
+      );
+      parts.push(
+        `<text x="${padL + plotW - 6}" y="${padT + plotH - 6}" text-anchor="end" font-size="${qFont}" font-weight="700" fill="#c084fc">🟣 CHALLENGE / 硬核挑战</text>`
+      );
+      parts.push(
+        `<text x="${padL + 6}" y="${padT + plotH - 6}" text-anchor="start" font-size="${qFont}" font-weight="700" fill="#94a3b8">⚪ PARK / 暂缓</text>`
+      );
+      parts.push(
+        `<text x="${padL + plotW / 2}" y="${H - 8}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}">Desirability / 想演度 (Passion + Fit&amp;Id + Market + Hype) →</text>`
+      );
+    }
     parts.push(
       `<text x="13" y="${padT + plotH / 2}" text-anchor="middle" font-size="${qFont}" fill="${colors.muted}" transform="rotate(-90 13 ${padT + plotH / 2})">Feasibility / 排练可行性 (1→5) →</text>`
     );
@@ -2622,13 +3504,21 @@
     const cx = W / 2;
     const cy = H / 2 + 4;
     const R = compact ? 92 : 106;
-    const axes = [
-      { label: 'Passion / 热爱度', key: 'passion' },
-      { label: 'Fit & Identity / 编制辨识', key: 'fit_identity' },
-      { label: 'Market / 市场', key: 'market' },
-      { label: 'Crowd Hype / 燃度', key: 'hype' },
-      { label: 'Feasibility / 可行性', key: 'feasibility' },
-    ];
+    const isOrig = isOriginalSong(song);
+    const axes = isOrig
+      ? [
+          { label: 'Passion / 热爱度', key: 'passion' },
+          { label: 'Fit & Identity / 编制辨识', key: 'fit_identity' },
+          { label: 'First-Listen Hook / 抓耳度', key: 'hype' },
+          { label: 'Feasibility / 可行性', key: 'feasibility' },
+        ]
+      : [
+          { label: 'Passion / 热爱度', key: 'passion' },
+          { label: 'Fit & Identity / 编制辨识', key: 'fit_identity' },
+          { label: 'Market / 市场', key: 'market' },
+          { label: 'Crowd Hype / 燃度', key: 'hype' },
+          { label: 'Feasibility / 可行性', key: 'feasibility' },
+        ];
 
     const pointFor = (idx, ratio) => {
       const ang = -Math.PI / 2 + (idx * 2 * Math.PI) / axes.length;
@@ -2637,6 +3527,14 @@
 
     const getRatios = (s) => {
       const m = scoreCandidate(s);
+      if (isOrig) {
+        return [
+          m.passion.ratio,
+          (Number(s.fit_identity) || 0) / 5,
+          (Number(s.hype) || 0) / 5,
+          (Number(s.feasibility) || 0) / 5,
+        ];
+      }
       return [
         m.passion.ratio,
         (Number(s.fit_identity) || 0) / 5,
@@ -2664,12 +3562,13 @@
       );
     });
 
-    // Pool Average dashed overlay
-    if (state.candidates.length > 1) {
-      const avg = [0, 0, 0, 0, 0];
-      state.candidates.forEach((c) => {
+    // Pool Average dashed overlay (same poolType only)
+    const peerPool = getPoolCandidates(isOrig ? 'original' : 'cover');
+    if (peerPool.length > 1) {
+      const avg = axes.map(() => 0);
+      peerPool.forEach((c) => {
         const r = getRatios(c);
-        r.forEach((v, i) => { avg[i] += v / state.candidates.length; });
+        r.forEach((v, i) => { avg[i] += v / peerPool.length; });
       });
       const avgPts = avg.map((v, i) => pointFor(i, v).join(',')).join(' ');
       parts.push(
@@ -2707,14 +3606,21 @@
     if (idx >= 0) {
       state.setlist.splice(idx, 1);
     } else {
-      const defaultRole =
-        state.setlist.length === 0
-          ? 'opener'
-          : song.hl_violins && song.hl_vocals
+      const isOrig = isOriginalSong(song);
+      const orig = isOrig && song.original ? song.original : null;
+      const defaultRole = isOrig
+        ? song.hl_violins && song.hl_vocals
           ? 'showcase'
           : song.hype > 0 && song.hype <= 2
           ? 'ballad'
-          : 'hype';
+          : 'showcase'
+        : state.setlist.length === 0
+        ? 'opener'
+        : song.hl_violins && song.hl_vocals
+        ? 'showcase'
+        : song.hype > 0 && song.hype <= 2
+        ? 'ballad'
+        : 'hype';
       state.setlist.push({
         uid: makeId('slot'),
         songId: song.id,
@@ -2728,8 +3634,13 @@
         feasibility: song.feasibility,
         hl_violins: song.hl_violins,
         hl_vocals: song.hl_vocals,
-        origins: [...song.origins],
+        origins: isOrig ? [] : [...song.origins],
         youtube_url: song.youtube_url || '',
+        isOriginal: isOrig,
+        stage: orig ? orig.stage : '',
+        lead: orig ? orig.lead : '',
+        bpm: orig ? orig.bpm : '',
+        drive_url: orig ? orig.drive_url : '',
       });
     }
     saveLocalState();
@@ -2787,20 +3698,37 @@
           const roleOpts = SETLIST_ROLES.map(
             (r) => `<option value="${r.id}" ${r.id === slot.role ? 'selected' : ''}>${r.label}</option>`
           ).join('');
-          const srcTag =
-            slot.source === 'repertoire'
-              ? '<span class="p-pill ok" style="font-size: 0.6rem;">songs.html / 已会</span>'
-              : renderOriginBadgesHtml(slot.origins || slot.origin);
+          const isOrig = Boolean(slot.isOriginal);
+          let linkChip = '';
+          let srcTag = '';
+          let subLine = '';
+          if (isOrig) {
+            const stMeta = getOriginalStageMeta(slot.stage);
+            const ready = isOriginalStageReady(stMeta.id);
+            linkChip = slot.drive_url
+              ? `<a class="drive-chip" href="${escapeHtml(slot.drive_url)}" target="_blank" rel="noopener noreferrer" title="Open Google Drive / 打开 Drive">📁 Drive</a>`
+              : '';
+            srcTag = `<span class="orig-badge">💎 Original</span> <span class="stage-chip ${ready ? 'ready' : 'unready'}">${escapeHtml(stMeta.label)}</span>`;
+            const bpmTxt = slot.bpm && slot.bpm !== '?' ? `BPM ${slot.bpm}` : 'BPM ?';
+            subLine = `🚩 Lead ${escapeHtml(formatMemberShort(slot.lead))} · ♩ ${escapeHtml(bpmTxt)}`;
+          } else {
+            linkChip = `<a class="yt-chip" href="${escapeHtml(getSongYoutubeHref(slot))}" target="_blank" rel="noopener noreferrer">▶ YT</a>`;
+            srcTag =
+              slot.source === 'repertoire'
+                ? '<span class="p-pill ok" style="font-size: 0.6rem;">songs.html / 已会</span>'
+                : renderOriginBadgesHtml(slot.origins || slot.origin);
+            subLine = `${escapeHtml(slot.artist)} · OS ${Number(slot.os).toFixed(1)} · CN ${Number(slot.cn).toFixed(1)}`;
+          }
 
           return `
             <div class="setlist-row">
               <span class="p-meta" style="font-weight: 800; text-align: center;">${i + 1}</span>
               <div style="min-width: 0;">
                 <div style="font-weight: 800; font-size: 0.88rem; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                  ${escapeHtml(slot.title)} <a class="yt-chip" href="${escapeHtml(getSongYoutubeHref(slot))}" target="_blank" rel="noopener noreferrer">▶ YT</a> ${srcTag}
+                  ${isOrig ? '💎 ' : ''}${escapeHtml(slot.title)} ${linkChip} ${srcTag}
                 </div>
                 <div class="p-meta" style="font-size: 0.7rem;">
-                  ${escapeHtml(slot.artist)} · OS ${Number(slot.os).toFixed(1)} · CN ${Number(slot.cn).toFixed(1)}
+                  ${subLine}
                 </div>
               </div>
               <select class="p-select setlist-role-sel" data-slot-role="${i}" style="padding: 0.28rem 0.45rem; font-size: 0.72rem;">
@@ -2862,6 +3790,8 @@
     const showcaseCount = state.setlist.filter(
       (s) => s.role === 'showcase' || (s.hl_violins && s.hl_vocals) || s.identity >= 4
     ).length;
+    const origSlots = state.setlist.filter((s) => Boolean(s.isOriginal));
+    const origCount = origSlots.length;
 
     kpiEl.innerHTML = `
       <div class="health-kpi">
@@ -2874,13 +3804,17 @@
       </div>
       <div class="health-kpi">
         <div class="health-kpi-val">${showcaseCount}/${n || 0}</div>
-        <div class="health-kpi-lbl">🎻2V+3Vo Highlights / 招牌曲</div>
+        <div class="health-kpi-lbl">🎻2V+3Vo / 招牌曲</div>
+      </div>
+      <div class="health-kpi">
+        <div class="health-kpi-val" style="color: ${origCount > 0 ? '#c084fc' : 'var(--text-primary)'};">${origCount}/${n || 0}</div>
+        <div class="health-kpi-lbl">💎 Originals / 原创</div>
       </div>
     `;
 
     if (!n) {
       checksEl.innerHTML =
-        '<div class="health-item">Add at least 3–5 tracks to unlock full Sydney Dual-Crowd, Vocal Stamina, and Rehearsal Load diagnostics. / 加入 3–5 首歌后自动生成悉尼双受众平衡、女主唱续航与排练负载体检。</div>';
+        '<div class="health-item">Add at least 3–5 tracks to unlock full Sydney Dual-Crowd, Vocal Stamina, Originals Readiness, and Rehearsal Load diagnostics. / 加入 3–5 首歌后自动生成悉尼双受众平衡、女主唱续航、原创就绪与排练负载体检。</div>';
       return;
     }
 
@@ -2894,6 +3828,53 @@
           ? '✅ Opener & Encore anchored cleanly at start & finish. / 开场曲与安可压轴位置合理。'
           : '⚠️ Setlist structure: Assign Slot #1 as Opener and the last slot as Encore for strong gig pacing. / 建议将第 1 首设为开场炸场、最后一首设为安可压轴。',
     });
+
+    // Originals Readiness & Placement Checks
+    if (origCount > 0) {
+      const unreadyOrigs = origSlots.filter((s) => !isOriginalStageReady(s.stage));
+      if (unreadyOrigs.length > 0) {
+        const names = unreadyOrigs
+          .map((s) => `${escapeHtml(s.title)} (${escapeHtml(getOriginalStageMeta(s.stage).label)})`)
+          .join(', ');
+        diagnostics.push({
+          cls: 'err',
+          text: `🔴 Unready Original in Setlist: ${names} — not yet 🎤 Stage-Ready! Finish rehearsal before gig day or swap for a ready track. / 原创曲尚未到「🎤 可上台」阶段：${names}，上台前请确认排练进度。`,
+        });
+      }
+
+      let origStreak = 0;
+      let maxOrigStreak = 0;
+      state.setlist.forEach((s) => {
+        if (s.isOriginal) {
+          origStreak++;
+          maxOrigStreak = Math.max(maxOrigStreak, origStreak);
+        } else {
+          origStreak = 0;
+        }
+      });
+      const startsWithOrig = Boolean(state.setlist[0].isOriginal);
+      const placementNotes = [];
+      if (startsWithOrig) {
+        placementNotes.push('Slot #1 is an Original — unless it is your signature anthem, opening with a familiar cover hit warms up first-time crowds faster / 第 1 首放了原创，除非是招牌主打，否则建议先用热曲翻唱热场');
+      }
+      if (maxOrigStreak > 2) {
+        placementNotes.push(`${maxOrigStreak} originals back-to-back — keep at most 2 in a row and follow a big cover hit / 连续排了 ${maxOrigStreak} 首原创，建议最多连排 2 首并紧跟一首大热翻唱`);
+      }
+      if (origCount > 2) {
+        placementNotes.push(`${origCount} originals in this set — great for a solo headline show; for anime conventions, 1–2 originals usually land strongest / 本场含 ${origCount} 首原创（专场很适合，漫展场通常 1–2 首最稳）`);
+      }
+      if (placementNotes.length > 0) {
+        diagnostics.push({
+          cls: 'warn',
+          text: `⚠️ 💎 Originals Placement (${origCount}/${n}): ${placementNotes.join(' · ')}.`,
+        });
+      } else {
+        diagnostics.push({
+          cls: 'ok',
+          text: `✅ 💎 Originals Placement Healthy (${origCount}/${n}): Positioned cleanly after covers with ≤2 in a row. / 原创占比与排位健康（${origCount}/${n} 首，不放冷开场、连排 ≤2 首）。`,
+        });
+      }
+    }
 
     // Vocal stamina check (consecutive high-energy tracks without rest/mid)
     let streak = 0;
@@ -2927,17 +3908,26 @@
           : `⚠️ Band Identity (${showcasePct}%): Only ${showcaseCount}/${n} tracks showcase 2 Violins + 3 Female Vocals — aim for ≥35% so the audience remembers !NVOLUTION. / 招牌曲占比偏低（${showcasePct}%），建议提升至 35% 以上。`,
     });
 
-    // Sydney Dual-Crowd Market Balance
-    const avgOs = state.setlist.reduce((acc, s) => acc + Number(s.os || 3), 0) / n;
-    const avgCn = state.setlist.reduce((acc, s) => acc + Number(s.cn || 3), 0) / n;
-    const gap = Math.abs(avgOs - avgCn);
-    diagnostics.push({
-      cls: gap <= 1.0 && avgOs >= 3.2 ? 'ok' : 'warn',
-      text:
-        gap <= 1.0 && avgOs >= 3.2
-          ? `✅ Sydney Dual-Crowd Balanced: Avg Overseas ${avgOs.toFixed(1)}/5 · China Circle ${avgCn.toFixed(1)}/5. / 悉尼本地与华语受众非常均衡（海外 ${avgOs.toFixed(1)} · 华语 ${avgCn.toFixed(1)}）。`
-          : `⚠️ Audience Skew (OS ${avgOs.toFixed(1)} vs CN ${avgCn.toFixed(1)}): Mix in a dual-market bridge hit if performing to a mixed Sydney crowd. / 受众略有偏移（海外 ${avgOs.toFixed(1)} vs 华语 ${avgCn.toFixed(1)}），混合场建议补一首双通热曲。`,
-    });
+    // Sydney Dual-Crowd Market Balance (Covers & Repertoire only — Originals excluded since no chart data)
+    const coverSlots = state.setlist.filter((s) => !s.isOriginal);
+    if (coverSlots.length > 0) {
+      const avgOs = coverSlots.reduce((acc, s) => acc + Number(s.os || 3), 0) / coverSlots.length;
+      const avgCn = coverSlots.reduce((acc, s) => acc + Number(s.cn || 3), 0) / coverSlots.length;
+      const gap = Math.abs(avgOs - avgCn);
+      const origExclNote = origCount > 0 ? ` (${origCount} original${origCount === 1 ? '' : 's'} excluded)` : '';
+      diagnostics.push({
+        cls: gap <= 1.0 && avgOs >= 3.2 ? 'ok' : 'warn',
+        text:
+          gap <= 1.0 && avgOs >= 3.2
+            ? `✅ Sydney Dual-Crowd Balanced${origExclNote}: Avg Overseas ${avgOs.toFixed(1)}/5 · China Circle ${avgCn.toFixed(1)}/5. / 悉尼本地与华语受众非常均衡（海外 ${avgOs.toFixed(1)} · 华语 ${avgCn.toFixed(1)}，原创不计入榜单均衡）。`
+            : `⚠️ Audience Skew${origExclNote} (OS ${avgOs.toFixed(1)} vs CN ${avgCn.toFixed(1)}): Mix in a dual-market bridge hit if performing to a mixed Sydney crowd. / 翻唱受众略有偏移（海外 ${avgOs.toFixed(1)} vs 华语 ${avgCn.toFixed(1)}），混合场建议补一首双通热曲。`,
+      });
+    } else {
+      diagnostics.push({
+        cls: 'ok',
+        text: `💎 All-Originals Setlist (${origCount}/${n}): Cover OS/CN chart balance skipped (originals have no chart data). / 全原创歌单，跳过翻唱榜单受众测算。`,
+      });
+    }
 
     // Rehearsal Load Check (new candidate songs with Feasibility <= 2)
     const hardNew = state.setlist.filter((s) => s.source === 'candidate' && s.feasibility > 0 && s.feasibility <= 2);
@@ -2957,6 +3947,86 @@
 
   // --- Export & Share (TSV / Share URL / JSON) ---
   function buildTsvForGoogleSheets() {
+    if (state.poolType === 'original') {
+      const headers = [
+        'Rank',
+        'Original Title',
+        'Stage',
+        'Lead',
+        'BPM',
+        'Next Step',
+        'Target Date',
+        'Last Stage Update',
+        'Credits',
+        'Band Fit & Identity (1-5)',
+        'First-Listen Hook (1-5)',
+        'Member Passion (1-10)',
+        'Passion Score (60%Avg+40%Top3 excl. Authors)',
+        'Passion Flags',
+        'Desirability (0-100)',
+        'Feasibility (1-5)',
+        'Feasibility Multiplier',
+        'Final Score (0-100)',
+        'Tier',
+        'Bottleneck',
+        'Notes',
+        'Live Debut Logs',
+        'Comments',
+        'Google Drive Folder',
+      ];
+      const rows = [headers.join('\t')];
+      getSortedCandidates(false, 'original').forEach(({ song, metrics }, idx) => {
+        const orig = song.original || normalizeOriginalMeta({});
+        const pStats = metrics.passion;
+        const passionList = pStats.entries
+          .map(({ member, score }) => `${member.emoji}${member.name}:${score}`)
+          .join(' ');
+        const passionFlags = [
+          pStats.isPendingQuorum ? `Pending (${pStats.count}/${MEMBERS.length})` : '',
+          pStats.isPolarizing ? `Polarizing (${pStats.lowCount} <= ${PASSION_LOW_CUTOFF})` : '',
+        ].filter(Boolean).join(', ');
+        const creditsStr = [
+          orig.credits.composer.length ? `Composer: ${orig.credits.composer.map(formatMemberShort).join(', ')}` : '',
+          orig.credits.lyricist.length ? `Lyricist: ${orig.credits.lyricist.map(formatMemberShort).join(', ')}` : '',
+          orig.credits.arranger.length ? `Arranger: ${orig.credits.arranger.map(formatMemberShort).join(', ')}` : '',
+        ].filter(Boolean).join(' | ');
+        const debutStr = (orig.debut_logs || [])
+          .map((g) => `${g.date} ${g.venue} (${g.reaction}/5)${g.notes ? `: ${g.notes}` : ''}`)
+          .join(' | ');
+        const commentsStr = (song.comments || [])
+          .map((c) => `${formatAuthorLabel(c.author)}${c.date ? ` (${c.date})` : ''}: ${c.text}`)
+          .join(' | ');
+        const cols = [
+          metrics.isUnrated ? 'NEW' : idx + 1,
+          song.title,
+          getOriginalStageMeta(orig.stage).label,
+          formatMemberShort(orig.lead),
+          orig.bpm || '?',
+          orig.next_step,
+          orig.next_due,
+          orig.stage_updated_at,
+          creditsStr,
+          fmtHalf(song.fit_identity),
+          fmtHalf(song.hype),
+          passionList,
+          pStats.blended !== null ? `${pStats.blended.toFixed(1)} (Avg ${pStats.avg.toFixed(1)} / Top3 ${pStats.topAvg.toFixed(1)} · ${pStats.count}/${MEMBERS.length})` : 'TBD',
+          passionFlags,
+          metrics.desirability === null ? 'TBD' : metrics.desirability.toFixed(1),
+          fmtHalf(song.feasibility),
+          `x${metrics.feasMult.mult.toFixed(2)}${metrics.feasMult.isEst ? ' est' : ''}`,
+          metrics.total100 === null ? 'TBD' : metrics.total100.toFixed(1),
+          metrics.tier.label,
+          song.bottleneck,
+          song.notes,
+          debutStr,
+          commentsStr,
+          orig.drive_url,
+        ].map((v) => String(v ?? '').replace(/[\t\r\n]+/g, ' '));
+        rows.push(cols.join('\t'));
+      });
+      return rows.join('\n');
+    }
+
     const headers = [
       'Rank',
       'Song Title',
@@ -2985,7 +4055,7 @@
       'YouTube',
     ];
     const rows = [headers.join('\t')];
-    getSortedCandidates(false).forEach(({ song, metrics }, idx) => {
+    getSortedCandidates(false, 'cover').forEach(({ song, metrics }, idx) => {
       const pStats = metrics.passion;
       const passionList = pStats.entries
         .map(({ member, score }) => `${member.emoji}${member.name}:${score}`)
@@ -3182,9 +4252,10 @@
     });
 
     document.getElementById('btn-copy-tsv')?.addEventListener('click', () => {
+      const label = state.poolType === 'original' ? 'Originals TSV / 原创表格' : 'Covers TSV / 翻唱表格';
       copyText(
         buildTsvForGoogleSheets(),
-        'Copied TSV! Open Google Sheets and press Cmd/Ctrl+V. / 已复制表格格式，打开 Google Sheets 直接粘贴即可！'
+        `Copied ${label}! Open Google Sheets and press Cmd/Ctrl+V. / 已复制${label}，打开 Google Sheets 直接粘贴即可！`
       );
     });
     document.getElementById('btn-share-link')?.addEventListener('click', () => {
@@ -3202,15 +4273,140 @@
       ev.target.value = '';
     });
     document.getElementById('btn-reset-starter')?.addEventListener('click', () => {
-      if (!window.confirm('Reset pool back to the 8 initial !NVOLUTION band songs? / 确定重置为乐队初始 8 首候选曲吗？')) return;
+      if (!window.confirm('Reset pool back to the initial !NVOLUTION covers + Three Angels placeholder? / 确定重置为乐队初始曲单（含 Three Angels 原创占位）吗？')) return;
       state.candidates = buildStarterCandidates();
       state.setlist = [];
       state.originFilter = 'all';
-      const sorted = getSortedCandidates(false);
+      state.stageFilter = 'all';
+      state.originalsInitialized = false;
+      const sorted = getSortedCandidates(false, state.poolType);
       state.selectedId = sorted[0] ? sorted[0].song.id : null;
       saveLocalState();
       renderAll();
-      setSyncFeedback('Reset to 8 initial band songs. / 已重置为乐队初始 8 首候选曲。');
+      setSyncFeedback('Reset to initial band list (covers + Three Angels original). / 已重置为乐队初始曲单（含 Three Angels 原创）。');
+    });
+
+    // Originals Quick-Add & Pool Type Switcher
+    populateOriginalLeadSelects();
+    document.querySelectorAll('#pool-type-tabs [data-pool-type]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchPoolType(btn.getAttribute('data-pool-type'));
+      });
+    });
+    document.querySelectorAll('#stage-filter-tabs [data-stage-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.stageFilter = btn.getAttribute('data-stage-filter') || 'all';
+        renderCandidateList();
+      });
+    });
+    document.getElementById('btn-add-original')?.addEventListener('click', handleAddOriginal);
+    document.getElementById('orig-new-title')?.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        handleAddOriginal();
+      }
+    });
+
+    // Originals Workshop Editor Controls
+    document.getElementById('ed-drive-link')?.addEventListener('click', (ev) => {
+      const song = getSelectedSong();
+      if (!song || !isOriginalSong(song) || !(song.original && song.original.drive_url)) {
+        ev.preventDefault();
+        document.getElementById('ed-orig-drive')?.focus();
+      }
+    });
+    document.getElementById('ed-orig-title')?.addEventListener('input', (ev) => {
+      const song = getSelectedSong();
+      if (!song || !isOriginalSong(song)) return;
+      song.title = ev.target.value.trim() || 'Untitled Original';
+      state.originalsInitialized = true;
+      syncSetlistFromCandidate(song);
+      saveLocalState();
+      const titleEl = document.getElementById('ed-title');
+      if (titleEl) titleEl.textContent = `💎 ${song.title}`;
+      const previewTitle = document.getElementById('sheet-preview-title');
+      if (previewTitle) {
+        const m = scoreCandidate(song);
+        const sStr = m.total100 === null ? 'TBD' : `${m.total100.toFixed(1)}/100`;
+        previewTitle.textContent = `💎 ${song.title} · ${sStr}`;
+      }
+      renderCandidateList();
+      renderMatrixSvg();
+      renderSetlistStage();
+    });
+    document.getElementById('ed-orig-lead')?.addEventListener('change', (ev) => {
+      const song = getSelectedSong();
+      if (!song || !isOriginalSong(song)) return;
+      const orig = song.original || (song.original = normalizeOriginalMeta({}));
+      orig.lead = ev.target.value;
+      state.originalsInitialized = true;
+      onSongMutated();
+    });
+    document.getElementById('ed-orig-bpm')?.addEventListener('input', (ev) => {
+      const song = getSelectedSong();
+      if (!song || !isOriginalSong(song)) return;
+      const orig = song.original || (song.original = normalizeOriginalMeta({}));
+      orig.bpm = ev.target.value.trim().slice(0, 24) || '?';
+      state.originalsInitialized = true;
+      syncSetlistFromCandidate(song);
+      saveLocalState();
+      const subEl = document.getElementById('ed-sub');
+      if (subEl) {
+        const m = scoreCandidate(song);
+        const formulaLine =
+          m.desirability !== null
+            ? `Desirability ${m.desirability.toFixed(1)} × ${m.feasMult.mult.toFixed(2)}${m.feasMult.isEst ? ' (est.)' : ''} = ${m.total100.toFixed(1)}`
+            : 'Unrated / 待评估';
+        const bpmStr = orig.bpm === '?' ? 'BPM ?' : `BPM ${orig.bpm}`;
+        subEl.textContent = `🚩 Lead ${formatMemberShort(orig.lead)} · ♩ ${bpmStr} · ${formulaLine}`;
+      }
+      renderCandidateList();
+      renderSetlistStage();
+    });
+    document.getElementById('ed-orig-next-step')?.addEventListener('input', (ev) => {
+      const song = getSelectedSong();
+      if (!song || !isOriginalSong(song)) return;
+      const orig = song.original || (song.original = normalizeOriginalMeta({}));
+      orig.next_step = ev.target.value;
+      touchOriginalProgress(song);
+      saveLocalState();
+      const updatedEl = document.getElementById('ed-orig-updated');
+      if (updatedEl) updatedEl.textContent = `Updated ${orig.stage_updated_at}`;
+      const staleEl = document.getElementById('ed-orig-stale-badge');
+      if (staleEl) staleEl.innerHTML = '';
+      renderCandidateList();
+    });
+    document.getElementById('ed-orig-next-due')?.addEventListener('change', (ev) => {
+      const song = getSelectedSong();
+      if (!song || !isOriginalSong(song)) return;
+      const orig = song.original || (song.original = normalizeOriginalMeta({}));
+      orig.next_due = ev.target.value;
+      touchOriginalProgress(song);
+      onSongMutated();
+    });
+    document.getElementById('ed-orig-drive')?.addEventListener('input', (ev) => {
+      const song = getSelectedSong();
+      if (!song || !isOriginalSong(song)) return;
+      const orig = song.original || (song.original = normalizeOriginalMeta({}));
+      orig.drive_url = sanitizeExternalUrl(ev.target.value);
+      state.originalsInitialized = true;
+      syncSetlistFromCandidate(song);
+      const driveBtn = document.getElementById('ed-drive-link');
+      if (driveBtn) {
+        driveBtn.href = orig.drive_url || '#ed-orig-drive';
+        driveBtn.target = orig.drive_url ? '_blank' : '_self';
+        driveBtn.textContent = orig.drive_url ? '📁 Drive ↗' : '📁 Link Drive';
+      }
+      saveLocalState();
+      renderCandidateList();
+      renderSetlistStage();
+    });
+    document.getElementById('btn-add-debut')?.addEventListener('click', handleAddDebutLog);
+    document.getElementById('ed-debut-notes')?.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        handleAddDebutLog();
+      }
     });
 
     // Search & Manual Add & IG Fan Batch Import
@@ -3434,11 +4630,17 @@
     document.getElementById('btn-delete-song')?.addEventListener('click', () => {
       const song = getSelectedSong();
       if (!song) return;
-      if (!window.confirm(`Remove "${song.title}" from Candidate Pool? / 确定从候选池移除「${song.title}」吗？`)) return;
+      const isOrig = isOriginalSong(song);
+      const confirmMsg = isOrig
+        ? `Remove original "${song.title}"? / 确定移除原创曲「${song.title}」吗？`
+        : `Remove "${song.title}" from Candidate Pool? / 确定从候选池移除「${song.title}」吗？`;
+      if (!window.confirm(confirmMsg)) return;
+      if (isOrig) state.originalsInitialized = true;
       state.candidates = state.candidates.filter((c) => c.id !== song.id);
       state.setlist = state.setlist.filter((s) => !(s.source === 'candidate' && s.songId === song.id));
-      const sorted = getSortedCandidates(false);
+      const sorted = getSortedCandidates(false, state.poolType);
       state.selectedId = sorted[0] ? sorted[0].song.id : null;
+      state.lastSelectedByPool[state.poolType] = state.selectedId;
       saveLocalState();
       if (isMobileViewport() && !state.selectedId) closeMobileSheet();
       renderAll();

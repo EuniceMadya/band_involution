@@ -18,7 +18,7 @@
  *      - GITHUB_TOKEN = your fine-grained token from Step 1
  *      - BAND_PIN     = a shared band passcode (e.g. involution2026)
  * 4. Copy the Worker URL (https://xxx.workers.dev) + BAND_PIN into planner.html -> Cloud Save!
- *    All 9 bandmates only need the Worker URL + BAND_PIN on their phones (never the GitHub token).
+ *    All bandmates only need the Worker URL + BAND_PIN on their phones (never the GitHub token).
  */
 
 const REPO_OWNER = 'EuniceMadya';

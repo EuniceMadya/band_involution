@@ -803,7 +803,7 @@
       line-height: 1.25;
     }
 
-    /* 9-Member 0-10 Passion Rating Grid */
+    /* 8-Member 0-10 Passion Rating Grid */
     .emoji-vote-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1400,7 +1400,7 @@
           <strong class="p-meta" style="color: var(--text-primary);">☁️ CLOUD SAVE TO GITHUB (<code>data/band-planner.json</code>) / 保存到 GitHub 云端:</strong>
           <select id="cloud-author-select" class="p-select" style="padding: 0.34rem 0.5rem; font-size: 0.78rem;" title="Commit author name / 保存署名"></select>
           <select id="cloud-mode-select" class="p-select" style="padding: 0.34rem 0.5rem; font-size: 0.78rem;">
-            <option value="worker">⚡ Cloudflare Worker + PIN (All 9 Members / 全员口令模式)</option>
+            <option value="worker">⚡ Cloudflare Worker + PIN (All 8 Members / 全员口令模式)</option>
             <option value="github">🔑 GitHub Fine-Grained Token (Direct / 直连模式)</option>
           </select>
         </div>
@@ -1679,7 +1679,7 @@
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
                 <span class="p-meta" style="font-weight: 700; color: var(--text-primary);">❤️ Band Passion / 成员热爱度 (1–10 · 60%均分+40%Top3 · 未评选 —):</span>
                 <div style="display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
-                  <strong id="ed-emoji-pts" class="p-meta" style="color: var(--accent-cyan);">TBD (0/9 rated)</strong>
+                  <strong id="ed-emoji-pts" class="p-meta" style="color: var(--accent-cyan);">TBD (0/8 rated)</strong>
                   <span id="ed-passion-flags" style="display: inline-flex; align-items: center; gap: 0.25rem; flex-wrap: wrap;"></span>
                 </div>
               </div>
@@ -1847,7 +1847,7 @@
         <div class="p-panel">
           <div class="panel-header">
             <h2 class="p-title">🩺 Setlist Health Check / 歌单体检报告</h2>
-            <span class="p-meta">Lineup: 1D·1K·1G·1B·2V·3Vo</span>
+            <span class="p-meta">Lineup: 1D·1K·1G·Bass(Open)·2V·3Vo</span>
           </div>
           <div class="health-kpi-grid" id="health-kpis"></div>
           <div class="health-check-list" id="health-checks"></div>
@@ -1863,7 +1863,7 @@
       <div class="rubric-head">
         <div>
           <h2 id="rubric-modal-title" class="p-title" style="font-size: 1.02rem; margin: 0;">📖 !NVOLUTION Song Scoring Formula &amp; Rubric</h2>
-          <div class="p-meta" style="margin-top: 0.22rem;">Transparent Band Matrix (Upgraded from Rynaldo 2024) · Lineup: 1 Drummer · 1 Keyboard · 1 Guitar · 1 Bass · 2 Violins · 3 Female Vocalists</div>
+          <div class="p-meta" style="margin-top: 0.22rem;">Transparent Band Matrix (Upgraded from Rynaldo 2024) · Lineup: 1 Drummer · 1 Keyboard · 1 Guitar · Bass (Open) · 2 Violins · 3 Female Vocalists</div>
         </div>
         <button id="btn-close-rubric" class="p-btn" type="button" aria-label="Close Scoring Rubric">✕ Close</button>
       </div>
@@ -1873,7 +1873,7 @@
         <h3>1. Transparent 2-Stage Formula (Desirability × Feasibility Discount)</h3>
         <div class="rubric-formula-box">
           <div><strong>Stage 1 — Desirability (0–100)</strong> = Weighted sum of 4 orthogonal pillars: <strong>❤️ Band Passion</strong> + <strong>✨ Band Fit &amp; Identity</strong> + <strong>🌐 Market</strong> + <strong>🔥 Crowd Hype</strong>.</div>
-          <div><strong>❤️ Champion-Weighted Passion (1–10)</strong> = <code>60% × Band Avg + 40% × Top-3 Avg</code> &nbsp;<em>[Rewards a passionate core of 2–3 champions without letting 1 solo 10/10 override 5 haters; Unrated "—" excluded; &lt;9/9 shows Pending; ≥2 ratings ≤2 flags ⚡ Polarizing]</em></div>
+          <div><strong>❤️ Champion-Weighted Passion (1–10)</strong> = <code>60% × Band Avg + 40% × Top-3 Avg</code> &nbsp;<em>[Rewards a passionate core of 2–3 champions without letting 1 solo 10/10 override 5 haters; Unrated "—" excluded; &lt;8/8 shows Pending; ≥2 ratings ≤2 flags ⚡ Polarizing]</em></div>
           <div><strong>🌐 Market Score</strong> = Overseas (0.0–5.0) + China Circle (0.0–5.0) × 50% &nbsp;<em>[Max 7.5 raw, or Normalized 5.0]</em></div>
           <div><strong>Stage 2 — Feasibility Discount Multiplier</strong> = Convex penalty from rehearsal &amp; arrangement effort: <code>5.0→×1.00 · 4.0→×0.96 · 3.0→×0.90 · 2.0→×0.80 · 1.5→×0.73 · 1.0→×0.65</code> <em>(TBD uses neutral est. ×0.90; steeper in Tight Deadline)</em>.</div>
           <div style="margin-top: 0.35rem; color: var(--accent-cyan);"><strong>Final Score (0–100)</strong> = <code>min(100, Desirability × Feasibility Multiplier + Priority Bonus)</code> &nbsp;<em>[Priority Bonuses: +2 each for Sheets Ready, Upcoming Sequel, or Slot Gap; max +6]</em></div>
@@ -1932,14 +1932,14 @@
             <div style="line-height: 1.65; margin-bottom: 0.35rem;">
               ⚽️ <strong>Rynaldo</strong> · ❄️ <strong>Eunice</strong> · 🎀 <strong>Gloria</strong><br>
               🍰 <strong>Justin</strong> · 🐈 <strong>Chloe</strong> · 🧊 <strong>Icy</strong><br>
-              🐭 <strong>Donggua</strong> · 🍋 <strong>Lina</strong> · 🍉 <strong>Even</strong>
+              🐭 <strong>Donggua</strong> · 🍋 <strong>Lina</strong>
             </div>
             <ul>
               <li><strong>9–10 — Soul Track:</strong> Dying to play it; will pour real emotion into rehearsal &amp; stage.</li>
               <li><strong>7–8 — Excited:</strong> Genuinely love it and happy to put in practice time.</li>
               <li><strong>4–6 — Neutral:</strong> Fine supporting the band if others champion it.</li>
               <li><strong>1–2 — Hard Pass:</strong> Really don't feel this track (≥2 ratings ≤2 triggers <strong>⚡ Polarizing</strong>).</li>
-              <li><strong>Why 60% Avg + 40% Top-3?</strong> 2–3 champions giving 10s (7.6) beat lukewarm all-7s (7.0), while 1 solo 10 + 5 haters giving 1s (3.1) is cleanly blocked! Any &lt;9/9 shows <strong>⏳ X/9 Pending</strong>.</li>
+              <li><strong>Why 60% Avg + 40% Top-3?</strong> 2–3 champions giving 10s (7.6) beat lukewarm all-7s (7.0), while 1 solo 10 + 5 haters giving 1s (3.1) is cleanly blocked! Any &lt;8/8 shows <strong>⏳ X/8 Pending</strong>.</li>
             </ul>
           </div>
           <div class="rubric-card">
@@ -2078,6 +2078,6 @@
     <button id="mnav-setlist" class="mobile-nav-btn" type="button">🎤 Setlist / 歌单</button>
   </nav>
 
-  <script src="planner.js?v=20261214-1"></script>
+  <script src="planner.js?v=20261215-1"></script>
 </body>
 </html>

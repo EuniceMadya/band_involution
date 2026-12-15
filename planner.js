@@ -1,12 +1,12 @@
 /**
  * !NVOLUTION Band Song Planner & Setlist Health Check (Unlisted)
- * Lineup: 1 Drummer · 1 Keyboard · 1 Guitar · 1 Bass · 2 Violins · 3 Female Vocalists
+ * Lineup: 1 Drummer · 1 Keyboard · 1 Guitar · Bass (Open) · 2 Violins · 3 Female Vocalists
  *
  * Features:
  * - Auto Multi-Dimensional Market Scorer: Overseas (0-5.0) + China Circle (0-5.0 x 50% = 0-2.5)
  *   powered by Trend Radar snapshot + live AniList + Jikan + Apple iTunes AU/JP JSONP.
- * - 9-Member 0-10 Band Passion Scoring (Rated Avg + <4/9 Pending + Polarizing Alert):
- *   Rynaldo, Eunice, Gloria, Justin, Chloe, Icy, Donggua, Lina, Even.
+ * - 8-Member 0-10 Band Passion Scoring (Rated Avg + <8/8 Pending + Polarizing Alert):
+ *   Rynaldo, Eunice, Gloria, Justin, Chloe, Icy, Donggua, Lina.
  * - 4 Core 1-5 Band Ratings: Lineup Fit, Stage Identity, Crowd Hype, Rehearsal Feasibility.
  * - Origin Tags: Popular Song, Member Pick, Fan's Pick (+ IG Story batch paste & auto-score).
  * - 2D Quadrant & 6D Band Radar SVG Matrix, Setlist Builder + Health Check, TSV/JSON/URL Export & Share.
@@ -35,7 +35,6 @@
     { id: 'icy', emoji: '🧊', name: 'Icy' },
     { id: 'donggua', emoji: '🐭', name: 'Donggua' },
     { id: 'lina', emoji: '🍋', name: 'Lina' },
-    { id: 'even', emoji: '🍉', name: 'Even' },
   ];
   const PASSION_LOW_CUTOFF = 2; // Scores <= 2 count toward Polarizing warning (>= 2 members)
 
@@ -401,7 +400,7 @@
         out[id] = Math.round(clamp(0, 10, num));
       });
     }
-    // Legacy binary emoji votes are intentionally cleared so all 9 members score 0-10 fresh
+    // Legacy binary emoji votes are intentionally cleared so all 8 members score 0-10 fresh
     return out;
   }
 
@@ -888,7 +887,7 @@
         identity: 0,
         hype: 2,
         feasibility: 1.5,
-        votes: ['eunice', 'justin', 'even', 'rynaldo', 'chloe'],
+        votes: ['eunice', 'justin', 'rynaldo', 'chloe'],
         bonus_sheets: true,
         bottleneck: 'Keyboard',
         notes: 'Justin has the piano part transcribed already.',
@@ -918,7 +917,7 @@
         identity: 0,
         hype: 3,
         feasibility: 4,
-        votes: ['justin', 'rynaldo', 'donggua', 'even', 'chloe'],
+        votes: ['justin', 'rynaldo', 'donggua', 'chloe'],
         bottleneck: '',
         notes: '2024 Sheet scores: Feasibility 4, Lineup Fit 4, Crowd Hype 3, Legacy Pop 5.',
         comments: [],
@@ -940,7 +939,7 @@
         identity: 0,
         hype: 2,
         feasibility: 4.5,
-        votes: ['eunice', 'justin', 'even'],
+        votes: ['eunice', 'justin'],
         bottleneck: '',
         notes: '2024 Sheet scores: Feasibility 4.5, Lineup Fit 3.5, Crowd Hype 2, Legacy Pop 2.',
         comments: [
@@ -1588,6 +1587,7 @@
         (m) => `<option value="${m.id}">${m.emoji} Save as ${escapeHtml(m.name)}</option>`
       ).join('');
       authorSel.value = MEMBERS.some((m) => m.id === state.authorId) ? state.authorId : 'eunice';
+      state.authorId = authorSel.value;
     }
     const modeSel = document.getElementById('cloud-mode-select');
     const wRow = document.getElementById('cloud-worker-row');
@@ -2933,7 +2933,7 @@
       const cmtList = document.getElementById('ed-comments-list');
       if (cmtList) cmtList.innerHTML = '';
       const pSum = document.getElementById('ed-emoji-pts');
-      if (pSum) pSum.textContent = 'TBD (0/9 rated)';
+      if (pSum) pSum.textContent = `TBD (0/${MEMBERS.length} rated)`;
       const pFlags = document.getElementById('ed-passion-flags');
       if (pFlags) pFlags.innerHTML = '';
       return;
@@ -3101,7 +3101,7 @@
         song.market_breakdown || 'Auto-scored from multi-dimensional charts / 多维度榜单自动测算';
     }
 
-    // 9-Member 1-10 Passion Rating Grid (60% Avg + 40% Top-3; Unrated = —)
+    // 8-Member 1-10 Passion Rating Grid (60% Avg + 40% Top-3; Unrated = —)
     const pStats = metrics.passion;
     const authorIds = isOrig ? getCreditedAuthorIds(song) : new Set();
     const passionSummaryEl = document.getElementById('ed-emoji-pts');

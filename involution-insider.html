@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Insider Hub | !NVOLUTION</title>
+  <link rel="shortcut icon" type="image/png" href="logos/involution%20band%20logo%20dark.png">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .insider-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 0.72rem 0;
+    }
+    .insider-topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: nowrap;
+    }
+    .insider-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      min-width: 0;
+    }
+    .insider-brand img {
+      height: 28px;
+      filter: var(--logo-shadow);
+    }
+    .in-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.22rem 0.62rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.04);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .in-pill.accent {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+    .in-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.38rem;
+      padding: 0.44rem 0.85rem;
+      border-radius: 9px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: var(--transition-fast);
+      white-space: nowrap;
+    }
+    .in-btn:hover {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+    .in-btn.primary {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .in-btn.primary:hover {
+      opacity: 0.92;
+      color: #ffffff;
+    }
+
+    /* Main Hub Layout */
+    .insider-main {
+      position: relative;
+      padding: 2.6rem 0 4.5rem;
+      min-height: calc(100dvh - 60px);
+    }
+    .insider-main::before {
+      content: '';
+      position: fixed;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(920px, 100vw);
+      height: 360px;
+      background: radial-gradient(ellipse at center, rgba(230, 25, 0, 0.16), transparent 68%);
+      pointer-events: none;
+      z-index: -1;
+    }
+    body.theme-bright .insider-main::before {
+      background: radial-gradient(ellipse at center, rgba(225, 29, 72, 0.12), transparent 68%);
+    }
+    body.theme-pink .insider-main::before {
+      background: radial-gradient(ellipse at center, rgba(255, 42, 109, 0.14), transparent 68%);
+    }
+
+    .hub-hero {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 2.3rem;
+    }
+    .hub-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.28rem 0.8rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 0.95rem;
+    }
+    .hub-title {
+      font-family: var(--font-headings);
+      font-size: clamp(1.9rem, 4.4vw, 3rem);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      line-height: 1.12;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(135deg, var(--text-primary) 25%, var(--accent-primary) 75%, var(--accent-cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hub-sub {
+      font-size: 0.98rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+    .hub-sub-cn {
+      display: block;
+      margin-top: 0.25rem;
+      font-size: 0.88rem;
+      opacity: 0.86;
+    }
+
+    /* 3 Tool Portal Cards */
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.85rem;
+    }
+    .tool-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.15rem;
+      padding: 1.5rem 1.45rem 1.4rem;
+      border-radius: 18px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      text-decoration: none;
+      color: inherit;
+      overflow: hidden;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .tool-card::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: var(--card-accent, var(--accent-gradient));
+      opacity: 0.85;
+    }
+    .tool-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--card-border-hover, var(--accent-primary));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+    .tool-card.card-radar {
+      --card-accent: linear-gradient(90deg, #38bdf8, #818cf8);
+      --card-border-hover: rgba(56, 189, 248, 0.65);
+    }
+    .tool-card.card-planner {
+      --card-accent: linear-gradient(90deg, #e61900, #ff7b00);
+      --card-border-hover: rgba(255, 85, 0, 0.7);
+    }
+    .tool-card.card-studio {
+      --card-accent: linear-gradient(90deg, #f59e0b, #10b981);
+      --card-border-hover: rgba(245, 158, 11, 0.7);
+    }
+
+    .tool-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+    .tool-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--glass-border);
+      flex-shrink: 0;
+    }
+    .tool-tag {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      text-align: right;
+    }
+    .tool-title {
+      font-family: var(--font-headings);
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 0.2rem;
+    }
+    .tool-title-cn {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      margin-bottom: 0.65rem;
+    }
+    .tool-desc {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+    .tool-bullets {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.95rem;
+    }
+    .tool-bullets li {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 0.16rem 0.5rem;
+      border-radius: 6px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      color: var(--text-secondary);
+    }
+
+    .tool-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding-top: 0.9rem;
+      border-top: 1px dashed var(--glass-border);
+    }
+    .live-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .stat-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      flex-shrink: 0;
+    }
+    .tool-cta {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      white-space: nowrap;
+      transition: transform 0.18s ease;
+    }
+    .tool-card:hover .tool-cta {
+      transform: translateX(3px);
+    }
+
+    /* Bottom Workflow & Utility Strip */
+    .hub-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 1rem 1.25rem;
+      border-radius: 14px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+    }
+    .flow-steps {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+    .flow-chip {
+      padding: 0.24rem 0.6rem;
+      border-radius: 7px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      text-decoration: none;
+      transition: var(--transition-fast);
+    }
+    .flow-chip:hover {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+    .flow-arrow {
+      opacity: 0.5;
+    }
+    .hub-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .hub-note {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      opacity: 0.72;
+    }
+
+    @media (max-width: 960px) {
+      .hub-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+    }
+    @media (max-width: 640px) {
+      .desktop-only { display: none !important; }
+      .insider-main {
+        padding: 1.5rem 0 calc(2.5rem + env(safe-area-inset-bottom, 0px));
+      }
+      .insider-brand img {
+        height: 23px;
+      }
+      .hub-hero {
+        margin-bottom: 1.5rem;
+      }
+      .tool-card {
+        padding: 1.2rem 1.15rem;
+      }
+      .hub-strip {
+        padding: 0.9rem 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Unlisted Top Bar -->
+  <header class="insider-topbar">
+    <div class="container insider-topbar-inner">
+      <div style="display: flex; align-items: center; gap: 0.6rem; min-width: 0;">
+        <a href="index.html" class="insider-brand" title="Open !NVOLUTION Public Homepage">
+          <img src="logos/involution%20band%20logo%20bright.png" alt="!NVOLUTION" class="logo-img">
+        </a>
+        <span class="in-pill accent">// INSIDER_HQ</span>
+        <span class="in-pill desktop-only">🔒 Unlisted Band Tools</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.45rem;">
+        <a href="index.html" class="in-btn" title="Go to Public Band Website">🌐 <span class="desktop-only">Public Site</span></a>
+        <div class="theme-switcher" id="theme-switcher">
+          <button class="theme-btn" data-theme="dark" aria-label="Dark Theme" title="Dark Theme"></button>
+          <button class="theme-btn" data-theme="bright" aria-label="Bright Theme" title="Bright Theme"></button>
+          <button class="theme-btn" data-theme="pink" aria-label="Pink Theme" title="Pink Theme"></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="insider-main">
+    <div class="container">
+
+      <!-- Hero -->
+      <section class="hub-hero">
+        <div class="hub-kicker">⚡ !NVOLUTION INTERNAL WORKSPACE · 9 MEMBERS</div>
+        <h1 class="hub-title">INSIDER HUB</h1>
+        <p class="hub-sub">
+          Everything we use behind the scenes — from scouting trending J-Rock &amp; Anime hits, to rating Covers &amp; Originals, to laying out our brick basement rehearsal studio.
+          <span class="hub-sub-cn">乐队内部工具台：热点雷达 · 选歌打分与原创进度 · 3D 地下室排练房规划</span>
+        </p>
+      </section>
+
+      <!-- 3 Core Tools -->
+      <section class="hub-grid" aria-label="Insider Tools">
+
+        <!-- 1. Trend Radar -->
+        <a href="radar.html" class="tool-card card-radar">
+          <div>
+            <div class="tool-top">
+              <div class="tool-icon">📡</div>
+              <span class="tool-tag">DISCOVERY · CHARTS</span>
+            </div>
+            <h2 class="tool-title">Trend Radar</h2>
+            <div class="tool-title-cn">二次元 &amp; J-Pop 热点趋势雷达</div>
+            <p class="tool-desc">
+              Multi-region chart tracker comparing AU/Overseas vs. Mainland China &amp; TW/HK buzz, with 4D Matrix benchmark comparisons and related track lookup.
+            </p>
+            <ul class="tool-bullets">
+              <li>AU / US / JP / CN / TWHK</li>
+              <li>4D Matrix</li>
+              <li>Daily Auto-Sync</li>
+            </ul>
+          </div>
+          <div class="tool-foot">
+            <span class="live-stat" id="stat-radar"><span class="stat-dot"></span>Live charts &amp; 4D matrix</span>
+            <span class="tool-cta">Open Radar →</span>
+          </div>
+        </a>
+
+        <!-- 2. Band Song Planner -->
+        <a href="planner.html" class="tool-card card-planner">
+          <div>
+            <div class="tool-top">
+              <div class="tool-icon">🎯</div>
+              <span class="tool-tag">VOTING · SETLISTS</span>
+            </div>
+            <h2 class="tool-title">Band Song Planner</h2>
+            <div class="tool-title-cn">选歌打分 · 原创工坊 · 歌单体检</div>
+            <p class="tool-desc">
+              Rate Covers &amp; Originals with 9-member 0–10 Passion scores, track 6-stage Original production with Google Drive links, and validate gig setlists.
+            </p>
+            <ul class="tool-bullets">
+              <li>Covers + Originals</li>
+              <li>Cloud Save</li>
+              <li>Setlist Health</li>
+            </ul>
+          </div>
+          <div class="tool-foot">
+            <span class="live-stat" id="stat-planner"><span class="stat-dot"></span>Covers, Originals &amp; Setlist</span>
+            <span class="tool-cta">Open Planner →</span>
+          </div>
+        </a>
+
+        <!-- 3. Basement Studio 3D -->
+        <a href="studio.html" class="tool-card card-studio">
+          <div>
+            <div class="tool-top">
+              <div class="tool-icon">🎸</div>
+              <span class="tool-tag">3D + 2D · 6.25×4.40m</span>
+            </div>
+            <h2 class="tool-title">Basement Studio 3D</h2>
+            <div class="tool-title-cn">地下室排练房 3D + 2D 交互规划</div>
+            <p class="tool-desc">
+              Drag &amp; rotate Bose S1 Pro+, Black Box Mixer (XR18 + splitter), amps, drums, outlets &amp; colored stage lights with live feedback &amp; doorway checks.
+            </p>
+            <ul class="tool-bullets">
+              <li>WebGL 3D + Blueprint</li>
+              <li>PA Feedback Check</li>
+              <li>Outlets &amp; Lights</li>
+            </ul>
+          </div>
+          <div class="tool-foot">
+            <span class="live-stat" id="stat-studio"><span class="stat-dot"></span>6.25×4.40×2.20m · Ready</span>
+            <span class="tool-cta">Open Studio →</span>
+          </div>
+        </a>
+
+      </section>
+
+      <!-- Workflow & Quick Actions -->
+      <section class="hub-strip">
+        <div class="flow-steps">
+          <strong style="color: var(--text-primary);">WORKFLOW:</strong>
+          <a href="radar.html" class="flow-chip">1. Scout in Radar</a>
+          <span class="flow-arrow">→</span>
+          <a href="planner.html" class="flow-chip">2. Rate &amp; Build Setlist</a>
+          <span class="flow-arrow">→</span>
+          <a href="studio.html" class="flow-chip">3. Stage &amp; Wire in Studio 3D</a>
+        </div>
+        <div class="hub-actions">
+          <button id="btn-copy-hub" class="in-btn" type="button">📋 Copy Insider URL</button>
+          <a href="index.html" class="in-btn primary">🔥 Public Band Site</a>
+        </div>
+      </section>
+
+      <p class="hub-note">
+        // UNLISTED · NOINDEX · NOT LINKED FROM PUBLIC NAVIGATION · SHARE ONLY INSIDE !NVOLUTION DISCORD
+      </p>
+
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      // Theme Switcher (shared with index.html, radar.html, planner.html, studio.html)
+      function applyTheme(theme) {
+        document.body.classList.remove('theme-dark', 'theme-bright', 'theme-pink');
+        document.body.classList.add(`theme-${theme}`);
+        const logo = document.querySelector('.logo-img');
+        if (logo) {
+          if (theme === 'dark') logo.src = 'logos/involution%20band%20logo%20bright.png';
+          else if (theme === 'bright') logo.src = 'logos/involution%20band%20logo%20dark.png';
+          else if (theme === 'pink') logo.src = 'logos/involution%20band%20logo%20pink.png';
+        }
+      }
+
+      const savedTheme = localStorage.getItem('selected-theme') || 'dark';
+      applyTheme(savedTheme);
+      const themeBtns = document.querySelectorAll('#theme-switcher .theme-btn');
+      themeBtns.forEach((btn) => {
+        const t = btn.getAttribute('data-theme');
+        btn.classList.toggle('active', t === savedTheme);
+        btn.addEventListener('click', () => {
+          localStorage.setItem('selected-theme', t);
+          applyTheme(t);
+          themeBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      // Copy Insider URL helper
+      const copyBtn = document.getElementById('btn-copy-hub');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', async () => {
+          const url = window.location.href;
+          try {
+            await navigator.clipboard.writeText(url);
+            copyBtn.textContent = '✅ Copied Insider URL!';
+            setTimeout(() => { copyBtn.textContent = '📋 Copy Insider URL'; }, 2000);
+          } catch (_e) {
+            window.prompt('Copy Insider URL:', url);
+          }
+        });
+      }
+
+      // Softly hydrate live summary pills (fails silently on local file://)
+      async function hydrateStats() {
+        try {
+          const rRes = await fetch('data/radar-snapshot.json', { cache: 'no-store' });
+          if (rRes.ok) {
+            const data = await rRes.json();
+            const count = Array.isArray(data.entities) ? data.entities.length : 0;
+            const dateStr = data.synced_at ? String(data.synced_at).slice(0, 10) : '';
+            const el = document.getElementById('stat-radar');
+            if (el && count) {
+              el.innerHTML = `<span class="stat-dot"></span>${count} tracks${dateStr ? ` · ${dateStr}` : ''}`;
+            }
+          }
+        } catch (_e) {}
+
+        try {
+          const pRes = await fetch('data/band-planner.json', { cache: 'no-store' });
+          if (pRes.ok) {
+            const data = await pRes.json();
+            const cands = Array.isArray(data.candidates) ? data.candidates : [];
+            const originals = cands.filter((c) => c && c.type === 'original').length;
+            const covers = cands.length - originals;
+            const setCount = Array.isArray(data.setlist) ? data.setlist.length : 0;
+            const el = document.getElementById('stat-planner');
+            if (el) {
+              el.innerHTML = `<span class="stat-dot"></span>${covers} covers · ${originals} orig${setCount ? ` · ${setCount} setlist` : ''}`;
+            }
+          }
+        } catch (_e) {}
+
+        try {
+          const raw = localStorage.getItem('involution-basement-studio-v3');
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (saved && Array.isArray(saved.items)) {
+              const el = document.getElementById('stat-studio');
+              if (el) {
+                el.innerHTML = `<span class="stat-dot"></span>Saved layout · ${saved.items.length} items`;
+              }
+            }
+          }
+        } catch (_e) {}
+      }
+
+      hydrateStats();
+    })();
+  </script>
+</body>
+</html>

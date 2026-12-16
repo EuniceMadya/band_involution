@@ -181,6 +181,65 @@
       border-color: var(--error);
       color: var(--error);
     }
+    .pill-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    /* XR18 + MS8V2 Patch Sheet Modal */
+    .patch-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .patch-backdrop.open { display: flex; }
+    .patch-dialog {
+      width: min(860px, 100%);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 1rem 1.15rem 1.2rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .patch-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .patch-table th, .patch-table td {
+      padding: 5px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    .patch-table th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted-foreground);
+      background: var(--background);
+    }
+    .patch-table .num-inp {
+      padding: 0.22rem 0.4rem;
+      font-size: 12px;
+    }
+    @media (max-width: 640px) {
+      .patch-backdrop { padding: 0.35rem; align-items: flex-end; }
+      .patch-dialog { border-radius: 14px 14px 0 0; padding: 0.85rem; }
+      .patch-table .num-inp { font-size: 15px; }
+    }
     .status-pill {
       display: inline-flex;
       align-items: center;
@@ -397,12 +456,15 @@
         <button id="btn-mobile-drawer" class="pill-btn mobile-only" type="button">🧰 Gear</button>
       </div>
 
-      <!-- Named Plans + Cloud Save -->
+      <!-- Named Plans + Undo/Redo + Cloud Save -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <select id="sel-plan" class="num-inp" style="width: auto; max-width: 175px;" title="Switch Studio Plan / 切换布局方案"></select>
+        <button id="btn-undo" class="pill-btn" style="padding: 0.34rem 0.5rem;" type="button" title="Undo (Ctrl+Z / ⌘Z) / 撤回" disabled>↩️</button>
+        <button id="btn-redo" class="pill-btn" style="padding: 0.34rem 0.5rem;" type="button" title="Redo (Ctrl+Y / ⌘⇧Z) / 重做" disabled>↪️</button>
+        <select id="sel-plan" class="num-inp" style="width: auto; max-width: 165px;" title="Switch Studio Plan / 切换布局方案"></select>
         <button id="btn-plan-new" class="pill-btn" style="padding: 0.34rem 0.5rem;" type="button" title="Add New Plan / 新建方案">➕</button>
         <button id="btn-plan-rename" class="pill-btn desktop-only" style="padding: 0.34rem 0.5rem;" type="button" title="Rename Plan / 重命名方案">✏️</button>
         <button id="btn-plan-del" class="pill-btn danger desktop-only" style="padding: 0.34rem 0.5rem;" type="button" title="Delete Plan / 删除方案">🗑</button>
+        <button id="btn-open-patch-top" class="pill-btn desktop-only" type="button" title="XR18 + MS8V2 16-Ch & Aux Patch Sheet / 调音台通道表">🎛️ Patch</button>
         <button id="btn-cloud-save" class="pill-btn primary" type="button" title="Save all plans + current 3D view to GitHub / 保存布局与3D视角到云端">💾 <span class="desktop-only">Save / 保存</span></button>
         <button id="btn-toggle-cloud" class="pill-btn" type="button" title="Cloud Sync, Share Link & Export / 云端设置与导出">⚙</button>
       </div>
@@ -420,6 +482,7 @@
       </div>
       <div class="cloud-row" style="justify-content: space-between;">
         <div class="cloud-row">
+          <button id="btn-open-patch-drawer" class="pill-btn" type="button">🎛️ XR18 Patch Sheet</button>
           <button id="btn-share-url" class="pill-btn" type="button">🔗 Copy Share URL</button>
           <button id="btn-export-png" class="pill-btn" type="button">📸 PNG</button>
           <button id="btn-export-json" class="pill-btn" type="button">📋 Copy JSON</button>
@@ -583,6 +646,12 @@
                 </label>
               </div>
               <div id="lbl-item-amps" class="text-xs font-mono text-[var(--muted-foreground)]"></div>
+              <!-- Manual Power Board Assignment & Battery Mode -->
+              <div id="power-assign-box" class="space-y-1.5 pt-2 border-t border-[var(--border)]" style="display: none;">
+                <label class="block text-xs text-[var(--muted-foreground)]">🔌 Plug Into / 接入排插或电池
+                  <select id="inp-power-src" class="num-inp mt-0.5"></select>
+                </label>
+              </div>
               <!-- Component Color Picker + Quick Swatches -->
               <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
                 <div class="flex items-center justify-between gap-2">
@@ -595,9 +664,39 @@
                 </div>
                 <div id="color-swatches" class="flex items-center gap-1.5 flex-wrap"></div>
               </div>
-              <!-- PA-Specific Mount & Stand Height Controls (Floor default; optional Tripod) -->
+              <!-- Power Strip / Extension Cord Anchor Controls -->
+              <div id="strip-specific-box" class="space-y-2 pt-2 border-t border-[var(--border)]" style="display: none;">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold">🔌 Power Board &amp; Cable Anchors / 排插走线锚点</span>
+                  <span id="lbl-strip-sockets" class="text-xs font-mono text-[var(--muted-foreground)]">0/6 plugs</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <label class="text-xs text-[var(--muted-foreground)]" style="flex: 0 0 84px;">Sockets 孔数
+                    <input id="inp-strip-sockets" type="number" min="2" max="16" step="1" class="num-inp mt-0.5" />
+                  </label>
+                  <button id="btn-anchor-add" class="pill-btn flex-1 justify-center" style="margin-top: 14px;" type="button" title="Insert a draggable waypoint on this extension cord / 增加一个可拖弯锚点">➕ Anchor 锚点</button>
+                  <button id="btn-anchor-wall" class="pill-btn flex-1 justify-center" style="margin-top: 14px;" type="button" title="Auto-route 90° along walls through Front Doorway / 一键自动贴墙拐弯">🧱 Wall-Hug</button>
+                </div>
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-xs text-[var(--muted-foreground)]">2D: drag yellow dots · click <strong>+</strong> to bend · right-click to remove</span>
+                  <button id="btn-anchor-clear" class="pill-btn danger" style="padding: 1px 6px;" type="button" title="Clear custom anchors / 清空锚点">✕</button>
+                </div>
+                <div id="anchor-list" class="pwr-list" style="max-height: 82px;"></div>
+              </div>
+              <!-- Mixer-Specific XR18 + Alctron MS8V2 Channel Patch Preview -->
+              <div id="mixer-specific-box" class="space-y-2 pt-2 border-t border-[var(--border)]" style="display: none;">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold">🎛️ XR18 + MS8V2 Patch / 通道接线表</span>
+                  <button id="btn-open-patch-insp" class="pill-btn primary" style="padding: 2px 8px;" type="button">Edit 16-Ch</button>
+                </div>
+                <div id="mixer-patch-mini" class="pwr-list" style="max-height: 120px;"></div>
+              </div>
+              <!-- PA-Specific Mount & Stand Height Controls (Floor default; optional Tripod + Battery Toggle) -->
               <div id="pa-specific-box" class="space-y-2 pt-2 border-t border-[var(--border)]" style="display: none;">
-                <div class="text-xs font-semibold">🔊 PA Placement / 音箱摆放</div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold">🔊 PA Placement / 音箱摆放</span>
+                  <button id="btn-pa-battery" class="pill-btn" style="padding: 2px 7px;" type="button" title="Toggle Bose S1 Pro+ built-in battery mode (0W / frees 1 outlet)">🔋 Battery</button>
+                </div>
                 <div class="grid grid-cols-2 gap-1.5">
                   <button id="btn-pa-floor" class="pill-btn justify-center active" type="button">📦 On Floor 落地</button>
                   <button id="btn-pa-tripod" class="pill-btn justify-center" type="button">🗼 Tripod 立架</button>
@@ -629,6 +728,8 @@
               <button class="gear-add-btn" data-add="drums" type="button">🥁 E-Drum Kit</button>
               <button class="gear-add-btn" data-add="guitar" type="button">🎸 Guitar Amp</button>
               <button class="gear-add-btn" data-add="bass" type="button">🎸 Bass Amp</button>
+              <button class="gear-add-btn" data-add="amp" type="button">🔊 Combo Amp (第3音箱)</button>
+              <button class="gear-add-btn" data-add="pedal" type="button">🎛️ FX Pedal 效果器</button>
               <button class="gear-add-btn" data-add="sofa" type="button">🛋️ Sofa / 沙发</button>
               <button class="gear-add-btn" data-add="rug" type="button">🟫 Persian Rug</button>
               <button class="gear-add-btn" data-add="basstrap" type="button">🧱 Bass Trap</button>
@@ -662,9 +763,66 @@
     </div>
   </div>
 
+  <!-- XR18 + Alctron MS8V2 16-Channel Input & 6-Aux Patch Sheet Modal -->
+  <div id="patch-modal" class="patch-backdrop" role="dialog" aria-modal="true" aria-labelledby="patch-modal-title">
+    <div class="patch-dialog">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h2 id="patch-modal-title" class="font-bold text-sm">🎛️ Black Box Mixer — Behringer XR18 + Alctron MS8V2 Patch Sheet</h2>
+          <div class="text-xs text-[var(--muted-foreground)]">Saved per Plan in GitHub Cloud (<code>data/studio-layout.json</code>) · Click 💾 Save after editing / 随当前方案同步云端</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-patch-copy" class="pill-btn" type="button">📋 Copy for Discord</button>
+          <button id="btn-patch-reset" class="pill-btn" type="button">↺ Default</button>
+          <button id="btn-patch-close" class="pill-btn primary" type="button">✕ Done</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+        <div class="card-box space-y-1.5">
+          <div class="text-xs font-bold uppercase tracking-wide text-[var(--muted-foreground)]">🔊 Main Outputs &amp; Aux 1–6 (IEM / Monitors)</div>
+          <label class="block text-xs text-[var(--muted-foreground)]">Main L / R Output
+            <input id="patch-mains" type="text" class="num-inp mt-0.5" placeholder="Bose S1 Pro+ L &amp; R" />
+          </label>
+          <table class="patch-table">
+            <thead><tr><th style="width:54px;">Bus</th><th>Musician / IEM Feed</th><th>Notes</th></tr></thead>
+            <tbody id="patch-aux-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="card-box space-y-1.5">
+          <div class="text-xs font-bold uppercase tracking-wide text-[var(--muted-foreground)]">🔀 Alctron MS8V2 (8-Ch Splitter) Guide</div>
+          <div class="text-xs text-[var(--muted-foreground)]" style="line-height: 1.55;">
+            Tick <strong>MS8V2</strong> on up to 8 inputs that pass through the 8-to-16 passive splitter (Direct Out → FOH / House snake; Link Out → XR18 IEM mix).<br/>
+            勾上 <strong>MS8V2</strong> 标明哪 8 路经过分线器（演出直接分给调音台 FOH + 乐队 XR18 耳返）。
+          </div>
+          <div id="patch-split-summary" class="text-xs font-mono" style="color: #38bdf8;"></div>
+        </div>
+      </div>
+
+      <div class="card-box space-y-1.5">
+        <div class="text-xs font-bold uppercase tracking-wide text-[var(--muted-foreground)]">🎙️ XR18 Inputs CH 1 – CH 16</div>
+        <div style="overflow-x: auto;">
+          <table class="patch-table">
+            <thead>
+              <tr>
+                <th style="width:46px;">CH</th>
+                <th style="min-width:170px;">Source / Musician</th>
+                <th style="width:68px;">MS8V2</th>
+                <th style="width:52px;">48V</th>
+                <th style="min-width:150px;">Connection / Notes</th>
+              </tr>
+            </thead>
+            <tbody id="patch-in-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
   (() => {
-    const STORAGE_KEY = 'involution-basement-studio-v4';
+    const STORAGE_KEY = 'involution-basement-studio-v6';
     const STORAGE_WORKER_URL = 'involution-planner-worker-url';
     const STORAGE_BAND_PIN = 'involution-planner-band-pin';
     const STORAGE_AUTHOR = 'involution-planner-author';
@@ -701,13 +859,63 @@
     const DEFAULT_POWER = { voltage: 230, breakerAmps: 10, gaugeMm2: 1.5 };
     const DEFAULT_CAM = { yaw: 0.0, pitch: 0.14, dist: 4.22, tx: 3.125, ty: 0.92, tz: 1.584 };
 
+    function makeDefaultMixerPatch() {
+      return {
+        mains: 'Bose S1 Pro+ L & R (Main L/R XLR)',
+        inputs: [
+          { ch: 1,  name: 'Eunice · Vocal 1',      split: true,  phantom: false, notes: 'Dynamic Mic → MS8V2 #1' },
+          { ch: 2,  name: 'Gloria · Vocal 2',      split: true,  phantom: false, notes: 'Dynamic Mic → MS8V2 #2' },
+          { ch: 3,  name: 'Chloe · Vocal 3',       split: true,  phantom: false, notes: 'Dynamic Mic → MS8V2 #3' },
+          { ch: 4,  name: 'Lina · Violin 1',       split: true,  phantom: false, notes: 'Pickup/DI → MS8V2 #4' },
+          { ch: 5,  name: 'Icy · Violin 2',        split: true,  phantom: false, notes: 'Pickup/DI → MS8V2 #5' },
+          { ch: 6,  name: 'Justin · Keys L',       split: true,  phantom: false, notes: 'Stereo DI L → MS8V2 #6' },
+          { ch: 7,  name: 'Justin · Keys R',       split: true,  phantom: false, notes: 'Stereo DI R → MS8V2 #7' },
+          { ch: 8,  name: 'Donggua · E-Drums L',   split: true,  phantom: false, notes: 'Module Out L → MS8V2 #8' },
+          { ch: 9,  name: 'Donggua · E-Drums R',   split: false, phantom: false, notes: 'Module Out R → XR18 Direct' },
+          { ch: 10, name: 'Rynaldo · Guitar',      split: false, phantom: false, notes: 'FX Pedal / Amp Line Out' },
+          { ch: 11, name: 'Rei · Bass',            split: false, phantom: false, notes: 'Bass DI / FX Out' },
+          { ch: 12, name: 'Backing / Click L',     split: false, phantom: false, notes: 'Laptop / iPad L' },
+          { ch: 13, name: 'Backing / Click R',     split: false, phantom: false, notes: 'Laptop / iPad R' },
+          { ch: 14, name: '',                      split: false, phantom: false, notes: 'Spare' },
+          { ch: 15, name: '',                      split: false, phantom: false, notes: 'Spare' },
+          { ch: 16, name: '',                      split: false, phantom: false, notes: 'Spare / Talkback' },
+        ],
+        auxes: [
+          { aux: 'Aux 1', name: 'Eunice (Vocals)',        notes: 'IEM / Monitor' },
+          { aux: 'Aux 2', name: 'Gloria & Chloe (Vocals)', notes: 'IEM / Monitor' },
+          { aux: 'Aux 3', name: 'Lina & Icy (Violins)',   notes: 'IEM / Monitor' },
+          { aux: 'Aux 4', name: 'Donggua (Drums + Click)', notes: 'IEM w/ Click' },
+          { aux: 'Aux 5', name: 'Rynaldo & Rei (Gtr/Bass)', notes: 'IEM / Monitor' },
+          { aux: 'Aux 6', name: 'Justin (Keys)',          notes: 'IEM / Monitor' },
+        ],
+      };
+    }
+
+    function cloneMixerPatch(p) {
+      const base = makeDefaultMixerPatch();
+      if (!p || typeof p !== 'object') return base;
+      return {
+        mains: typeof p.mains === 'string' ? p.mains : base.mains,
+        inputs: base.inputs.map((def, idx) => {
+          const src = Array.isArray(p.inputs) ? (p.inputs.find((x) => x && Number(x.ch) === def.ch) || p.inputs[idx]) : null;
+          return src ? { ch: def.ch, name: String(src.name || ''), split: Boolean(src.split), phantom: Boolean(src.phantom), notes: String(src.notes || '') } : { ...def };
+        }),
+        auxes: base.auxes.map((def, idx) => {
+          const src = Array.isArray(p.auxes) ? p.auxes[idx] : null;
+          return src ? { aux: def.aux, name: String(src.name || ''), notes: String(src.notes || '') } : { ...def };
+        }),
+      };
+    }
+
+    const POWERABLE_KINDS = new Set(['pa', 'monitor', 'mixer', 'keys', 'drums', 'guitar', 'bass', 'amp', 'pedal', 'lamp', 'stage_light', 'led_bar']);
+
     // Item Catalog Templates (real-world dimensions in meters + realistic AC power draw in Watts)
     const CATALOG = {
       pa:          { kind: 'pa',          label: 'Bose S1 Pro+',     w: 0.24, d: 0.28, h: 0.33, mount: 'floor', standH: 1.15, color: '#1b1d21', badge: '🔊', watts: 150 },
       monitor:     { kind: 'monitor',     label: 'Studio Monitor',   w: 0.24, d: 0.28, h: 0.36, mount: 'floor', standH: 1.05, color: '#2d3138', badge: '🔈', watts: 80 },
       mixer:       { kind: 'mixer',       label: 'Mixer',            w: 0.54, d: 0.48, h: 0.36, color: '#141619', badge: '⬛', watts: 45 },
       outlet:      { kind: 'outlet',      label: 'Power Outlet',     w: 0.18, d: 0.14, h: 0.42, color: '#facc15', badge: '⚡', watts: 0 },
-      powerstrip:  { kind: 'powerstrip',  label: 'Power Board',      w: 0.36, d: 0.12, h: 0.05, color: '#facc15', badge: '🔌', watts: 0 },
+      powerstrip:  { kind: 'powerstrip',  label: 'Power Board',      w: 0.36, d: 0.12, h: 0.05, color: '#facc15', badge: '🔌', watts: 0, sockets: 6 },
       lamp:        { kind: 'lamp',        label: 'Floor Lamp',       w: 0.34, d: 0.34, h: 1.65, color: '#fbbf24', badge: '💡', watts: 40 },
       stage_light: { kind: 'stage_light', label: 'Stage Wash LED',   w: 0.24, d: 0.24, h: 0.22, color: '#ef4444', badge: '🔦', watts: 60 },
       led_bar:     { kind: 'led_bar',     label: 'LED Light Bar',    w: 0.16, d: 0.16, h: 1.38, color: '#38bdf8', badge: '✨', watts: 35 },
@@ -715,8 +923,10 @@
       violin:      { kind: 'violin',      label: 'Violinist',        w: 0.68, d: 0.72, h: 1.18, color: '#c86d2a', badge: '🎻', watts: 0 },
       keys:        { kind: 'keys',        label: '88-Key Keyboard',  w: 1.42, d: 0.86, h: 0.92, color: '#232730', badge: '🎹', watts: 35 },
       drums:       { kind: 'drums',       label: 'E-Drum Kit',       w: 1.55, d: 1.30, h: 1.25, color: '#0284c7', badge: '🥁', watts: 25 },
-      guitar:      { kind: 'guitar',      label: 'Guitar Amp + FX',  w: 0.80, d: 0.92, h: 0.72, color: '#c96a2b', badge: '🎸', watts: 225 },
-      bass:        { kind: 'bass',        label: 'Bass Amp + Rig',   w: 0.68, d: 0.62, h: 0.88, color: '#8c321b', badge: '🎸', watts: 300 },
+      guitar:      { kind: 'guitar',      label: 'Guitar Amp',       w: 0.78, d: 0.62, h: 0.72, color: '#c96a2b', badge: '🎸', watts: 200 },
+      bass:        { kind: 'bass',        label: 'Bass Amp',         w: 0.68, d: 0.62, h: 0.88, color: '#8c321b', badge: '🎸', watts: 300 },
+      amp:         { kind: 'amp',         label: 'Combo Amp',        w: 0.52, d: 0.34, h: 0.48, color: '#27272a', badge: '🔊', watts: 120 },
+      pedal:       { kind: 'pedal',       label: 'FX Pedalboard',    w: 0.52, d: 0.28, h: 0.08, color: '#0ea5e9', badge: '🎛️', watts: 25 },
       sofa:        { kind: 'sofa',        label: 'Sofa / Couch',     w: 1.65, d: 0.82, h: 0.78, color: '#475569', badge: '🛋️', watts: 0 },
       rug:         { kind: 'rug',         label: 'Persian Rug',      w: 1.90, d: 1.35, h: 0.015, rugStyle: 'persian', color: '#f5e6d8', badge: '🟫', watts: 0 },
       basstrap:    { kind: 'basstrap',    label: 'Corner Bass Trap', w: 0.36, d: 0.36, h: 1.45, color: '#374151', badge: '🧱', watts: 0 },
@@ -741,11 +951,53 @@
         color: overrides.color || tpl.color,
         badge: overrides.badge || tpl.badge,
         watts: overrides.watts ?? tpl.watts ?? 0,
+        powerSource: overrides.powerSource || 'auto',
+        sockets: overrides.sockets ?? tpl.sockets ?? (tpl.kind === 'powerstrip' ? 6 : undefined),
+        anchors: Array.isArray(overrides.anchors) ? overrides.anchors.map((a) => ({ x: Number(a.x), z: Number(a.z) })) : (tpl.kind === 'powerstrip' ? [] : undefined),
       };
+    }
+
+    function computeWallHugAnchors(outlet, strip, room = state.room) {
+      const { w: W, d: D, doorW } = room;
+      const doorJambX = Number((W / 2 - doorW / 2 + 0.08).toFixed(2));
+      const ox = Number(outlet.x.toFixed(2));
+      const oz = Number(outlet.z.toFixed(2));
+      const sx = Number(strip.x.toFixed(2));
+      const sz = Number(strip.z.toFixed(2));
+      const crosses = (oz > D && sz <= D) || (oz <= D && sz > D);
+      if (!crosses) {
+        // Simple 90-degree corner bend along nearest wall
+        return [{ x: ox, z: sz }];
+      }
+      if (oz > D) {
+        // Front Room outlet -> hug left wall up -> turn to Front Doorway left jamb -> pass through -> hug front dividing wall -> turn up nearest side wall!
+        const pts = [
+          { x: ox, z: Number((D + 0.18).toFixed(2)) },
+          { x: doorJambX, z: Number((D + 0.18).toFixed(2)) },
+          { x: doorJambX, z: Number((D - 0.16).toFixed(2)) },
+        ];
+        if (Math.abs(sx - doorJambX) > 0.25 && sz < D - 0.30) {
+          const wallX = sx < W * 0.5 ? Math.min(sx, 0.22) : Math.max(sx, W - 0.22);
+          pts.push({ x: Number(wallX.toFixed(2)), z: Number((D - 0.16).toFixed(2)) });
+          if (Math.abs(sx - wallX) > 0.2) pts.push({ x: Number(wallX.toFixed(2)), z: sz });
+        } else if (Math.abs(sx - doorJambX) > 0.25) {
+          pts.push({ x: sx, z: Number((D - 0.16).toFixed(2)) });
+        }
+        return pts;
+      }
+      return [
+        { x: doorJambX, z: Number((D - 0.16).toFixed(2)) },
+        { x: doorJambX, z: Number((D + 0.18).toFixed(2)) },
+        { x: sx, z: Number((D + 0.18).toFixed(2)) },
+      ];
     }
 
     function buildDefaultItems(room = DEFAULT_ROOM) {
       const totalD = (room.d || 4.40) + (room.adjD || 4.40);
+      const outletZ = Number((totalD - 0.16).toFixed(2));
+      const outletObj = { x: 0.12, z: outletZ };
+      const leftBoardPos = { x: 0.24, z: 3.55 };
+      const rightBoardPos = { x: 5.92, z: 3.72 };
       return [
         // Rugs (floor layer)
         mkItem('rug', 1.05, 3.00, 0, { id: 'rug-keys',   label: 'Keys Rug',   w: 1.55, d: 2.05, rugStyle: 'persian', color: '#f5e6d8' }),
@@ -754,13 +1006,19 @@
         mkItem('rug', 3.12, 3.25, 0, { id: 'rug-vocals', label: 'Vocals Rug', w: 2.55, d: 1.10, rugStyle: 'persian', color: '#f5e6d8' }),
         mkItem('rug', 5.38, 2.95, 0, { id: 'mat-amps',   label: 'Amp Mat',    w: 1.45, d: 1.95, rugStyle: 'dark',    color: '#9ca3af' }),
 
-        // Band Gear matching the uploaded basement photo
-        mkItem('keys',   0.92, 2.85, 78,  { id: 'keys-1',  label: 'Justin · Keys' }),
-        mkItem('violin', 1.38, 0.92, 18,  { id: 'vln-1',   label: 'Lina · Violin 1' }),
-        mkItem('violin', 2.18, 0.92, -14, { id: 'vln-2',   label: 'Icy · Violin 2' }),
-        mkItem('drums',  4.58, 1.02, -22, { id: 'drums-1', label: 'Donggua · E-Drums' }),
-        mkItem('bass',   5.62, 1.98, -88, { id: 'bass-1',  label: 'Rei · Bass' }),
-        mkItem('guitar', 5.45, 3.18, -96, { id: 'gtr-1',   label: 'Rynaldo · Guitar' }),
+        // Band Gear: 3 Amps (Guitar, Bass, Keys Amp) + 3 FX Pedalboards + Keyboard + E-Drums + Violins + 3 Vocals!
+        mkItem('keys',   0.98, 2.85, 78,  { id: 'keys-1',  label: 'Justin · Keys',      watts: 35 }),
+        mkItem('amp',    0.34, 2.55, 82,  { id: 'amp-3',   label: 'Keys Amp (#3)',      watts: 120 }),
+        mkItem('violin', 1.38, 0.92, 18,  { id: 'vln-1',   label: 'Lina · Violin 1',    watts: 0 }),
+        mkItem('violin', 2.18, 0.92, -14, { id: 'vln-2',   label: 'Icy · Violin 2',     watts: 0 }),
+        mkItem('drums',  4.58, 1.02, -22, { id: 'drums-1', label: 'Donggua · E-Drums',  watts: 25 }),
+        mkItem('bass',   5.66, 1.98, -88, { id: 'bass-1',  label: 'Rei · Bass Amp',     watts: 300 }),
+        mkItem('guitar', 5.66, 3.18, -94, { id: 'gtr-1',   label: 'Rynaldo · Guitar Amp', watts: 200 }),
+
+        // 3× Independent FX Pedalboards (powered!)
+        mkItem('pedal',  4.86, 3.22, -90, { id: 'fx-1',    label: 'FX Pedal #1 (Guitar)', watts: 25, color: '#0ea5e9' }),
+        mkItem('pedal',  4.86, 2.22, -90, { id: 'fx-2',    label: 'FX Pedal #2 (Bass)',   watts: 20, color: '#8b5cf6' }),
+        mkItem('pedal',  1.65, 1.65, 10,  { id: 'fx-3',    label: 'FX Pedal #3',          watts: 20, color: '#10b981' }),
 
         // 3 Female Vocalists (Front Doorway directly behind/front of vocalists -> Front Adjacent Room)
         mkItem('vocal',  2.28, 3.18, 165, { id: 'voc-1',   label: 'Eunice · Vocal 1' }),
@@ -768,15 +1026,21 @@
         mkItem('vocal',  3.96, 3.18, -165,{ id: 'voc-3',   label: 'Chloe · Vocal 3' }),
 
         // Black Box Mixer (XR18 + 8-16 splitter) + Dual Bose S1 Pro+ on floor
-        mkItem('mixer',  5.68, 1.18, -90, { id: 'xr18-1',  label: 'Mixer' }),
-        mkItem('pa',     0.42, 1.68, 66,  { id: 'pa-l',    label: 'Bose S1 Pro+ L', mount: 'floor', standH: 1.15 }),
-        mkItem('pa',     5.80, 0.42, -142,{ id: 'pa-r',    label: 'Bose S1 Pro+ R', mount: 'floor', standH: 1.15 }),
+        mkItem('mixer',  5.68, 1.18, -90, { id: 'xr18-1',  label: 'Mixer',              watts: 45 }),
+        mkItem('pa',     0.42, 1.68, 66,  { id: 'pa-l',    label: 'Bose S1 Pro+ L', mount: 'floor', standH: 1.15, watts: 150 }),
+        mkItem('pa',     5.80, 0.42, -142,{ id: 'pa-r',    label: 'Bose S1 Pro+ R', mount: 'floor', standH: 1.15, watts: 150 }),
 
-        // NO wall outlets inside Rehearsal Room!
-        // Main Power Board inside Rehearsal Room fed via extension cord through Front Doorway
-        mkItem('powerstrip', 4.45, 3.98, 0, { id: 'pwr-strip-1', label: 'Main Power Board' }),
-        // Wall Outlet in bottom-left corner of Singers-side Front Adjacent Room!
-        mkItem('outlet', 0.12, Number((totalD - 0.16).toFixed(2)), 90, { id: 'pwr-front-1', label: 'Front Room Outlet 230V' }),
+        // 2× Power Boards inside Rehearsal Room (with wall-hugging draggable cable anchors!)
+        mkItem('powerstrip', leftBoardPos.x, leftBoardPos.z, 90, {
+          id: 'pwr-strip-l', label: 'Left Power Board (6-way)', sockets: 6,
+          anchors: computeWallHugAnchors(outletObj, leftBoardPos, room),
+        }),
+        mkItem('powerstrip', rightBoardPos.x, rightBoardPos.z, -90, {
+          id: 'pwr-strip-r', label: 'Right Power Board (8-way)', sockets: 8,
+          anchors: computeWallHugAnchors(outletObj, rightBoardPos, room),
+        }),
+        // Wall Outlet in bottom-left corner of Singers-side Front Adjacent Room (AU 230V Dual GPO)!
+        mkItem('outlet', outletObj.x, outletObj.z, 90, { id: 'pwr-front-1', label: 'Front Room Outlet 230V' }),
       ];
     }
 
@@ -789,6 +1053,7 @@
         room: { ...DEFAULT_ROOM },
         power: { ...DEFAULT_POWER },
         cam: { ...DEFAULT_CAM },
+        mixerPatch: makeDefaultMixerPatch(),
         lightsOn: true,
         showFrontWall: false,
         items: buildDefaultItems(DEFAULT_ROOM),
@@ -799,6 +1064,7 @@
       const room = { ...DEFAULT_ROOM, ...(p && p.room ? p.room : {}) };
       const power = { ...DEFAULT_POWER, ...(p && p.power ? p.power : {}) };
       const cam = { ...DEFAULT_CAM, ...(p && p.cam ? p.cam : {}) };
+      const mixerPatch = cloneMixerPatch(p && p.mixerPatch);
       const rawItems = p && Array.isArray(p.items) && p.items.length ? p.items : buildDefaultItems(room);
       const items = rawItems.map((it) => {
         const tpl = CATALOG[it.kind] || CATALOG.pa;
@@ -806,6 +1072,11 @@
           ...tpl,
           ...it,
           watts: it.watts !== undefined && it.watts !== null ? Number(it.watts) || 0 : (tpl.watts || 0),
+          powerSource: it.powerSource || 'auto',
+          sockets: it.kind === 'powerstrip' ? (Number(it.sockets) || 6) : it.sockets,
+          anchors: it.kind === 'powerstrip'
+            ? (Array.isArray(it.anchors) ? it.anchors.map((a) => ({ x: Number(a.x), z: Number(a.z) })) : [])
+            : it.anchors,
         };
       });
       return {
@@ -816,6 +1087,7 @@
         room,
         power,
         cam,
+        mixerPatch,
         lightsOn: p && typeof p.lightsOn === 'boolean' ? p.lightsOn : true,
         showFrontWall: p && typeof p.showFrontWall === 'boolean' ? p.showFrontWall : false,
         items,
@@ -828,7 +1100,11 @@
       activePlanId: initialPlan.id,
       room: { ...initialPlan.room },
       power: { ...initialPlan.power },
-      items: initialPlan.items.map((x) => ({ ...x })),
+      mixerPatch: cloneMixerPatch(initialPlan.mixerPatch),
+      items: initialPlan.items.map((x) => ({
+        ...x,
+        anchors: Array.isArray(x.anchors) ? x.anchors.map((a) => ({ ...a })) : x.anchors,
+      })),
       selectedId: 'pa-l',
       view: window.innerWidth <= 860 ? '3d' : 'split',
       overlays: { power: true, feedback: true, violin: true, cables: false, snap: true },
@@ -864,11 +1140,84 @@
       nextUid = Math.max(nextUid, mx + 1);
     }
 
+    // --- Undo / Redo History Engine (35-step deep snapshots) ---
+    const undoStack = [];
+    const redoStack = [];
+    const MAX_HISTORY = 35;
+    let renderPatchModalRef = null;
+
+    function snapshotWorkspace() {
+      return {
+        room: { ...state.room },
+        power: { ...state.power },
+        mixerPatch: cloneMixerPatch(state.mixerPatch),
+        selectedId: state.selectedId,
+        items: state.items.map((x) => ({
+          ...x,
+          anchors: Array.isArray(x.anchors) ? x.anchors.map((a) => ({ x: Number(a.x), z: Number(a.z) })) : x.anchors,
+        })),
+      };
+    }
+
+    function syncUndoButtons() {
+      const bu = document.getElementById('btn-undo');
+      const br = document.getElementById('btn-redo');
+      if (bu) bu.disabled = undoStack.length === 0;
+      if (br) br.disabled = redoStack.length === 0;
+    }
+
+    function pushUndo(customSnap = null) {
+      undoStack.push(customSnap || snapshotWorkspace());
+      if (undoStack.length > MAX_HISTORY) undoStack.shift();
+      redoStack.length = 0;
+      syncUndoButtons();
+    }
+
+    function clearUndoHistory() {
+      undoStack.length = 0;
+      redoStack.length = 0;
+      syncUndoButtons();
+    }
+
+    function restoreSnapshot(snap) {
+      if (!snap) return;
+      state.room = { ...DEFAULT_ROOM, ...snap.room };
+      state.power = { ...DEFAULT_POWER, ...snap.power };
+      state.mixerPatch = cloneMixerPatch(snap.mixerPatch);
+      state.items = snap.items.map((x) => ({
+        ...x,
+        anchors: Array.isArray(x.anchors) ? x.anchors.map((a) => ({ x: Number(a.x), z: Number(a.z) })) : x.anchors,
+      }));
+      state.selectedId = state.items.some((x) => x.id === snap.selectedId) ? snap.selectedId : (state.items[0]?.id || null);
+      syncRoomAndPowerInputs();
+      if (renderPatchModalRef && document.getElementById('patch-modal')?.classList.contains('open')) renderPatchModalRef();
+      fullUpdate(true);
+    }
+
+    function doUndo() {
+      if (!undoStack.length) return;
+      redoStack.push(snapshotWorkspace());
+      const prev = undoStack.pop();
+      syncUndoButtons();
+      restoreSnapshot(prev);
+      showToast('↩️ Undid last change / 已撤回上一步');
+    }
+
+    function doRedo() {
+      if (!redoStack.length) return;
+      undoStack.push(snapshotWorkspace());
+      const next = redoStack.pop();
+      syncUndoButtons();
+      restoreSnapshot(next);
+      showToast('↪️ Redid change / 已重做');
+    }
+
     function captureActivePlan() {
       const p = getActivePlan();
       if (!p) return;
       p.room = { ...state.room };
       p.power = { ...state.power };
+      p.mixerPatch = cloneMixerPatch(state.mixerPatch);
       p.cam = {
         yaw: Number(state.cam.yaw.toFixed(4)),
         pitch: Number(state.cam.pitch.toFixed(4)),
@@ -879,7 +1228,10 @@
       };
       p.lightsOn = state.lightsOn;
       p.showFrontWall = state.showFrontWall;
-      p.items = state.items.map((x) => ({ ...x }));
+      p.items = state.items.map((x) => ({
+        ...x,
+        anchors: Array.isArray(x.anchors) ? x.anchors.map((a) => ({ x: Number(a.x), z: Number(a.z) })) : x.anchors,
+      }));
       p.updated_at = new Date().toISOString();
       p.updated_by = state.authorId || 'band';
     }
@@ -890,7 +1242,11 @@
       state.activePlanId = p.id;
       state.room = { ...DEFAULT_ROOM, ...p.room };
       state.power = { ...DEFAULT_POWER, ...p.power };
-      state.items = (p.items || []).map((x) => ({ ...x }));
+      state.mixerPatch = cloneMixerPatch(p.mixerPatch);
+      state.items = (p.items || []).map((x) => ({
+        ...x,
+        anchors: Array.isArray(x.anchors) ? x.anchors.map((a) => ({ x: Number(a.x), z: Number(a.z) })) : x.anchors,
+      }));
       state.lightsOn = typeof p.lightsOn === 'boolean' ? p.lightsOn : true;
       state.showFrontWall = typeof p.showFrontWall === 'boolean' ? p.showFrontWall : false;
       state.selectedId = state.items.find((x) => x.kind === 'pa')?.id || state.items[0]?.id || null;
@@ -901,6 +1257,7 @@
       if (bl) bl.classList.toggle('active', state.lightsOn);
       const bf = document.getElementById('btn-frontwall');
       if (bf) bf.classList.toggle('active', state.showFrontWall);
+      clearUndoHistory();
       syncPlanSelector();
       syncRoomAndPowerInputs();
     }
@@ -908,7 +1265,7 @@
     function buildEnvelope() {
       captureActivePlan();
       return {
-        v: 4,
+        v: 6,
         updated_at: new Date().toISOString(),
         updated_by: state.authorId || 'band',
         activePlanId: state.activePlanId,
@@ -1117,7 +1474,8 @@
         id: 'virtual-outlet', label: 'Front Room Corner Outlet', x: 0.12, z: totalD - 0.16,
       };
       const strips = state.items.filter((i) => i.kind === 'powerstrip');
-      const powered = state.items.filter((i) => (Number(i.watts) || 0) > 0);
+      const batteryDevices = state.items.filter((i) => i.powerSource === 'battery');
+      const powered = state.items.filter((i) => (Number(i.watts) || 0) > 0 && i.powerSource !== 'battery');
 
       // Doorway left-jamb pass-through point (hugs door edge to reduce tripping hazard!)
       const doorJambX = W / 2 - doorW / 2 + 0.08;
@@ -1152,28 +1510,45 @@
         return s * 1.08; // +8% real-world floor/corner slack
       };
 
-      // Main extension lead runs: Outlet -> each Power Board (or directly to nearest gear if no Power Board)
+      // Main extension lead runs: Outlet -> each Power Board (respects user-draggable anchors!)
       const mainRuns = [];
       if (strips.length) {
         strips.forEach((st) => {
-          const pts = routeBetween(primaryOutlet, st);
-          mainRuns.push({ from: primaryOutlet, to: st, pts, len: pathLen(pts) });
+          const customAnchors = Array.isArray(st.anchors) ? st.anchors : [];
+          const pts = customAnchors.length
+            ? [{ x: primaryOutlet.x, z: primaryOutlet.z }, ...customAnchors.map((a) => ({ x: a.x, z: a.z })), { x: st.x, z: st.z }]
+            : routeBetween(primaryOutlet, st);
+          mainRuns.push({ from: primaryOutlet, to: st, strip: st, pts, len: pathLen(pts), hasCustomAnchors: customAnchors.length > 0 });
         });
       } else if (powered.length) {
         const furthest = powered.reduce((best, it) => (pathLen(routeBetween(primaryOutlet, it)) > pathLen(routeBetween(primaryOutlet, best)) ? it : best), powered[0]);
         const pts = routeBetween(primaryOutlet, furthest);
-        mainRuns.push({ from: primaryOutlet, to: furthest, pts, len: pathLen(pts) });
+        mainRuns.push({ from: primaryOutlet, to: furthest, strip: null, pts, len: pathLen(pts), hasCustomAnchors: false });
       }
 
-      // Branch runs: Nearest Power Board -> each Powered Gear item
+      // Branch runs: Manual Power Board (if selected) or Nearest Power Board -> each Plugged Gear item!
       const branchRuns = [];
+      const stripUsage = new Map();
+      strips.forEach((st) => stripUsage.set(st.id, { strip: st, count: 0, watts: 0, capacity: Number(st.sockets) || 6 }));
       powered.forEach((dev) => {
-        const src = strips.length
-          ? strips.reduce((best, st) => (Math.hypot(dev.x - st.x, dev.z - st.z) < Math.hypot(dev.x - best.x, dev.z - best.z) ? st : best), strips[0])
-          : primaryOutlet;
+        const manualBoard = dev.powerSource && dev.powerSource !== 'auto'
+          ? strips.find((st) => st.id === dev.powerSource)
+          : null;
+        const src = manualBoard
+          || (strips.length
+            ? strips.reduce((best, st) => (Math.hypot(dev.x - st.x, dev.z - st.z) < Math.hypot(dev.x - best.x, dev.z - best.z) ? st : best), strips[0])
+            : primaryOutlet);
         const pts = routeBetween(src, dev);
-        branchRuns.push({ from: src, to: dev, pts, len: pathLen(pts), watts: Number(dev.watts) || 0 });
+        branchRuns.push({ from: src, to: dev, pts, len: pathLen(pts), watts: Number(dev.watts) || 0, manual: Boolean(manualBoard) });
+        if (stripUsage.has(src.id)) {
+          const u = stripUsage.get(src.id);
+          u.count += 1;
+          u.watts += Number(dev.watts) || 0;
+        }
       });
+      const overloadedStrips = Array.from(stripUsage.values()).filter((u) => u.count > u.capacity);
+      const totalSockets = strips.reduce((s, st) => s + (Number(st.sockets) || 6), 0);
+      const totalPlugged = powered.length;
 
       const totalWatts = powered.reduce((sum, it) => sum + (Number(it.watts) || 0), 0);
       const totalAmps = totalWatts / V;
@@ -1212,6 +1587,7 @@
         V, Imax, gauge, maxWatts, totalWatts, totalAmps, utilPct,
         leadLength, recLeadLen, rLoop, vDrop, vDropPct, endVoltage,
         status, statusText, primaryOutlet, strips, mainRuns, branchRuns, breakdown,
+        stripUsage, overloadedStrips, totalSockets, totalPlugged, batteryDevices,
         hasRehearsalOutlet: outlets.some((o) => o.z <= D),
       };
     }
@@ -1252,7 +1628,20 @@
       } else {
         checks.push({
           cls: 'ok',
-          text: `⚡ Power OK (${elec.totalWatts}W · ${elec.totalAmps.toFixed(2)}A/${elec.Imax}A · ${elec.endVoltage.toFixed(1)}V): Use 1× ${elec.recLeadLen} ${elec.gauge}mm² uncoiled lead through Front Doorway. / 电流压降均安全，用 ${elec.recLeadLen} ${elec.gauge}mm² 延长线穿门即可。`,
+          text: `⚡ Power OK (${elec.totalWatts}W · ${elec.totalAmps.toFixed(2)}A/${elec.Imax}A · ${elec.endVoltage.toFixed(1)}V · ${elec.totalPlugged} plugs): Use ${elec.strips.length || 1}× ${elec.recLeadLen} ${elec.gauge}mm² uncoiled lead(s) through Front Doorway. / 电流压降均安全。`,
+        });
+      }
+      if (elec.overloadedStrips.length) {
+        score -= 15;
+        const bad = elec.overloadedStrips.map((u) => `${u.strip.label} (${u.count}/${u.capacity})`).join(', ');
+        checks.push({
+          cls: 'err',
+          text: `🔌 Power Board Full: ${bad} — add another Power Board or increase its socket count! / 插线板孔位不够了，需要多加一块排插或换多孔板。`,
+        });
+      } else if (elec.strips.length > 2) {
+        checks.push({
+          cls: 'warn',
+          text: `🔌 ${elec.strips.length} Power Boards from 1 wall GPO: AU double GPO has 2 sockets — avoid daisy-chaining long cords! / 澳标双孔墙插只有 2 个口，避免长线串联。`,
         });
       }
 
@@ -2344,12 +2733,9 @@
 
       if (it.kind === 'guitar') {
         const gCol = it.color || '#c96a2b';
-        // Fender-style silver-grille combo amp + Multi-FX pedalboard
-        drawLocalBox(ctx, baseMat, 0.08, 0.30, -0.18, 0.64, 0.54, 0.28, ctx.textures.white, '#18181b', 1, 1, 1, 0, hl);
-        drawLocalBox(ctx, baseMat, 0.08, 0.28, -0.035, 0.58, 0.40, 0.02, ctx.textures.amp_grille, '#d4d4d8', 1, 1, 1, 0, hl);
-        drawLocalBox(ctx, baseMat, 0.04, 0.04, 0.34, 0.60, 0.06, 0.26, ctx.textures.white, '#1f242c', 1, 1, 1, 0, hl);
-        drawLocalBox(ctx, baseMat, -0.14, 0.075, 0.34, 0.14, 0.014, 0.12, ctx.textures.white, '#38bdf8', 1, 1, 1, 0.7, hl);
-        drawLocalBox(ctx, baseMat, 0.12, 0.075, 0.34, 0.18, 0.014, 0.09, ctx.textures.white, '#22c55e', 1, 1, 1, 0.6, hl);
+        // Fender-style silver-grille combo amp (FX Pedalboard is now its own independent pluggable component!)
+        drawLocalBox(ctx, baseMat, 0.08, 0.30, -0.06, 0.64, 0.54, 0.28, ctx.textures.white, '#18181b', 1, 1, 1, 0, hl);
+        drawLocalBox(ctx, baseMat, 0.08, 0.28, 0.085, 0.58, 0.40, 0.02, ctx.textures.amp_grille, '#d4d4d8', 1, 1, 1, 0, hl);
 
         // --- REALISTIC SCULPTED 3D STRATOCASTER ELECTRIC GUITAR ON A-FRAME STAND ---
         const gMat = M4.mul(baseMat, M4.trs(-0.34, 0.34, 0.05, -0.16, 0.28, 0, 1, 1, 1));
@@ -2405,6 +2791,33 @@
           const sx = -0.018 + (s / 3) * 0.036;
           drawLocalBox(ctx, bMat, sx, 0.38, 0.023, 0.0038, 1.04, 0.0038, ctx.textures.white, '#cbd5e1', 1, 1, 1, 0, hl);
         }
+        return;
+      }
+
+      if (it.kind === 'amp') {
+        // Standalone Keyboard / Guitar Combo Amp (3rd Amp behind Keyboard!)
+        const aCol = it.color || '#27272a';
+        drawLocalBox(ctx, baseMat, 0, it.h * 0.5, 0, it.w, it.h, it.d, ctx.textures.white, aCol, 1, 1, 1, 0, hl);
+        drawLocalBox(ctx, baseMat, 0, it.h * 0.45, it.d * 0.505, it.w * 0.88, it.h * 0.70, 0.018, ctx.textures.amp_grille, '#9ca3af', 1, 1, 1, 0, hl);
+        drawLocalBox(ctx, baseMat, 0, it.h * 0.88, it.d * 0.505, it.w * 0.86, it.h * 0.14, 0.016, ctx.textures.white, '#111318', 1, 1, 1, 0, hl);
+        drawLocalCyl(ctx, baseMat, it.w * 0.34, it.h * 0.88, it.d * 0.52, 0.015, 0.015, 0.015, '#ef4444', hl, Math.PI / 2, 0, 0, 1.5);
+        return;
+      }
+
+      if (it.kind === 'pedal') {
+        // Standalone Multi-FX Pedalboard (glowing screen, footswitches & expression pedal!)
+        const pCol = it.color || '#0ea5e9';
+        drawLocalBox(ctx, baseMat, 0, 0.035, 0, it.w, 0.055, it.d, ctx.textures.white, '#181a20', 1, 1, 1, 0, hl);
+        // Illuminated LCD display + LED status bar
+        drawLocalBox(ctx, baseMat, -it.w * 0.16, 0.068, -it.d * 0.16, it.w * 0.36, 0.010, it.d * 0.32, ctx.textures.white, pCol, 1, 1, 1, 1.1, hl);
+        // 4 metallic footswitches + LEDs
+        for (let i = 0; i < 4; i++) {
+          const fx = -it.w * 0.36 + i * (it.w * 0.18);
+          drawLocalCyl(ctx, baseMat, fx, 0.075, it.d * 0.24, 0.028, 0.022, 0.028, '#cbd5e1', hl);
+          drawLocalCyl(ctx, baseMat, fx, 0.068, it.d * 0.10, 0.012, 0.010, 0.012, i % 2 === 0 ? pCol : '#22c55e', hl, 0, 0, 0, 1.4);
+        }
+        // Expression rocker pedal on right side
+        drawLocalBox(ctx, baseMat, it.w * 0.35, 0.072, 0, it.w * 0.20, 0.032, it.d * 0.82, ctx.textures.white, '#334155', 1, 1, 1, 0, hl, -0.14);
         return;
       }
 
@@ -2583,7 +2996,15 @@
           drawLocalBox(ctx, ident, (a.x + b.x) / 2, 0.014, (a.z + b.z) / 2, thickness, 0.012, len, ctx.textures.white, hex, 1, 1, 1, emissive, 0, 0, ang, 0);
         }
       };
-      elec.mainRuns.forEach((r) => drawSegs(r.pts, 0.032, col, 1.1));
+      elec.mainRuns.forEach((r) => {
+        drawSegs(r.pts, 0.032, col, 1.1);
+        // Draw dark gaffer-tape anchor clips at custom waypoints on the 3D floor!
+        if (r.strip && Array.isArray(r.strip.anchors)) {
+          r.strip.anchors.forEach((a) => {
+            drawLocalCyl(ctx, ident, a.x, 0.018, a.z, 0.11, 0.016, 0.11, '#38bdf8', 0, 0, 0, 0, 0.9);
+          });
+        }
+      });
       elec.branchRuns.forEach((r) => drawSegs(r.pts, 0.014, '#f59e0b', 0.45));
     }
 
@@ -2877,24 +3298,65 @@
           ctx2d.stroke();
           ctx2d.setLineDash([]);
         });
-        // Main heavy-duty extension cord through Front Doorway!
+        // Main heavy-duty extension cords through Front Doorway + draggable anchor handles & '+' bend handles!
         elec.mainRuns.forEach((run) => {
-          ctx2d.strokeStyle = elec.status === 'err' ? '#ef4444' : '#facc15';
-          ctx2d.lineWidth = 3.0;
+          const isStripSel = run.strip && run.strip.id === state.selectedId;
+          ctx2d.strokeStyle = elec.status === 'err' ? '#ef4444' : isStripSel ? '#fde047' : '#facc15';
+          ctx2d.lineWidth = isStripSel ? 3.8 : 2.8;
           ctx2d.setLineDash([7, 4]);
           ctx2d.beginPath();
           run.pts.forEach((pt, idx) => (idx === 0 ? ctx2d.moveTo(toX(pt.x), toY(pt.z)) : ctx2d.lineTo(toX(pt.x), toY(pt.z))));
           ctx2d.stroke();
           ctx2d.setLineDash([]);
-          const mid = run.pts[Math.floor(run.pts.length / 2)] || run.pts[0];
-          const lbl = `⚡ ${run.len.toFixed(1)}m (${elec.gauge}mm² · ${elec.totalAmps.toFixed(1)}A)`;
+
+          // Draw cable length badge at middle segment
+          const midIdx = Math.max(1, Math.floor(run.pts.length / 2));
+          const pA = run.pts[midIdx - 1], pB = run.pts[midIdx];
+          const lx = (toX(pA.x) + toX(pB.x)) / 2;
+          const ly = (toY(pA.z) + toY(pB.z)) / 2;
+          const lbl = `⚡ ${run.len.toFixed(1)}m`;
           ctx2d.font = '700 10px ui-monospace, monospace';
           const tw = ctx2d.measureText(lbl).width + 10;
           ctx2d.fillStyle = 'rgba(15, 13, 12, 0.88)';
-          ctx2d.fillRect(toX(mid.x) - tw / 2, toY(mid.z) + 14, tw, 16);
+          ctx2d.fillRect(lx - tw / 2, ly - 8, tw, 15);
           ctx2d.fillStyle = elec.status === 'err' ? '#f87171' : '#fde047';
           ctx2d.textAlign = 'center';
-          ctx2d.fillText(lbl, toX(mid.x), toY(mid.z) + 25);
+          ctx2d.fillText(lbl, lx, ly + 3);
+
+          // Draw draggable anchor dots (always visible for custom anchors!) + '+' insert handles when strip is selected!
+          if (run.strip) {
+            const anchors = Array.isArray(run.strip.anchors) ? run.strip.anchors : [];
+            // '+' midpoint handles on every segment when selected (click to bend that segment immediately!)
+            if (isStripSel) {
+              for (let i = 1; i < run.pts.length; i++) {
+                const segLen = Math.hypot(run.pts[i].x - run.pts[i - 1].x, run.pts[i].z - run.pts[i - 1].z);
+                if (segLen < 0.45) continue;
+                const mx = (toX(run.pts[i - 1].x) + toX(run.pts[i].x)) / 2;
+                const my = (toY(run.pts[i - 1].z) + toY(run.pts[i].z)) / 2;
+                ctx2d.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                ctx2d.strokeStyle = '#38bdf8';
+                ctx2d.lineWidth = 1.5;
+                ctx2d.beginPath(); ctx2d.arc(mx, my, 7.5, 0, Math.PI * 2); ctx2d.fill(); ctx2d.stroke();
+                ctx2d.fillStyle = '#38bdf8';
+                ctx2d.font = '700 11px system-ui, sans-serif';
+                ctx2d.textAlign = 'center';
+                ctx2d.fillText('+', mx, my + 3.5);
+              }
+            }
+            anchors.forEach((anc, aIdx) => {
+              const ax = toX(anc.x), ay = toY(anc.z);
+              ctx2d.fillStyle = isStripSel ? '#38bdf8' : '#facc15';
+              ctx2d.strokeStyle = '#0f172a';
+              ctx2d.lineWidth = 2;
+              ctx2d.beginPath(); ctx2d.arc(ax, ay, isStripSel ? 7 : 5, 0, Math.PI * 2); ctx2d.fill(); ctx2d.stroke();
+              if (isStripSel) {
+                ctx2d.fillStyle = '#0f172a';
+                ctx2d.font = '700 9px ui-monospace, monospace';
+                ctx2d.textAlign = 'center';
+                ctx2d.fillText(String(aIdx + 1), ax, ay + 3);
+              }
+            });
+          }
         });
       }
 
@@ -3030,11 +3492,18 @@
         }
         ctx2d.restore();
 
-        // Upright Label
+        // Upright Label + Battery Badge if running on built-in battery!
         ctx2d.fillStyle = isSel ? '#7dd3fc' : '#f5f5f4';
         ctx2d.font = '700 11px system-ui, -apple-system, sans-serif';
         ctx2d.textAlign = 'center';
         ctx2d.fillText(`${it.badge} ${it.label}`, px, py + (isLight || it.kind === 'outlet' ? -13 : 4));
+        if (it.powerSource === 'battery') {
+          ctx2d.fillStyle = 'rgba(16, 185, 129, 0.92)';
+          ctx2d.fillRect(px - 22, py + 8, 44, 13);
+          ctx2d.fillStyle = '#052e16';
+          ctx2d.font = '700 9px ui-monospace, monospace';
+          ctx2d.fillText('🔋 BAT', px, py + 17.5);
+        }
       });
     }
 
@@ -3066,9 +3535,34 @@
       if (ampLbl) {
         const w = Number(sel.watts) || 0;
         const v = Number(state.power.voltage) || 230;
-        ampLbl.textContent = w > 0
-          ? `⚡ Draws ${(w / v).toFixed(2)} A @ ${v}V (${((w / (v * (state.power.breakerAmps || 10))) * 100).toFixed(1)}% of ${state.power.breakerAmps || 10}A outlet)`
-          : 'Passive / distribution item (0 W)';
+        if (sel.powerSource === 'battery') {
+          ampLbl.textContent = `🔋 Battery Mode (0W AC · saves 1 outlet socket / 省 1 个插孔)`;
+          ampLbl.style.color = '#10b981';
+        } else if (w > 0) {
+          ampLbl.textContent = `⚡ Draws ${(w / v).toFixed(2)} A @ ${v}V (${((w / (v * (state.power.breakerAmps || 10))) * 100).toFixed(1)}% of ${state.power.breakerAmps || 10}A outlet)`;
+          ampLbl.style.color = 'var(--muted-foreground)';
+        } else {
+          ampLbl.textContent = 'Passive / distribution item (0 W)';
+          ampLbl.style.color = 'var(--muted-foreground)';
+        }
+      }
+
+      // Sync Manual Power Board Assignment + Battery Mode selector
+      const pAssignBox = document.getElementById('power-assign-box');
+      const pAssignSel = document.getElementById('inp-power-src');
+      const showPowerAssign = POWERABLE_KINDS.has(sel.kind) || (Number(sel.watts) || 0) > 0;
+      if (pAssignBox) pAssignBox.style.display = showPowerAssign ? 'block' : 'none';
+      if (showPowerAssign && pAssignSel) {
+        const strips = state.items.filter((i) => i.kind === 'powerstrip');
+        const opts = [
+          `<option value="auto">⚡ Auto (Nearest Power Board / 自动最近)</option>`,
+          ...strips.map((st) => `<option value="${st.id}">🔌 ${st.label}</option>`),
+          `<option value="battery">🔋 Battery / Unplugged (0W · 电池模式)</option>`,
+        ];
+        pAssignSel.innerHTML = opts.join('');
+        const curVal = sel.powerSource || 'auto';
+        const valid = curVal === 'auto' || curVal === 'battery' || strips.some((st) => st.id === curVal);
+        pAssignSel.value = valid ? curVal : 'auto';
       }
 
       // Sync Component Color Picker + Swatches
@@ -3080,9 +3574,56 @@
         b.style.outline = b.getAttribute('data-swatch').toLowerCase() === colHex ? '2px solid #38bdf8' : 'none';
       });
 
+      const stripBox = document.getElementById('strip-specific-box');
+      const isStrip = sel.kind === 'powerstrip';
+      if (stripBox) stripBox.style.display = isStrip ? 'block' : 'none';
+      if (isStrip) {
+        setIfIdle('inp-strip-sockets', String(Number(sel.sockets) || 6));
+        const elec = computeElectrical();
+        const u = elec.stripUsage.get(sel.id);
+        const sLbl = document.getElementById('lbl-strip-sockets');
+        if (sLbl && u) {
+          sLbl.textContent = `${u.count}/${u.capacity} plugs (${u.watts}W)`;
+          sLbl.style.color = u.count > u.capacity ? '#ef4444' : '#10b981';
+        }
+        const aList = document.getElementById('anchor-list');
+        const ancs = Array.isArray(sel.anchors) ? sel.anchors : [];
+        if (aList) {
+          aList.innerHTML = ancs.length
+            ? ancs.map((a, idx) => `<div class="pwr-row-item"><span>#${idx + 1} (${a.x.toFixed(2)}m, ${a.z.toFixed(2)}m)</span><button type="button" data-del-anc="${idx}" style="background:none;border:none;color:#f87171;cursor:pointer;font-weight:700;">✕</button></div>`).join('')
+            : '<div class="pwr-row-item"><span>Auto straight/doorway (click ➕ or 🧱 Wall-Hug)</span></div>';
+          aList.querySelectorAll('[data-del-anc]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const i = Number(btn.getAttribute('data-del-anc'));
+              pushUndo();
+              sel.anchors.splice(i, 1);
+              fullUpdate(true);
+            });
+          });
+        }
+      }
+
+      // Sync Mixer XR18 + MS8V2 mini preview
+      const mixerBox = document.getElementById('mixer-specific-box');
+      const isMixer = sel.kind === 'mixer';
+      if (mixerBox) mixerBox.style.display = isMixer ? 'block' : 'none';
+      if (isMixer) {
+        const mini = document.getElementById('mixer-patch-mini');
+        if (mini) {
+          const activeIn = (state.mixerPatch?.inputs || []).filter((x) => x.name && x.name.trim());
+          mini.innerHTML = activeIn.map((x) => `<div class="pwr-row-item"><span>CH${x.ch} ${x.name}</span><span>${x.split ? '🔀 MS8V2' : 'XR18'}</span></div>`).join('');
+        }
+      }
+
       const isSpeaker = sel.kind === 'pa' || sel.kind === 'monitor';
       paBox.style.display = isSpeaker ? 'block' : 'none';
       if (isSpeaker) {
+        const batBtn = document.getElementById('btn-pa-battery');
+        if (batBtn) {
+          const isBat = sel.powerSource === 'battery';
+          batBtn.classList.toggle('active', isBat);
+          batBtn.textContent = isBat ? '🔋 On Battery (0W)' : '🔋 Battery';
+        }
         const isTripod = sel.mount === 'tripod';
         document.getElementById('btn-pa-floor').classList.toggle('active', !isTripod);
         document.getElementById('btn-pa-tripod').classList.toggle('active', isTripod);
@@ -3126,9 +3667,13 @@
       }
       const adv = document.getElementById('pwr-advice');
       if (adv) {
+        const batCount = elec.batteryDevices ? elec.batteryDevices.length : 0;
+        const stripSummary = `${elec.totalPlugged} plugged / ${elec.totalSockets} sockets${batCount ? ` · 🔋 ${batCount} on battery` : ''}`;
         adv.textContent = elec.status === 'err'
-          ? `⚠️ Exceeds ${elec.Imax}A (${elec.maxWatts}W)! Reduce load or run a 2nd separate circuit.`
-          : `Use 1× ${elec.recLeadLen} heavy-duty ${elec.gauge}mm² extension lead (fully uncoiled!) from Front Room bottom-left corner → Front Doorway → surge-protected Power Board.`;
+          ? `⚠️ Exceeds ${elec.Imax}A (${elec.maxWatts}W)! Reduce load or switch Bose S1 Pro+ to 🔋 Battery mode.`
+          : elec.overloadedStrips.length
+            ? `🔌 ${stripSummary} — a Power Board is over its socket limit! Re-assign a device or add a board.`
+            : `${stripSummary} · Use ${elec.strips.length || 1}× ${elec.recLeadLen} heavy-duty ${elec.gauge}mm² uncoiled lead(s) through Front Doorway.`;
       }
       const list = document.getElementById('pwr-breakdown');
       if (list) {
@@ -3240,13 +3785,86 @@
       });
     }
 
-    // --- 2D Canvas Pointer Interactions ---
-    let drag2d = null; // { mode: 'move'|'rot', item, offX, offZ }
+    // --- 2D Canvas Pointer Interactions (Items + Rotate + Draggable Cable Anchors + '+' Insert Handles!) ---
+    let drag2d = null; // { mode: 'move'|'rot'|'anchor', item, anchorIdx, offX, offZ, startSnap, changed }
+    c2d.addEventListener('contextmenu', (ev) => {
+      ev.preventDefault();
+      if (!state.overlays.power) return;
+      const rect = c2d.getBoundingClientRect();
+      const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+      for (const st of state.items.filter((i) => i.kind === 'powerstrip')) {
+        const ancs = Array.isArray(st.anchors) ? st.anchors : [];
+        for (let idx = 0; idx < ancs.length; idx++) {
+          const ax = map2d.ox + ancs[idx].x * map2d.scale;
+          const ay = map2d.oy + ancs[idx].z * map2d.scale;
+          if (Math.hypot(px - ax, py - ay) <= 12) {
+            pushUndo();
+            ancs.splice(idx, 1);
+            state.selectedId = st.id;
+            fullUpdate(true);
+            showToast(`Removed cable anchor #${idx + 1} / 已删除锚点`);
+            return;
+          }
+        }
+      }
+    });
+
     c2d.addEventListener('pointerdown', (ev) => {
+      if (ev.button === 2) return;
       const rect = c2d.getBoundingClientRect();
       const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
       const mx = (px - map2d.ox) / map2d.scale;
       const mz = (py - map2d.oy) / map2d.scale;
+
+      // 0A. Check draggable cable anchors on any Power Board (when Power overlay is active!)
+      if (state.overlays.power) {
+        for (const st of state.items.filter((i) => i.kind === 'powerstrip')) {
+          const ancs = Array.isArray(st.anchors) ? st.anchors : [];
+          for (let idx = 0; idx < ancs.length; idx++) {
+            const ax = map2d.ox + ancs[idx].x * map2d.scale;
+            const ay = map2d.oy + ancs[idx].z * map2d.scale;
+            if (Math.hypot(px - ax, py - ay) <= 11) {
+              const startSnap = snapshotWorkspace();
+              state.selectedId = st.id;
+              drag2d = { mode: 'anchor', item: st, anchorIdx: idx, startSnap, changed: false };
+              c2d.setPointerCapture(ev.pointerId);
+              fullUpdate(false);
+              return;
+            }
+          }
+        }
+        // 0B. Check '+' midpoint bend handles on the selected Power Board's cable!
+        const selStrip = getSelected();
+        if (selStrip && selStrip.kind === 'powerstrip') {
+          const elec = computeElectrical();
+          const run = elec.mainRuns.find((r) => r.strip && r.strip.id === selStrip.id);
+          if (run) {
+            for (let i = 1; i < run.pts.length; i++) {
+              const segLen = Math.hypot(run.pts[i].x - run.pts[i - 1].x, run.pts[i].z - run.pts[i - 1].z);
+              if (segLen < 0.45) continue;
+              const hx = (map2d.ox + run.pts[i - 1].x * map2d.scale + map2d.ox + run.pts[i].x * map2d.scale) / 2;
+              const hy = (map2d.oy + run.pts[i - 1].z * map2d.scale + map2d.oy + run.pts[i].z * map2d.scale) / 2;
+              if (Math.hypot(px - hx, py - hy) <= 11) {
+                const startSnap = snapshotWorkspace();
+                if (!Array.isArray(selStrip.anchors) || !selStrip.anchors.length) {
+                  selStrip.anchors = run.pts.slice(1, -1).map((p) => ({ x: Number(p.x.toFixed(2)), z: Number(p.z.toFixed(2)) }));
+                }
+                const newPt = {
+                  x: snapVal((run.pts[i - 1].x + run.pts[i].x) / 2),
+                  z: snapVal((run.pts[i - 1].z + run.pts[i].z) / 2),
+                };
+                const insertIdx = clamp(0, selStrip.anchors.length, i - 1);
+                selStrip.anchors.splice(insertIdx, 0, newPt);
+                drag2d = { mode: 'anchor', item: selStrip, anchorIdx: insertIdx, startSnap, changed: true };
+                c2d.setPointerCapture(ev.pointerId);
+                fullUpdate(false);
+                showToast('Added cable anchor — drag to bend! / 已加锚点，直接拖动转弯');
+                return;
+              }
+            }
+          }
+        }
+      }
 
       // 1. Check rotate handle of selected item
       const sel = getSelected();
@@ -3256,7 +3874,7 @@
         const hx = map2d.ox + sel.x * map2d.scale + Math.sin(rad) * hDist;
         const hy = map2d.oy + sel.z * map2d.scale + Math.cos(rad) * hDist;
         if (Math.hypot(px - hx, py - hy) <= 14) {
-          drag2d = { mode: 'rot', item: sel };
+          drag2d = { mode: 'rot', item: sel, startSnap: snapshotWorkspace(), changed: false };
           c2d.setPointerCapture(ev.pointerId);
           return;
         }
@@ -3278,8 +3896,9 @@
         }
       }
       if (hit) {
+        const startSnap = snapshotWorkspace();
         state.selectedId = hit.id;
-        drag2d = { mode: 'move', item: hit, offX: hit.x - mx, offZ: hit.z - mz };
+        drag2d = { mode: 'move', item: hit, offX: hit.x - mx, offZ: hit.z - mz, startSnap, changed: false };
         c2d.setPointerCapture(ev.pointerId);
         fullUpdate(false);
       }
@@ -3291,25 +3910,73 @@
       const mx = (ev.clientX - rect.left - map2d.ox) / map2d.scale;
       const mz = (ev.clientY - rect.top - map2d.oy) / map2d.scale;
       const it = drag2d.item;
-      if (drag2d.mode === 'move') {
+      if (drag2d.mode === 'anchor') {
+        const anc = it.anchors && it.anchors[drag2d.anchorIdx];
+        if (anc) {
+          const nx = clamp(0.06, state.room.w - 0.06, snapVal(mx));
+          const nz = clamp(0.06, getTotalDepth() - 0.06, snapVal(mz));
+          if (nx !== anc.x || nz !== anc.z) { anc.x = nx; anc.z = nz; drag2d.changed = true; }
+        }
+      } else if (drag2d.mode === 'move') {
         const edge = it.kind === 'outlet' ? 0.06 : 0.18;
-        it.x = clamp(edge, state.room.w - edge, snapVal(mx + drag2d.offX));
-        it.z = clamp(edge, getTotalDepth() - edge, snapVal(mz + drag2d.offZ));
+        const nx = clamp(edge, state.room.w - edge, snapVal(mx + drag2d.offX));
+        const nz = clamp(edge, getTotalDepth() - edge, snapVal(mz + drag2d.offZ));
+        if (nx !== it.x || nz !== it.z) { it.x = nx; it.z = nz; drag2d.changed = true; }
       } else {
         const ang = Math.atan2(mx - it.x, mz - it.z) * (180 / Math.PI);
-        it.rot = normDeg(state.overlays.snap ? Math.round(ang / 15) * 15 : ang);
+        const nr = normDeg(state.overlays.snap ? Math.round(ang / 15) * 15 : ang);
+        if (nr !== it.rot) { it.rot = nr; drag2d.changed = true; }
       }
       fullUpdate(false);
     });
 
     c2d.addEventListener('pointerup', () => {
-      if (drag2d) { drag2d = null; persist(); }
+      if (drag2d) {
+        if (drag2d.changed && drag2d.startSnap) {
+          pushUndo(drag2d.startSnap);
+          persist(true);
+        }
+        drag2d = null;
+      }
     });
 
-    // --- 3D Canvas Pointer Interactions (Orbit + Click-Select + Direct Floor Drag!) ---
+    // --- 3D Canvas Pointer Interactions (Orbit + Click-Select + Direct Floor Drag + Mobile Pinch-to-Zoom!) ---
     let drag3d = null;
+    const activePointers3d = new Map();
+    let pinch3d = null;
+
+    function getPinchMetrics() {
+      const pts = Array.from(activePointers3d.values());
+      if (pts.length < 2) return null;
+      const [a, b] = pts;
+      return {
+        dist: Math.hypot(b.x - a.x, b.y - a.y),
+        mx: (a.x + b.x) / 2,
+        my: (a.y + b.y) / 2,
+      };
+    }
+
     glCanvas.addEventListener('pointerdown', (ev) => {
       state.targetCam = null;
+      activePointers3d.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      try { glCanvas.setPointerCapture(ev.pointerId); } catch (_e) {}
+
+      // Two-finger Pinch-to-Zoom & Two-Finger Pan on Mobile / Touchscreens!
+      if (activePointers3d.size === 2) {
+        drag3d = null;
+        const m = getPinchMetrics();
+        if (m) {
+          pinch3d = {
+            d0: Math.max(m.dist, 12),
+            dist0: state.cam.dist,
+            mx0: m.mx, my0: m.my,
+            tx0: state.cam.tx, tz0: state.cam.tz,
+          };
+        }
+        return;
+      }
+      if (activePointers3d.size > 2) return;
+
       const hit = pickItem3D(ev.clientX, ev.clientY);
       const shouldMove =
         state.dragMode3D === 'move'
@@ -3324,6 +3991,7 @@
           offX: pt ? hit.x - pt.x : 0,
           offZ: pt ? hit.z - pt.z : 0,
           sx: ev.clientX, sy: ev.clientY, moved: false,
+          startSnap: snapshotWorkspace(),
         };
       } else {
         drag3d = {
@@ -3334,10 +4002,25 @@
           hitCandidate: hit, moved: false,
         };
       }
-      glCanvas.setPointerCapture(ev.pointerId);
     });
 
     glCanvas.addEventListener('pointermove', (ev) => {
+      if (activePointers3d.has(ev.pointerId)) {
+        activePointers3d.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      }
+      if (pinch3d && activePointers3d.size === 2) {
+        const m = getPinchMetrics();
+        if (m) {
+          state.cam.dist = clamp(1.3, 15.5, pinch3d.dist0 * (pinch3d.d0 / Math.max(m.dist, 12)));
+          const s = state.cam.dist * 0.0018;
+          const dx = m.mx - pinch3d.mx0, dy = m.my - pinch3d.my0;
+          const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+          state.cam.tx = clamp(0.4, state.room.w - 0.4, pinch3d.tx0 - (dx * cy + dy * sy) * s);
+          state.cam.tz = clamp(0.4, getTotalDepth() - 0.4, pinch3d.tz0 - (-dx * sy + dy * cy) * s);
+          requestRender();
+        }
+        return;
+      }
       if (!drag3d) return;
       const dx = ev.clientX - drag3d.sx, dy = ev.clientY - drag3d.sy;
       if (Math.hypot(dx, dy) > 4) drag3d.moved = true;
@@ -3363,16 +4046,25 @@
       }
     });
 
-    glCanvas.addEventListener('pointerup', () => {
+    const endPointer3D = (ev) => {
+      activePointers3d.delete(ev.pointerId);
+      if (pinch3d && activePointers3d.size < 2) {
+        pinch3d = null;
+        drag3d = null;
+        return;
+      }
       if (!drag3d) return;
       if (!drag3d.moved && drag3d.hitCandidate) {
         state.selectedId = drag3d.hitCandidate.id;
         fullUpdate(false);
-      } else if (drag3d.mode === 'move') {
-        persist();
+      } else if (drag3d.mode === 'move' && drag3d.moved) {
+        if (drag3d.startSnap) pushUndo(drag3d.startSnap);
+        persist(true);
       }
       drag3d = null;
-    });
+    };
+    glCanvas.addEventListener('pointerup', endPointer3D);
+    glCanvas.addEventListener('pointercancel', endPointer3D);
 
     glCanvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
     glCanvas.addEventListener('wheel', (ev) => {
@@ -3531,45 +4223,191 @@
       document.getElementById('btn-plan-rename-m').addEventListener('click', doRenamePlan);
       document.getElementById('btn-plan-del-m').addEventListener('click', doDeletePlan);
 
+      // Undo / Redo Buttons
+      document.getElementById('btn-undo').addEventListener('click', doUndo);
+      document.getElementById('btn-redo').addEventListener('click', doRedo);
+
+      // XR18 + Alctron MS8V2 Patch Sheet Modal
+      const escAttr = (v) => String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      function renderPatchModal() {
+        const mp = state.mixerPatch;
+        const mInp = document.getElementById('patch-mains');
+        if (mInp) mInp.value = mp.mains || '';
+
+        const auxBody = document.getElementById('patch-aux-tbody');
+        if (auxBody) {
+          auxBody.innerHTML = mp.auxes.map((a, idx) => `
+            <tr>
+              <td class="font-mono font-bold">${a.aux}</td>
+              <td><input type="text" class="num-inp" data-aux-name="${idx}" value="${escAttr(a.name)}" placeholder="Musician / IEM" /></td>
+              <td><input type="text" class="num-inp" data-aux-notes="${idx}" value="${escAttr(a.notes)}" placeholder="Notes" /></td>
+            </tr>
+          `).join('');
+          auxBody.querySelectorAll('[data-aux-name]').forEach((el) => {
+            el.addEventListener('change', (ev) => {
+              pushUndo();
+              mp.auxes[Number(el.getAttribute('data-aux-name'))].name = ev.target.value;
+              fullUpdate(true);
+            });
+          });
+          auxBody.querySelectorAll('[data-aux-notes]').forEach((el) => {
+            el.addEventListener('change', (ev) => {
+              pushUndo();
+              mp.auxes[Number(el.getAttribute('data-aux-notes'))].notes = ev.target.value;
+              fullUpdate(true);
+            });
+          });
+        }
+
+        const inBody = document.getElementById('patch-in-tbody');
+        if (inBody) {
+          inBody.innerHTML = mp.inputs.map((ch, idx) => `
+            <tr>
+              <td class="font-mono font-bold">CH ${ch.ch}</td>
+              <td><input type="text" class="num-inp" data-ch-name="${idx}" value="${escAttr(ch.name)}" placeholder="Unassigned / 空" /></td>
+              <td style="text-align:center;"><input type="checkbox" data-ch-split="${idx}" ${ch.split ? 'checked' : ''} title="Passes through Alctron MS8V2 8-ch splitter" /></td>
+              <td style="text-align:center;"><input type="checkbox" data-ch-48v="${idx}" ${ch.phantom ? 'checked' : ''} title="48V Phantom Power" /></td>
+              <td><input type="text" class="num-inp" data-ch-notes="${idx}" value="${escAttr(ch.notes)}" placeholder="Mic / DI / Line" /></td>
+            </tr>
+          `).join('');
+          inBody.querySelectorAll('[data-ch-name]').forEach((el) => {
+            el.addEventListener('change', (ev) => {
+              pushUndo();
+              mp.inputs[Number(el.getAttribute('data-ch-name'))].name = ev.target.value;
+              fullUpdate(true);
+            });
+          });
+          inBody.querySelectorAll('[data-ch-notes]').forEach((el) => {
+            el.addEventListener('change', (ev) => {
+              pushUndo();
+              mp.inputs[Number(el.getAttribute('data-ch-notes'))].notes = ev.target.value;
+              fullUpdate(true);
+            });
+          });
+          inBody.querySelectorAll('[data-ch-split]').forEach((el) => {
+            el.addEventListener('change', (ev) => {
+              pushUndo();
+              mp.inputs[Number(el.getAttribute('data-ch-split'))].split = ev.target.checked;
+              renderPatchModal();
+              fullUpdate(true);
+            });
+          });
+          inBody.querySelectorAll('[data-ch-48v]').forEach((el) => {
+            el.addEventListener('change', (ev) => {
+              pushUndo();
+              mp.inputs[Number(el.getAttribute('data-ch-48v'))].phantom = ev.target.checked;
+              fullUpdate(true);
+            });
+          });
+        }
+
+        const splitCnt = mp.inputs.filter((x) => x.split).length;
+        const splitEl = document.getElementById('patch-split-summary');
+        if (splitEl) {
+          splitEl.textContent = splitCnt > 8
+            ? `⚠️ ${splitCnt}/8 MS8V2 splitter channels ticked — MS8V2 only has 8 inputs! Untick ${splitCnt - 8}.`
+            : `✅ ${splitCnt}/8 Alctron MS8V2 splitter channels used (${8 - splitCnt} spare).`;
+          splitEl.style.color = splitCnt > 8 ? '#f87171' : '#38bdf8';
+        }
+      }
+
+      renderPatchModalRef = renderPatchModal;
+      const openPatchModal = () => {
+        renderPatchModal();
+        document.getElementById('patch-modal').classList.add('open');
+      };
+      const closePatchModal = () => {
+        document.getElementById('patch-modal').classList.remove('open');
+      };
+      ['btn-open-patch-top', 'btn-open-patch-drawer', 'btn-open-patch-insp'].forEach((id) => {
+        document.getElementById(id).addEventListener('click', openPatchModal);
+      });
+      document.getElementById('btn-patch-close').addEventListener('click', closePatchModal);
+      document.getElementById('patch-modal').addEventListener('click', (ev) => {
+        if (ev.target.id === 'patch-modal') closePatchModal();
+      });
+      document.getElementById('patch-mains').addEventListener('change', (ev) => {
+        pushUndo();
+        state.mixerPatch.mains = ev.target.value;
+        fullUpdate(true);
+      });
+      document.getElementById('btn-patch-reset').addEventListener('click', () => {
+        if (!window.confirm('Reset XR18 + MS8V2 Patch Sheet to !NVOLUTION 9-member default?')) return;
+        pushUndo();
+        state.mixerPatch = makeDefaultMixerPatch();
+        renderPatchModal();
+        fullUpdate(true);
+      });
+      document.getElementById('btn-patch-copy').addEventListener('click', async () => {
+        const mp = state.mixerPatch;
+        const lines = [
+          `**🎛️ !NVOLUTION XR18 + MS8V2 Patch (${getActivePlan()?.name || 'Default Setup'})**`,
+          `Main L/R: ${mp.mains || 'Bose S1 Pro+ L & R'}`,
+          '',
+          '**Inputs (CH 1–16):**',
+          ...mp.inputs.filter((x) => x.name && x.name.trim()).map((x) => `• CH${String(x.ch).padStart(2, '0')}: ${x.name}${x.split ? ' [MS8V2]' : ''}${x.phantom ? ' [48V]' : ''}${x.notes ? ` — ${x.notes}` : ''}`),
+          '',
+          '**Aux / IEM Mixes:**',
+          ...mp.auxes.filter((a) => a.name && a.name.trim()).map((a) => `• ${a.aux}: ${a.name}${a.notes ? ` (${a.notes})` : ''}`),
+        ];
+        const txt = lines.join('\n');
+        try { await navigator.clipboard.writeText(txt); showToast('Copied XR18 Patch Sheet for Discord! / 已复制接线表'); }
+        catch (_e) { window.prompt('Copy XR18 Patch Sheet:', txt); }
+      });
+
       // Selected Item Inspector Inputs
-      document.getElementById('inp-label').addEventListener('input', (ev) => {
+      document.getElementById('inp-label').addEventListener('change', (ev) => {
         const s = getSelected(); if (!s) return;
+        pushUndo();
         s.label = ev.target.value; fullUpdate(true);
       });
       document.getElementById('inp-x').addEventListener('change', (ev) => {
         const s = getSelected(); if (!s) return;
+        pushUndo();
         const edge = s.kind === 'outlet' ? 0.06 : 0.15;
         s.x = clamp(edge, state.room.w - edge, Number(ev.target.value) || s.x); fullUpdate(true);
       });
       document.getElementById('inp-z').addEventListener('change', (ev) => {
         const s = getSelected(); if (!s) return;
+        pushUndo();
         const edge = s.kind === 'outlet' ? 0.06 : 0.15;
         s.z = clamp(edge, getTotalDepth() - edge, Number(ev.target.value) || s.z); fullUpdate(true);
       });
       document.getElementById('inp-rot').addEventListener('change', (ev) => {
         const s = getSelected(); if (!s) return;
+        pushUndo();
         s.rot = normDeg(Number(ev.target.value) || 0); fullUpdate(true);
       });
       document.getElementById('inp-w').addEventListener('change', (ev) => {
         const s = getSelected(); if (!s) return;
+        pushUndo();
         s.w = clamp(0.08, 5.0, Number(ev.target.value) || s.w); fullUpdate(true);
       });
       document.getElementById('inp-d').addEventListener('change', (ev) => {
         const s = getSelected(); if (!s) return;
+        pushUndo();
         s.d = clamp(0.08, 5.0, Number(ev.target.value) || s.d); fullUpdate(true);
       });
       document.getElementById('inp-watts').addEventListener('change', (ev) => {
         const s = getSelected(); if (!s) return;
+        pushUndo();
         s.watts = clamp(0, 3000, Math.round(Number(ev.target.value) || 0)); fullUpdate(true);
       });
+      document.getElementById('inp-power-src').addEventListener('change', (ev) => {
+        const s = getSelected(); if (!s) return;
+        pushUndo();
+        s.powerSource = ev.target.value || 'auto';
+        fullUpdate(true);
+        showToast(s.powerSource === 'battery' ? `🔋 ${s.label} set to Battery Mode (0W)!` : `🔌 Updated power routing for ${s.label}`);
+      });
       document.getElementById('btn-rot-ccw').addEventListener('click', () => {
-        const s = getSelected(); if (!s) return; s.rot = normDeg(s.rot - 15); fullUpdate(true);
+        const s = getSelected(); if (!s) return; pushUndo(); s.rot = normDeg(s.rot - 15); fullUpdate(true);
       });
       document.getElementById('btn-rot-cw').addEventListener('click', () => {
-        const s = getSelected(); if (!s) return; s.rot = normDeg(s.rot + 15); fullUpdate(true);
+        const s = getSelected(); if (!s) return; pushUndo(); s.rot = normDeg(s.rot + 15); fullUpdate(true);
       });
       document.getElementById('btn-rot-90').addEventListener('click', () => {
-        const s = getSelected(); if (!s) return; s.rot = normDeg(s.rot + 90); fullUpdate(true);
+        const s = getSelected(); if (!s) return; pushUndo(); s.rot = normDeg(s.rot + 90); fullUpdate(true);
       });
 
       // Color Picker + Swatches
@@ -3581,43 +4419,116 @@
         swBox.querySelectorAll('[data-swatch]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const s = getSelected(); if (!s) return;
+            pushUndo();
             s.color = btn.getAttribute('data-swatch');
             fullUpdate(true);
           });
         });
       }
+      document.getElementById('inp-color').addEventListener('change', (ev) => {
+        const s = getSelected(); if (!s) return;
+        pushUndo();
+        s.color = ev.target.value;
+        fullUpdate(true);
+      });
       document.getElementById('inp-color').addEventListener('input', (ev) => {
         const s = getSelected(); if (!s) return;
         s.color = ev.target.value;
-        fullUpdate(true);
+        fullUpdate(false);
       });
       document.getElementById('btn-color-reset').addEventListener('click', () => {
         const s = getSelected(); if (!s) return;
         const tpl = CATALOG[s.kind];
-        if (tpl) s.color = tpl.color;
-        fullUpdate(true);
+        if (tpl) { pushUndo(); s.color = tpl.color; fullUpdate(true); }
       });
 
-      // PA Placement Controls (Floor default; optional Tripod)
+      // Power Board Socket Count & Cable Anchor Controls
+      document.getElementById('inp-strip-sockets').addEventListener('change', (ev) => {
+        const s = getSelected(); if (!s || s.kind !== 'powerstrip') return;
+        pushUndo();
+        s.sockets = clamp(2, 16, Math.round(Number(ev.target.value) || 6));
+        fullUpdate(true);
+      });
+      document.getElementById('btn-anchor-add').addEventListener('click', () => {
+        const s = getSelected(); if (!s || s.kind !== 'powerstrip') return;
+        const elec = computeElectrical();
+        const run = elec.mainRuns.find((r) => r.strip && r.strip.id === s.id);
+        if (!run || run.pts.length < 2) return;
+        pushUndo();
+        if (!Array.isArray(s.anchors) || !s.anchors.length) {
+          s.anchors = run.pts.slice(1, -1).map((p) => ({ x: Number(p.x.toFixed(2)), z: Number(p.z.toFixed(2)) }));
+        }
+        const pts = [{ x: run.from.x, z: run.from.z }, ...s.anchors, { x: s.x, z: s.z }];
+        let bestIdx = 1, bestLen = -1;
+        for (let i = 1; i < pts.length; i++) {
+          const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+          if (l > bestLen) { bestLen = l; bestIdx = i; }
+        }
+        const mid = {
+          x: snapVal((pts[bestIdx - 1].x + pts[bestIdx].x) / 2),
+          z: snapVal((pts[bestIdx - 1].z + pts[bestIdx].z) / 2),
+        };
+        s.anchors.splice(bestIdx - 1, 0, mid);
+        fullUpdate(true);
+        showToast('Added cable anchor! Drag the cyan dot on 2D map to bend / 已加锚点，在2D图拖动青色圆点拐弯');
+      });
+      document.getElementById('btn-anchor-wall').addEventListener('click', () => {
+        const s = getSelected(); if (!s || s.kind !== 'powerstrip') return;
+        pushUndo();
+        const elec = computeElectrical();
+        s.anchors = computeWallHugAnchors(elec.primaryOutlet, s, state.room);
+        fullUpdate(true);
+        showToast('Applied 90° wall-hugging cable anchors! / 已自动生成贴墙拐弯锚点');
+      });
+      document.getElementById('btn-anchor-clear').addEventListener('click', () => {
+        const s = getSelected(); if (!s || s.kind !== 'powerstrip') return;
+        pushUndo();
+        s.anchors = [];
+        fullUpdate(true);
+        showToast('Cleared custom cable anchors / 已清空自定义锚点');
+      });
+
+      // PA Placement & 1-Click Battery Toggle Controls
+      document.getElementById('btn-pa-battery').addEventListener('click', () => {
+        const s = getSelected(); if (!s) return;
+        pushUndo();
+        s.powerSource = s.powerSource === 'battery' ? 'auto' : 'battery';
+        fullUpdate(true);
+        showToast(s.powerSource === 'battery' ? `🔋 ${s.label} running on built-in battery (0W)!` : `🔌 ${s.label} plugged back into AC power!`);
+      });
       document.getElementById('btn-pa-floor').addEventListener('click', () => {
-        const s = getSelected(); if (!s) return; s.mount = 'floor'; fullUpdate(true);
+        const s = getSelected(); if (!s) return; pushUndo(); s.mount = 'floor'; fullUpdate(true);
       });
       document.getElementById('btn-pa-tripod').addEventListener('click', () => {
-        const s = getSelected(); if (!s) return; s.mount = 'tripod'; fullUpdate(true);
+        const s = getSelected(); if (!s) return; pushUndo(); s.mount = 'tripod'; fullUpdate(true);
+      });
+      document.getElementById('inp-pa-stand').addEventListener('change', (ev) => {
+        const s = getSelected(); if (!s) return;
+        pushUndo();
+        s.standH = clamp(0.6, 1.8, Number(ev.target.value) || 1.15); fullUpdate(true);
       });
       document.getElementById('inp-pa-stand').addEventListener('input', (ev) => {
         const s = getSelected(); if (!s) return;
-        s.standH = clamp(0.6, 1.8, Number(ev.target.value) || 1.15); fullUpdate(true);
+        s.standH = clamp(0.6, 1.8, Number(ev.target.value) || 1.15); fullUpdate(false);
       });
 
       document.getElementById('btn-dup-item').addEventListener('click', () => {
         const s = getSelected(); if (!s) return;
-        const copy = { ...s, id: `item-${nextUid++}`, x: clamp(0.25, state.room.w - 0.25, s.x + 0.45), z: clamp(0.25, getTotalDepth() - 0.25, s.z + 0.35), label: `${s.label} #2` };
+        pushUndo();
+        const copy = {
+          ...s,
+          id: `item-${nextUid++}`,
+          x: clamp(0.25, state.room.w - 0.25, s.x + 0.45),
+          z: clamp(0.25, getTotalDepth() - 0.25, s.z + 0.35),
+          label: `${s.label} #2`,
+          anchors: Array.isArray(s.anchors) ? s.anchors.map((a) => ({ ...a })) : s.anchors,
+        };
         state.items.push(copy); state.selectedId = copy.id;
         fullUpdate(true); showToast(`Duplicated ${s.label}`);
       });
       document.getElementById('btn-del-item').addEventListener('click', () => {
         const s = getSelected(); if (!s) return;
+        pushUndo();
         state.items = state.items.filter((i) => i.id !== s.id);
         state.selectedId = state.items[0]?.id || null;
         fullUpdate(true); showToast(`Removed ${s.label}`);
@@ -3626,6 +4537,7 @@
       // Electrical Calculator Controls (Voltage / Breaker Limit / Cable Gauge)
       ['pwr-voltage', 'pwr-breaker', 'pwr-gauge'].forEach((id) => {
         document.getElementById(id).addEventListener('change', () => {
+          pushUndo();
           state.power.voltage = Number(document.getElementById('pwr-voltage').value) || 230;
           state.power.breakerAmps = Number(document.getElementById('pwr-breaker').value) || 10;
           state.power.gaugeMm2 = Number(document.getElementById('pwr-gauge').value) || 1.5;
@@ -3636,10 +4548,15 @@
       // Add Gear Catalog (place outlets in Front Room bottom-left by default, other gear in Rehearsal Room center!)
       document.querySelectorAll('#add-gear-grid [data-add]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          pushUndo();
           const kind = btn.getAttribute('data-add');
           const ax = kind === 'outlet' ? 0.12 : snapVal(state.room.w * 0.5);
           const az = kind === 'outlet' ? Number((getTotalDepth() - 0.20).toFixed(2)) : snapVal(state.room.d * 0.52);
           const it = mkItem(kind, ax, az, kind === 'outlet' ? 90 : 0);
+          if (kind === 'powerstrip') {
+            const elec = computeElectrical();
+            it.anchors = computeWallHugAnchors(elec.primaryOutlet, it, state.room);
+          }
           state.items.push(it);
           state.selectedId = it.id;
           fullUpdate(true);
@@ -3652,6 +4569,7 @@
       syncRoomAndPowerInputs();
       ['room-w', 'room-d', 'room-adjd', 'room-h'].forEach((id) => {
         document.getElementById(id).addEventListener('change', () => {
+          pushUndo();
           state.room.w = clamp(3, 12, Number(document.getElementById('room-w').value) || 6.25);
           state.room.d = clamp(2.5, 10, Number(document.getElementById('room-d').value) || 4.40);
           state.room.adjD = clamp(2.0, 10, Number(document.getElementById('room-adjd').value) || 4.40);
@@ -3668,8 +4586,10 @@
 
       document.getElementById('btn-reset-room').addEventListener('click', () => {
         if (!window.confirm(`Reset "${getActivePlan()?.name}" back to Default Setup layout? / 确定将当前方案重置为默认布局吗？`)) return;
+        pushUndo();
         state.room = { ...DEFAULT_ROOM };
         state.power = { ...DEFAULT_POWER };
+        state.mixerPatch = makeDefaultMixerPatch();
         state.items = buildDefaultItems(DEFAULT_ROOM);
         state.selectedId = state.items.find((i) => i.kind === 'pa')?.id || null;
         syncRoomAndPowerInputs();
@@ -3713,19 +4633,36 @@
         } catch (_e) { showToast('Invalid JSON / 格式无效'); }
       });
 
-      // Keyboard Shortcuts
+      // Keyboard Shortcuts (including Undo ⌘Z/Ctrl+Z, Redo ⌘⇧Z/Ctrl+Y, Escape to close Patch Sheet)
       window.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && document.getElementById('patch-modal')?.classList.contains('open')) {
+          document.getElementById('patch-modal').classList.remove('open');
+          return;
+        }
         if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+        if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z') {
+          ev.preventDefault();
+          if (ev.shiftKey) doRedo(); else doUndo();
+          return;
+        }
+        if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'y') {
+          ev.preventDefault();
+          doRedo();
+          return;
+        }
         const s = getSelected();
         if (!s) return;
         if (ev.key === 'r' || ev.key === 'R') {
+          pushUndo();
           s.rot = normDeg(s.rot + (ev.shiftKey ? -15 : 15)); fullUpdate(true);
         } else if (ev.key === 'Delete' || ev.key === 'Backspace') {
+          pushUndo();
           state.items = state.items.filter((i) => i.id !== s.id);
           state.selectedId = state.items[0]?.id || null;
           fullUpdate(true);
         } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) {
           ev.preventDefault();
+          pushUndo();
           const step = 0.05;
           const edge = s.kind === 'outlet' ? 0.06 : 0.18;
           const td = getTotalDepth();

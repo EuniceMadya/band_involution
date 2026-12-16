@@ -36,6 +36,9 @@ document.addEventListener('DOMContentLoaded', () => {
         footerPlaceholder.innerHTML = html;
         resolveFooterPaths(isSubpage, prefix);
         initializeFooterEngine();
+        // Re-apply active theme so the async-loaded footer logo always matches Dark/Bright/Pink!
+        const activeTheme = localStorage.getItem('selected-theme') || 'dark';
+        setGlobalTheme(activeTheme, prefix);
       })
       .catch(err => console.error('Footer Loader Error:', err));
   }
@@ -128,21 +131,21 @@ function initializeNavbarEngine(isSubpage, prefix) {
   }
 
   // 2. SCROLL STABILITY TRACKER
-  window.addEventListener('scroll', () => {
-    if (navbar) {
-      if (window.scrollY > 30) {
+  const syncNavbarScroll = () => {
+    if (!navbar) return;
+    if (window.scrollY > 30) {
+      navbar.classList.add('scrolled');
+    } else {
+      const isLanding = window.location.pathname.endsWith('index.html') || window.location.pathname.endsWith('/') || (!isSubpage && window.location.pathname === '');
+      if (!isLanding || isSubpage) {
         navbar.classList.add('scrolled');
       } else {
-        // Keep navbar scrolled if not on index landing hero view
-        const isLanding = window.location.pathname.endsWith('index.html') || window.location.pathname.endsWith('/') || (!isSubpage && window.location.pathname === '');
-        if (!isLanding || isSubpage) {
-          navbar.classList.add('scrolled');
-        } else {
-          navbar.classList.remove('scrolled');
-        }
+        navbar.classList.remove('scrolled');
       }
     }
-  });
+  };
+  window.addEventListener('scroll', syncNavbarScroll);
+  syncNavbarScroll();
 
   // 3. AUTOMATIC ACTIVE PAGE LINK HIGHLIGHTER
   const path = window.location.pathname;

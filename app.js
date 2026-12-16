@@ -43,14 +43,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ==========================================
-   * NAVBAR SCROLL EFFECT
+   * NAVBAR SCROLL EFFECT (safe when header loads async via layout-loader.js)
    * ========================================== */
-  const navbar = document.getElementById('navbar');
   const handleScroll = () => {
-    if (window.scrollY > 50) {
-      navbar.classList.add('scrolled');
-    } else {
-      navbar.classList.remove('scrolled');
+    const navbar = document.getElementById('navbar');
+    if (navbar) {
+      if (window.scrollY > 50) {
+        navbar.classList.add('scrolled');
+      } else {
+        navbar.classList.remove('scrolled');
+      }
     }
     
     // Highlight active menu item on scroll
@@ -76,90 +78,6 @@ document.addEventListener('DOMContentLoaded', () => {
   
   window.addEventListener('scroll', handleScroll);
   handleScroll(); // Run initially
-
-
-
-  /* ==========================================
-   * INTERACTIVE TICKET CHECKOUT MODAL
-   * ========================================== */
-  const modalOverlay = document.getElementById('ticket-modal');
-  const modalShowTitle = document.getElementById('modal-show-title');
-  const modalCloseBtn = document.getElementById('modal-close-btn');
-  const checkoutForm = document.getElementById('form-checkout');
-  const checkoutFeedback = document.getElementById('checkout-feedback');
-  
-  const buyButtons = document.querySelectorAll('.btn-tour[data-show]');
-  
-  const openModal = (showName) => {
-    modalShowTitle.textContent = showName;
-    modalOverlay.classList.add('open');
-    modalOverlay.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden'; // lock body scroll
-    checkoutFeedback.style.display = 'none';
-    checkoutForm.reset();
-  };
-  
-  const closeModal = () => {
-    modalOverlay.classList.remove('open');
-    modalOverlay.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = ''; // restore body scroll
-  };
-  
-  buyButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const showName = btn.getAttribute('data-show');
-      openModal(showName);
-    });
-  });
-  
-  if (modalCloseBtn) {
-    modalCloseBtn.addEventListener('click', closeModal);
-  }
-  
-  // Close on clicking background overlay
-  if (modalOverlay) {
-    modalOverlay.addEventListener('click', (e) => {
-      if (e.target === modalOverlay) {
-        closeModal();
-      }
-    });
-  }
-  
-  // Close on pressing escape key
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modalOverlay.classList.contains('open')) {
-      closeModal();
-    }
-  });
-
-  // Checkout submission simulation
-  if (checkoutForm) {
-    checkoutForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const emailInput = document.getElementById('modal-email');
-      const qtyInput = document.getElementById('modal-qty');
-      
-      if (!emailInput.value) return;
-      
-      const submitBtn = document.getElementById('btn-checkout-submit');
-      const originalText = submitBtn.textContent;
-      submitBtn.textContent = "Processing transaction...";
-      submitBtn.disabled = true;
-      
-      setTimeout(() => {
-        submitBtn.textContent = originalText;
-        submitBtn.disabled = false;
-        
-        checkoutFeedback.textContent = `Success! ${qtyInput.value} tickets sent to ${emailInput.value}. Escape the grid!`;
-        checkoutFeedback.className = "form-message success";
-        checkoutFeedback.style.display = "block";
-        
-        setTimeout(() => {
-          closeModal();
-        }, 2500);
-      }, 1500);
-    });
-  }
 
   /* ==========================================
    * NEWSLETTER / CONTACT FORM VALIDATION
@@ -226,56 +144,5 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  /* ==========================================
-   * THEME SWITCHING SYSTEM
-   * ========================================== */
-  const themeBtns = document.querySelectorAll('.theme-btn');
-  
-  const applyTheme = (theme) => {
-    // Remove existing theme classes from body
-    document.body.classList.remove('theme-dark', 'theme-bright', 'theme-pink');
-    
-    // Apply chosen theme class
-    if (theme === 'bright' || theme === 'pink') {
-      document.body.classList.add(`theme-${theme}`);
-    } else {
-      document.body.classList.add('theme-dark'); // default
-    }
-    
-    // Swap logos to match theme scene
-    const logos = document.querySelectorAll('.logo-img');
-    logos.forEach(img => {
-      if (theme === 'bright') {
-        img.src = 'logos/involution%20band%20logo%20bright.png';
-      } else if (theme === 'pink') {
-        img.src = 'logos/involution%20band%20logo%20pink.png';
-      } else {
-        img.src = 'logos/involution%20band%20logo%20dark.png'; // dark theme uses dark logo
-      }
-    });
-    
-    // Update switcher button active state
-    themeBtns.forEach(btn => {
-      if (btn.getAttribute('data-theme') === theme) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
-    });
-    
-    // Save to local storage
-    localStorage.setItem('involution-theme', theme);
-  };
-
-  // Event listeners for switcher buttons
-  themeBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const chosenTheme = btn.getAttribute('data-theme');
-      applyTheme(chosenTheme);
-    });
-  });
-
-  // Initialize saved theme on load
-  const savedTheme = localStorage.getItem('involution-theme') || 'dark';
-  applyTheme(savedTheme);
+  // Theme switching is managed centrally by layout-loader.js ('selected-theme').
 });

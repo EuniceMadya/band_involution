@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 // Signal Lost | !NVOLUTION</title>
+  <meta name="robots" content="noindex, follow">
+  <link rel="shortcut icon" type="image/png" href="/logos/involution%20band%20logo%20dark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Orbitron:wght@700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #050404;
+      --bg-secondary: #0f0b0a;
+      --accent-primary: #e61900;
+      --accent-secondary: #ff5500;
+      --accent-cyan: #ffa600;
+      --accent-gradient: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      --accent-cyan-gradient: linear-gradient(135deg, var(--accent-primary), var(--accent-cyan));
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #ff7a33;
+      --glass-bg: rgba(15, 11, 10, 0.86);
+      --glass-border: rgba(255, 68, 0, 0.22);
+      --orb-color: rgba(239, 68, 68, 0.24);
+      --grid-line: rgba(255, 85, 0, 0.06);
+      --logo-shadow: drop-shadow(0 0 14px rgba(255, 42, 0, 0.65));
+    }
+
+    body.theme-bright {
+      --bg-primary: #fffcf5;
+      --bg-secondary: #ffebd4;
+      --accent-primary: #e11d48;
+      --accent-secondary: #ff0055;
+      --accent-cyan: #b91c1c;
+      --accent-gradient: linear-gradient(135deg, #e11d48, #ff0055);
+      --accent-cyan-gradient: linear-gradient(135deg, #e11d48, #b91c1c);
+      --text-primary: #3e0512;
+      --text-secondary: #7c112c;
+      --text-muted: #e11d48;
+      --glass-bg: rgba(255, 252, 245, 0.88);
+      --glass-border: rgba(225, 29, 72, 0.18);
+      --orb-color: rgba(225, 29, 72, 0.14);
+      --grid-line: rgba(225, 29, 72, 0.06);
+      --logo-shadow: drop-shadow(0 2px 6px rgba(225, 29, 72, 0.25));
+    }
+
+    body.theme-pink {
+      --bg-primary: #fff0f3;
+      --bg-secondary: #ffd6e0;
+      --accent-primary: #ff2a6d;
+      --accent-secondary: #ff80ab;
+      --accent-cyan: #db2777;
+      --accent-gradient: linear-gradient(135deg, #ff2a6d, #ff80ab);
+      --accent-cyan-gradient: linear-gradient(135deg, #ff2a6d, #db2777);
+      --text-primary: #4d001e;
+      --text-secondary: #8c003c;
+      --text-muted: #db2777;
+      --glass-bg: rgba(255, 240, 243, 0.9);
+      --glass-border: rgba(255, 42, 109, 0.22);
+      --orb-color: rgba(255, 42, 109, 0.16);
+      --grid-line: rgba(255, 42, 109, 0.06);
+      --logo-shadow: drop-shadow(0 2px 6px rgba(255, 42, 109, 0.35));
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-primary);
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 44px 44px;
+      color: var(--text-primary);
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      position: relative;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .orb {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      width: min(680px, 95vw);
+      height: min(680px, 95vw);
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, var(--orb-color) 0%, transparent 68%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.25rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    .logo-img {
+      height: 36px;
+      width: auto;
+      filter: var(--logo-shadow);
+    }
+
+    .theme-pills {
+      display: inline-flex;
+      gap: 0.35rem;
+      padding: 0.3rem;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+    }
+
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'Fira Code', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .theme-btn.active {
+      background: var(--accent-gradient);
+      color: #ffffff;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 660px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: clamp(2rem, 5vw, 3.25rem);
+      text-align: center;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 28px;
+      margin-bottom: 1.25rem;
+    }
+
+    .eq-bar {
+      width: 4px;
+      border-radius: 999px;
+      background: var(--accent-gradient);
+      animation: eqPulse 1.3s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(1) { height: 10px; animation-delay: 0s; }
+    .eq-bar:nth-child(2) { height: 22px; animation-delay: 0.18s; }
+    .eq-bar:nth-child(3) { height: 14px; animation-delay: 0.36s; }
+    .eq-bar:nth-child(4) { height: 26px; animation-delay: 0.54s; }
+    .eq-bar:nth-child(5) { height: 12px; animation-delay: 0.72s; }
+
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.55; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    .code-tag {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+
+    .err-code {
+      font-family: 'Orbitron', 'Outfit', sans-serif;
+      font-size: clamp(4.2rem, 15vw, 7rem);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: 0.04em;
+      background: var(--accent-cyan-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.85rem;
+    }
+
+    h1 {
+      font-family: 'Orbitron', 'Outfit', sans-serif;
+      font-size: clamp(1.25rem, 3.5vw, 1.75rem);
+      font-weight: 700;
+      margin-bottom: 0.85rem;
+    }
+
+    .desc {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1.65;
+      max-width: 480px;
+      margin: 0 auto 1.35rem;
+    }
+
+    .path-pill {
+      display: inline-block;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: rgba(255, 85, 0, 0.08);
+      border: 1px dashed var(--glass-border);
+      border-radius: 10px;
+      padding: 0.45rem 0.85rem;
+      margin-bottom: 1.8rem;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1.75rem;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 0.85rem 1.75rem;
+      border-radius: 999px;
+      background: var(--accent-cyan-gradient);
+      box-shadow: 0 8px 24px rgba(230, 25, 0, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(230, 25, 0, 0.38);
+    }
+
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+      padding-top: 1.35rem;
+      border-top: 1px solid var(--glass-border);
+    }
+
+    .quick-link {
+      text-decoration: none;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      transition: all 0.2s ease;
+    }
+
+    .quick-link:hover {
+      color: var(--text-primary);
+      border-color: var(--accent-primary);
+      background: rgba(255, 85, 0, 0.1);
+    }
+
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 1rem 1.5rem 1.75rem;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      opacity: 0.75;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="orb" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand-link" href="/" data-route="index.html" aria-label="!NVOLUTION Home">
+      <img class="logo-img" id="brand-logo" src="/logos/involution%20band%20logo%20bright.png" alt="!NVOLUTION">
+    </a>
+    <div class="theme-pills" role="group" aria-label="Theme switcher">
+      <button type="button" class="theme-btn" data-theme="dark">Dark</button>
+      <button type="button" class="theme-btn" data-theme="bright">Day</button>
+      <button type="button" class="theme-btn" data-theme="pink">Sakura</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="err-title">
+      <div class="eq-bars" aria-hidden="true">
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+        <span class="eq-bar"></span>
+      </div>
+      <span class="code-tag">// SIGNAL LOST &bull; DEAD CHANNEL</span>
+      <div class="err-code" aria-hidden="true">404</div>
+      <h1 id="err-title">Stage Route Not Found</h1>
+      <p class="desc">
+        Looks like this amp cable isn't plugged in. The link may be mistyped or moved — jump back to the main stage below.
+      </p>
+      <div class="path-pill" id="requested-path">GET /404</div>
+
+      <div class="cta-row">
+        <a class="btn-primary" href="/" data-route="index.html">&larr; Back to Main Stage</a>
+      </div>
+
+      <nav class="quick-links" aria-label="Quick links">
+        <a class="quick-link" href="/gigs.html" data-route="gigs.html">Live Shows</a>
+        <a class="quick-link" href="/songs.html" data-route="songs.html">Songs</a>
+        <a class="quick-link" href="/members.html" data-route="members.html">Members</a>
+        <a class="quick-link" href="/gallery.html" data-route="gallery.html">Gallery</a>
+        <a class="quick-link" href="/merch.html" data-route="merch.html">Merch</a>
+      </nav>
+    </section>
+  </main>
+
+  <footer>!NVOLUTION &mdash; Sydney J-Pop &amp; Anime Rock Band</footer>
+
+  <script>
+    (function () {
+      const isFile = window.location.protocol === 'file:';
+      const rootPrefix = isFile ? './' : '/';
+
+      if (isFile) {
+        document.querySelectorAll('[data-route]').forEach(function (a) {
+          a.setAttribute('href', './' + a.getAttribute('data-route'));
+        });
+      }
+
+      const pathEl = document.getElementById('requested-path');
+      if (pathEl) {
+        pathEl.textContent = 'GET ' + (window.location.pathname || '/');
+      }
+
+      const logoMap = {
+        dark: rootPrefix + 'logos/involution%20band%20logo%20bright.png',
+        bright: rootPrefix + 'logos/involution%20band%20logo%20dark.png',
+        pink: rootPrefix + 'logos/involution%20band%20logo%20pink.png'
+      };
+
+      const logoImg = document.getElementById('brand-logo');
+      const themeBtns = document.querySelectorAll('.theme-btn');
+
+      function applyTheme(theme) {
+        const safeTheme = (theme === 'bright' || theme === 'pink') ? theme : 'dark';
+        document.body.classList.remove('theme-dark', 'theme-bright', 'theme-pink');
+        document.body.classList.add('theme-' + safeTheme);
+        if (logoImg) logoImg.src = logoMap[safeTheme];
+        themeBtns.forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-theme') === safeTheme);
+        });
+      }
+
+      let saved = 'dark';
+      try { saved = localStorage.getItem('selected-theme') || 'dark'; } catch (e) {}
+      applyTheme(saved);
+
+      themeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const next = btn.getAttribute('data-theme');
+          try { localStorage.setItem('selected-theme', next); } catch (e) {}
+          applyTheme(next);
+        });
+      });
+    })();
+  </script>
+</body>
+
+</html>

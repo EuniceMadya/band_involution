@@ -170,9 +170,89 @@
       color: var(--primary-foreground);
       border-color: var(--primary);
     }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, var(--primary), #ff6b00);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 2px 10px rgba(230, 57, 0, 0.35);
+    }
+    .pill-btn.primary:hover { opacity: 0.92; border-color: transparent; }
     .pill-btn.danger:hover {
       border-color: var(--error);
       color: var(--error);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      white-space: nowrap;
+    }
+    .status-pill.ok { border-color: rgba(16, 185, 129, 0.5); color: #10b981; }
+    .status-pill.warn { border-color: rgba(245, 158, 11, 0.55); color: #f59e0b; }
+    .status-pill.err { border-color: rgba(239, 68, 68, 0.55); color: #ef4444; }
+    .cloud-drawer {
+      display: none;
+      padding: 0.65rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--sidebar);
+      gap: 0.5rem;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .cloud-drawer.open { display: flex; }
+    .cloud-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .pwr-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
+    .pwr-kpi {
+      padding: 0.4rem 0.5rem;
+      border-radius: 8px;
+      background: var(--background);
+      border: 1px solid var(--border);
+    }
+    .pwr-kpi-lbl { font-size: 10px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.04em; }
+    .pwr-kpi-val { font-size: 13px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .pwr-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .pwr-bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease, background 0.2s ease; }
+    .pwr-list {
+      max-height: 112px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .pwr-row-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: var(--background);
+      color: var(--muted-foreground);
     }
     .sidebar-panel {
       width: 318px;
@@ -305,40 +385,63 @@
       <div class="flex items-center gap-2 min-w-0 shrink-0">
         <a href="involution-insider.html" class="pill-btn insider-home-btn" title="Back to !NVOLUTION Insider Hub / 返回内部工具主页">🏠 <span class="desktop-only">Insider</span></a>
         <span class="font-bold text-sm tracking-tight whitespace-nowrap">🎸 Studio 3D</span>
-        <span id="room-dim-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap desktop-only">6.25×4.40×2.20m</span>
+        <span id="room-dim-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap desktop-only">6.25×4.40+4.40m</span>
+        <span id="cloud-status-pill" class="status-pill warn" title="GitHub Cloud Sync Status / 云端同步状态">Loading...</span>
       </div>
 
       <!-- View Switcher -->
       <div class="flex items-center gap-1 shrink-0">
-        <button class="pill-btn active desktop-only" data-view="split" title="Side-by-side 2D Blueprint + 3D Studio">⚡ Split / 双视</button>
+        <button class="pill-btn active desktop-only" data-view="split" title="Side-by-side 2D Blueprint + 3D Studio">⚡ Split</button>
         <button class="pill-btn" data-view="3d" title="Full 3D Brick Basement">🎥 3D</button>
         <button class="pill-btn" data-view="2d" title="Top-down 2D Floorplan">📐 2D</button>
-        <button id="btn-mobile-drawer" class="pill-btn mobile-only" type="button">🧰 Gear &amp; Info</button>
+        <button id="btn-mobile-drawer" class="pill-btn mobile-only" type="button">🧰 Gear</button>
       </div>
 
-      <!-- Presets + Snapshot -->
+      <!-- Named Plans + Cloud Save -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <select id="sel-preset" class="num-inp" style="width: auto; max-width: 220px;" title="Load Layout Preset / 切换布局方案">
-          <option value="photo_dual_pa">📸 Photo + 2×Bose S1 Pro+ / 实拍+双Bose</option>
-          <option value="floor_front">🔊 Front Floor Bose S1 / 前置落地Bose</option>
-          <option value="single_pa">🔈 1× Bose S1 Pro+ (Floor) / 单只落地</option>
-          <option value="silent_iem">🎧 Silent IEM + Black Box / 全员耳返版</option>
-        </select>
-        <button id="btn-export-png" class="pill-btn desktop-only" type="button" title="Save Screenshot PNG / 导出布局图">📸 PNG</button>
-        <button id="btn-export-json" class="pill-btn desktop-only" type="button" title="Copy Layout JSON / 复制配置">📋 JSON</button>
+        <select id="sel-plan" class="num-inp" style="width: auto; max-width: 175px;" title="Switch Studio Plan / 切换布局方案"></select>
+        <button id="btn-plan-new" class="pill-btn" style="padding: 0.34rem 0.5rem;" type="button" title="Add New Plan / 新建方案">➕</button>
+        <button id="btn-plan-rename" class="pill-btn desktop-only" style="padding: 0.34rem 0.5rem;" type="button" title="Rename Plan / 重命名方案">✏️</button>
+        <button id="btn-plan-del" class="pill-btn danger desktop-only" style="padding: 0.34rem 0.5rem;" type="button" title="Delete Plan / 删除方案">🗑</button>
+        <button id="btn-cloud-save" class="pill-btn primary" type="button" title="Save all plans + current 3D view to GitHub / 保存布局与3D视角到云端">💾 <span class="desktop-only">Save / 保存</span></button>
+        <button id="btn-toggle-cloud" class="pill-btn" type="button" title="Cloud Sync, Share Link & Export / 云端设置与导出">⚙</button>
       </div>
     </header>
+
+    <!-- Collapsible Cloud Save & Export Drawer (same pattern as planner.html!) -->
+    <section id="cloud-drawer" class="cloud-drawer">
+      <div class="cloud-row">
+        <strong class="text-xs font-mono">☁️ CLOUD SAVE (<code>data/studio-layout.json</code>):</strong>
+        <select id="cloud-author-select" class="num-inp" style="width: auto;" title="Commit author / 保存署名"></select>
+        <input id="cloud-worker-url" type="url" class="num-inp" style="flex: 1; min-width: 210px;" placeholder="https://invoplanner.bhixval.workers.dev" />
+        <input id="cloud-band-pin" type="password" class="num-inp" style="width: 145px;" placeholder="Optional PIN / 可选口令" />
+        <button id="btn-drawer-save" class="pill-btn primary" type="button">💾 Save Cloud + View</button>
+        <button id="btn-cloud-reload" class="pill-btn" type="button">↻ Reload Latest</button>
+      </div>
+      <div class="cloud-row" style="justify-content: space-between;">
+        <div class="cloud-row">
+          <button id="btn-share-url" class="pill-btn" type="button">🔗 Copy Share URL</button>
+          <button id="btn-export-png" class="pill-btn" type="button">📸 PNG</button>
+          <button id="btn-export-json" class="pill-btn" type="button">📋 Copy JSON</button>
+          <button id="btn-import-json" class="pill-btn" type="button">⬆ Import JSON</button>
+          <button id="btn-plan-rename-m" class="pill-btn mobile-only" type="button">✏️ Rename Plan</button>
+          <button id="btn-plan-del-m" class="pill-btn danger mobile-only" type="button">🗑 Delete Plan</button>
+        </div>
+        <span id="cloud-meta-info" class="text-xs font-mono text-[var(--muted-foreground)]">Saves all named plans + your current 3D camera angle / 保存所有方案与当前3D视角</span>
+      </div>
+    </section>
 
     <!-- Main Workspace -->
     <div class="canvas-stage">
       <!-- 2D Floorplan Pane -->
       <div id="pane-2d" class="viewport-wrap" style="background: #121110;">
-        <div class="hud-top-badge">📐 2D Floorplan · Drag gear / drag orange dot to rotate · 拖动设备/橙点旋转</div>
+        <div class="hud-top-badge">📐 2D Two-Room Floorplan · Drag gear / orange dot to rotate · 拖动设备/橙点旋转</div>
         <canvas id="canvas-2d"></canvas>
         <div class="hud-overlay">
+          <button id="ov-power" class="hud-chip active" type="button">⚡ Power / 电源走线</button>
           <button id="ov-feedback" class="hud-chip active" type="button">🔊 PA Cones / 声场</button>
           <button id="ov-violin" class="hud-chip active" type="button">🎻 Bow Space / 弓距</button>
-          <button id="ov-cables" class="hud-chip" type="button">🔌 XR18 Cables / 走线</button>
+          <button id="ov-cables" class="hud-chip" type="button">🔌 XR18 Cables / 音频线</button>
           <button id="ov-snap" class="hud-chip active" type="button">🧲 Snap 5cm</button>
         </div>
       </div>
@@ -350,14 +453,15 @@
         <div id="hud-3d-label" class="hud-top-badge">🎥 3D Brick Basement · Drag empty to orbit · Drag selected item to move · 拖拽旋转/移动</div>
         <canvas id="canvas-3d"></canvas>
         <div class="hud-overlay">
+          <button class="hud-chip" data-cam="saved" type="button" title="Jump to this plan's saved 3D camera view">📷 Saved / 已存视角</button>
           <button class="hud-chip active" data-cam="photo" type="button">📸 Photo / 实拍</button>
-          <button class="hud-chip" data-cam="vocals" type="button">🎤 Vocals / 主唱</button>
-          <button class="hud-chip" data-cam="drums" type="button">🥁 Drums / 鼓手</button>
-          <button class="hud-chip" data-cam="door" type="button">🚪 Door / 门口</button>
+          <button class="hud-chip" data-cam="power" type="button">⚡ Power / 邻间电源</button>
+          <button class="hud-chip" data-cam="vocals" type="button">🎤 Vocals</button>
+          <button class="hud-chip" data-cam="drums" type="button">🥁 Drums</button>
           <button class="hud-chip" data-cam="top" type="button">🦅 High / 俯视</button>
           <button id="btn-3d-mode" class="hud-chip" type="button" title="Toggle 3D drag behavior">✋ Mode: Auto</button>
           <button id="btn-lights" class="hud-chip active" type="button" title="Toggle warm Edison string lights">💡 Lights</button>
-          <button id="btn-frontwall" class="hud-chip" type="button" title="Show/hide front wall">🧱 Front Wall</button>
+          <button id="btn-frontwall" class="hud-chip" type="button" title="Show/hide dividing wall between rooms">🧱 Divider Wall</button>
         </div>
       </div>
 
@@ -375,6 +479,66 @@
               <span id="diag-score-pill" class="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--background)]">--</span>
             </div>
             <div id="diag-list" class="space-y-1.5"></div>
+          </div>
+
+          <!-- 1B. Voltage, Current & Extension Lead Calculator -->
+          <div class="card-box space-y-2" id="power-calc-box">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wide text-[var(--muted-foreground)]">⚡ Power &amp; Voltage Calc / 电压电流计算</span>
+              <span id="pwr-status-pill" class="status-pill ok">SAFE</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <label class="text-xs text-[var(--muted-foreground)]">Voltage
+                <select id="pwr-voltage" class="num-inp mt-0.5">
+                  <option value="230" selected>230V AU</option>
+                  <option value="240">240V AU</option>
+                  <option value="220">220V CN</option>
+                  <option value="120">120V US</option>
+                </select>
+              </label>
+              <label class="text-xs text-[var(--muted-foreground)]">Limit (A)
+                <select id="pwr-breaker" class="num-inp mt-0.5">
+                  <option value="10" selected>10A GPO</option>
+                  <option value="15">15A</option>
+                  <option value="16">16A</option>
+                  <option value="20">20A</option>
+                </select>
+              </label>
+              <label class="text-xs text-[var(--muted-foreground)]">Lead Size
+                <select id="pwr-gauge" class="num-inp mt-0.5">
+                  <option value="1.0">1.0 mm²</option>
+                  <option value="1.5" selected>1.5 mm²</option>
+                  <option value="2.5">2.5 mm²</option>
+                </select>
+              </label>
+            </div>
+            <div class="pwr-kpi-grid">
+              <div class="pwr-kpi">
+                <div class="pwr-kpi-lbl">Total Load / 总功率</div>
+                <div id="pwr-total-w" class="pwr-kpi-val">-- W</div>
+              </div>
+              <div class="pwr-kpi">
+                <div class="pwr-kpi-lbl">Current / 总电流</div>
+                <div id="pwr-total-a" class="pwr-kpi-val">-- A</div>
+              </div>
+              <div class="pwr-kpi">
+                <div class="pwr-kpi-lbl">Voltage @ Gear / 末端电压</div>
+                <div id="pwr-end-v" class="pwr-kpi-val">-- V</div>
+              </div>
+              <div class="pwr-kpi">
+                <div class="pwr-kpi-lbl">Doorway Lead / 穿门线长</div>
+                <div id="pwr-lead-m" class="pwr-kpi-val">-- m</div>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-xs font-mono text-[var(--muted-foreground)]" style="margin-bottom: 3px;">
+                <span id="pwr-util-label">Load: --% of 10A</span>
+                <span id="pwr-drop-label">ΔV: --</span>
+              </div>
+              <div class="pwr-bar-track"><div id="pwr-bar-fill" class="pwr-bar-fill" style="width: 0%; background: #10b981;"></div></div>
+            </div>
+            <div id="pwr-advice" class="text-xs text-[var(--muted-foreground)]" style="line-height: 1.4;"></div>
+            <div id="pwr-breakdown" class="pwr-list"></div>
           </div>
 
           <!-- 2. Selected Gear Inspector -->
@@ -407,14 +571,18 @@
                 <button id="btn-rot-cw" class="pill-btn flex-1 justify-center" type="button">↻ +15°</button>
                 <button id="btn-rot-90" class="pill-btn flex-1 justify-center" type="button">⟳ 90°</button>
               </div>
-              <div class="grid grid-cols-2 gap-1.5">
-                <label class="text-xs text-[var(--muted-foreground)]">Width / 宽 (m)
+              <div class="grid grid-cols-3 gap-1.5">
+                <label class="text-xs text-[var(--muted-foreground)]">Width (m)
                   <input id="inp-w" type="number" min="0.08" max="5" step="0.05" class="num-inp mt-0.5" />
                 </label>
-                <label class="text-xs text-[var(--muted-foreground)]">Depth / 深 (m)
+                <label class="text-xs text-[var(--muted-foreground)]">Depth (m)
                   <input id="inp-d" type="number" min="0.08" max="5" step="0.05" class="num-inp mt-0.5" />
                 </label>
+                <label class="text-xs text-[var(--muted-foreground)]">Power (W)
+                  <input id="inp-watts" type="number" min="0" max="3000" step="5" class="num-inp mt-0.5" title="Rated electrical power draw in Watts / 设备额定功率(瓦)" />
+                </label>
               </div>
+              <div id="lbl-item-amps" class="text-xs font-mono text-[var(--muted-foreground)]"></div>
               <!-- Component Color Picker + Quick Swatches -->
               <div class="space-y-1.5 pt-2 border-t border-[var(--border)]">
                 <div class="flex items-center justify-between gap-2">
@@ -473,21 +641,19 @@
               <span class="text-xs font-bold uppercase tracking-wide text-[var(--muted-foreground)]">📏 Room Size / 地下室尺寸</span>
               <button id="btn-reset-room" class="pill-btn" style="padding: 2px 7px;" type="button">↺ Reset</button>
             </div>
-            <div class="grid grid-cols-3 gap-1.5">
+            <div class="grid grid-cols-2 gap-1.5">
               <label class="text-xs text-[var(--muted-foreground)]">Width 宽(m)
                 <input id="room-w" type="number" min="3" max="12" step="0.05" value="6.25" class="num-inp mt-0.5" />
               </label>
-              <label class="text-xs text-[var(--muted-foreground)]">Depth 深(m)
+              <label class="text-xs text-[var(--muted-foreground)]">Rehearsal 深(m)
                 <input id="room-d" type="number" min="2.5" max="10" step="0.05" value="4.40" class="num-inp mt-0.5" />
+              </label>
+              <label class="text-xs text-[var(--muted-foreground)]">Front Room 深(m)
+                <input id="room-adjd" type="number" min="2.0" max="10" step="0.05" value="4.40" class="num-inp mt-0.5" title="Adjacent room depth on Singers side / 主唱侧邻间深度" />
               </label>
               <label class="text-xs text-[var(--muted-foreground)]">Height 高(m)
                 <input id="room-h" type="number" min="1.9" max="4.0" step="0.05" value="2.20" class="num-inp mt-0.5" />
               </label>
-            </div>
-            <div class="flex items-center gap-1.5 pt-1">
-              <button id="btn-save-a" class="pill-btn flex-1 justify-center" type="button">💾 Save A</button>
-              <button id="btn-load-a" class="pill-btn flex-1 justify-center" type="button">📂 Load A</button>
-              <button id="btn-import-json" class="pill-btn flex-1 justify-center" type="button">⬆ JSON</button>
             </div>
             <div id="status-toast" class="text-xs text-[var(--muted-foreground)] min-h-[16px]"></div>
           </div>
@@ -498,8 +664,24 @@
 
   <script>
   (() => {
-    const STORAGE_KEY = 'involution-basement-studio-v3';
-    const SLOT_A_KEY = 'involution-basement-slot-a-v3';
+    const STORAGE_KEY = 'involution-basement-studio-v4';
+    const STORAGE_WORKER_URL = 'involution-planner-worker-url';
+    const STORAGE_BAND_PIN = 'involution-planner-band-pin';
+    const STORAGE_AUTHOR = 'involution-planner-author';
+    const DEFAULT_WORKER_URL = 'https://invoplanner.bhixval.workers.dev';
+    const STATIC_DATA_URL = 'data/studio-layout.json';
+
+    const MEMBERS = [
+      { id: 'rynaldo', emoji: '⚽️', name: 'Rynaldo' },
+      { id: 'eunice',  emoji: '❄️', name: 'Eunice' },
+      { id: 'gloria',  emoji: '🎀', name: 'Gloria' },
+      { id: 'justin',  emoji: '🍰', name: 'Justin' },
+      { id: 'chloe',   emoji: '🐈', name: 'Chloe' },
+      { id: 'icy',     emoji: '🧊', name: 'Icy' },
+      { id: 'donggua', emoji: '🐭', name: 'Donggua' },
+      { id: 'lina',    emoji: '🍋', name: 'Lina' },
+      { id: 'rei',     emoji: '𝄢',  name: 'Rei' },
+    ];
 
     const COLOR_SWATCHES = [
       { hex: '#1c1e22', name: 'Matte Black' },
@@ -514,28 +696,30 @@
       { hex: '#38bdf8', name: 'Cyber Cyan' },
     ];
 
-    // Default room matches user's exact basement: 6.25m wide x 4.40m deep x 2.20m ceiling
-    const DEFAULT_ROOM = { w: 6.25, d: 4.40, h: 2.20, doorW: 1.05, doorH: 2.02 };
+    // Main Rehearsal Room (6.25×4.40×2.20m, NO outlet) + Front Adjacent Room on Singers side (6.25×4.40m, outlet bottom-left)
+    const DEFAULT_ROOM = { w: 6.25, d: 4.40, h: 2.20, doorW: 1.05, doorH: 2.02, adjD: 4.40 };
+    const DEFAULT_POWER = { voltage: 230, breakerAmps: 10, gaugeMm2: 1.5 };
+    const DEFAULT_CAM = { yaw: 0.0, pitch: 0.14, dist: 4.22, tx: 3.125, ty: 0.92, tz: 1.584 };
 
-    // Item Catalog Templates (real-world dimensions in meters; Bose S1 Pro+ sits upright on floor!)
+    // Item Catalog Templates (real-world dimensions in meters + realistic AC power draw in Watts)
     const CATALOG = {
-      pa:          { kind: 'pa',          label: 'Bose S1 Pro+',     w: 0.24, d: 0.28, h: 0.33, mount: 'floor', standH: 1.15, color: '#1b1d21', badge: '🔊' },
-      monitor:     { kind: 'monitor',     label: 'Studio Monitor',   w: 0.24, d: 0.28, h: 0.36, mount: 'floor', standH: 1.05, color: '#2d3138', badge: '🔈' },
-      mixer:       { kind: 'mixer',       label: 'Mixer',            w: 0.54, d: 0.48, h: 0.36, color: '#141619', badge: '⬛' },
-      outlet:      { kind: 'outlet',      label: 'Power Outlet',     w: 0.18, d: 0.14, h: 0.42, color: '#facc15', badge: '⚡' },
-      powerstrip:  { kind: 'powerstrip',  label: 'Power Strip',      w: 0.36, d: 0.12, h: 0.05, color: '#facc15', badge: '🔌' },
-      lamp:        { kind: 'lamp',        label: 'Floor Lamp',       w: 0.34, d: 0.34, h: 1.65, color: '#fbbf24', badge: '💡' },
-      stage_light: { kind: 'stage_light', label: 'Stage Wash LED',   w: 0.24, d: 0.24, h: 0.22, color: '#ef4444', badge: '🔦' },
-      led_bar:     { kind: 'led_bar',     label: 'LED Light Bar',    w: 0.16, d: 0.16, h: 1.38, color: '#38bdf8', badge: '✨' },
-      vocal:       { kind: 'vocal',       label: 'Vocal Mic',        w: 0.56, d: 0.56, h: 1.52, color: '#e11d48', badge: '🎤' },
-      violin:      { kind: 'violin',      label: 'Violinist',        w: 0.68, d: 0.72, h: 1.18, color: '#c86d2a', badge: '🎻' },
-      keys:        { kind: 'keys',        label: '88-Key Keyboard',  w: 1.42, d: 0.86, h: 0.92, color: '#232730', badge: '🎹' },
-      drums:       { kind: 'drums',       label: 'E-Drum Kit',       w: 1.55, d: 1.30, h: 1.25, color: '#0284c7', badge: '🥁' },
-      guitar:      { kind: 'guitar',      label: 'Guitar Amp + FX',  w: 0.80, d: 0.92, h: 0.72, color: '#c96a2b', badge: '🎸' },
-      bass:        { kind: 'bass',        label: 'Bass Amp + Rig',   w: 0.68, d: 0.62, h: 0.88, color: '#8c321b', badge: '🎸' },
-      sofa:        { kind: 'sofa',        label: 'Sofa / Couch',     w: 1.65, d: 0.82, h: 0.78, color: '#475569', badge: '🛋️' },
-      rug:         { kind: 'rug',         label: 'Persian Rug',      w: 1.90, d: 1.35, h: 0.015, rugStyle: 'persian', color: '#f5e6d8', badge: '🟫' },
-      basstrap:    { kind: 'basstrap',    label: 'Corner Bass Trap', w: 0.36, d: 0.36, h: 1.45, color: '#374151', badge: '🧱' },
+      pa:          { kind: 'pa',          label: 'Bose S1 Pro+',     w: 0.24, d: 0.28, h: 0.33, mount: 'floor', standH: 1.15, color: '#1b1d21', badge: '🔊', watts: 150 },
+      monitor:     { kind: 'monitor',     label: 'Studio Monitor',   w: 0.24, d: 0.28, h: 0.36, mount: 'floor', standH: 1.05, color: '#2d3138', badge: '🔈', watts: 80 },
+      mixer:       { kind: 'mixer',       label: 'Mixer',            w: 0.54, d: 0.48, h: 0.36, color: '#141619', badge: '⬛', watts: 45 },
+      outlet:      { kind: 'outlet',      label: 'Power Outlet',     w: 0.18, d: 0.14, h: 0.42, color: '#facc15', badge: '⚡', watts: 0 },
+      powerstrip:  { kind: 'powerstrip',  label: 'Power Board',      w: 0.36, d: 0.12, h: 0.05, color: '#facc15', badge: '🔌', watts: 0 },
+      lamp:        { kind: 'lamp',        label: 'Floor Lamp',       w: 0.34, d: 0.34, h: 1.65, color: '#fbbf24', badge: '💡', watts: 40 },
+      stage_light: { kind: 'stage_light', label: 'Stage Wash LED',   w: 0.24, d: 0.24, h: 0.22, color: '#ef4444', badge: '🔦', watts: 60 },
+      led_bar:     { kind: 'led_bar',     label: 'LED Light Bar',    w: 0.16, d: 0.16, h: 1.38, color: '#38bdf8', badge: '✨', watts: 35 },
+      vocal:       { kind: 'vocal',       label: 'Vocal Mic',        w: 0.56, d: 0.56, h: 1.52, color: '#e11d48', badge: '🎤', watts: 0 },
+      violin:      { kind: 'violin',      label: 'Violinist',        w: 0.68, d: 0.72, h: 1.18, color: '#c86d2a', badge: '🎻', watts: 0 },
+      keys:        { kind: 'keys',        label: '88-Key Keyboard',  w: 1.42, d: 0.86, h: 0.92, color: '#232730', badge: '🎹', watts: 35 },
+      drums:       { kind: 'drums',       label: 'E-Drum Kit',       w: 1.55, d: 1.30, h: 1.25, color: '#0284c7', badge: '🥁', watts: 25 },
+      guitar:      { kind: 'guitar',      label: 'Guitar Amp + FX',  w: 0.80, d: 0.92, h: 0.72, color: '#c96a2b', badge: '🎸', watts: 225 },
+      bass:        { kind: 'bass',        label: 'Bass Amp + Rig',   w: 0.68, d: 0.62, h: 0.88, color: '#8c321b', badge: '🎸', watts: 300 },
+      sofa:        { kind: 'sofa',        label: 'Sofa / Couch',     w: 1.65, d: 0.82, h: 0.78, color: '#475569', badge: '🛋️', watts: 0 },
+      rug:         { kind: 'rug',         label: 'Persian Rug',      w: 1.90, d: 1.35, h: 0.015, rugStyle: 'persian', color: '#f5e6d8', badge: '🟫', watts: 0 },
+      basstrap:    { kind: 'basstrap',    label: 'Corner Bass Trap', w: 0.36, d: 0.36, h: 1.45, color: '#374151', badge: '🧱', watts: 0 },
     };
 
     let nextUid = 1;
@@ -547,7 +731,7 @@
         label: overrides.label || tpl.label,
         x,
         z,
-        rot: rotDeg || 0, // degrees: 0 = facing +Z (toward front/camera), 180 = facing -Z (toward back doorway)
+        rot: rotDeg || 0,
         w: overrides.w ?? tpl.w,
         d: overrides.d ?? tpl.d,
         h: overrides.h ?? tpl.h,
@@ -556,12 +740,13 @@
         rugStyle: overrides.rugStyle ?? tpl.rugStyle ?? 'persian',
         color: overrides.color || tpl.color,
         badge: overrides.badge || tpl.badge,
+        watts: overrides.watts ?? tpl.watts ?? 0,
       };
     }
 
-    function buildPreset(name) {
-      // Base photo-matched items (rugs + all instruments matching uploaded basement photo)
-      const base = [
+    function buildDefaultItems(room = DEFAULT_ROOM) {
+      const totalD = (room.d || 4.40) + (room.adjD || 4.40);
+      return [
         // Rugs (floor layer)
         mkItem('rug', 1.05, 3.00, 0, { id: 'rug-keys',   label: 'Keys Rug',   w: 1.55, d: 2.05, rugStyle: 'persian', color: '#f5e6d8' }),
         mkItem('rug', 1.78, 1.05, 0, { id: 'rug-violin', label: 'Violin Rug', w: 1.85, d: 1.35, rugStyle: 'persian', color: '#f5e6d8' }),
@@ -577,88 +762,331 @@
         mkItem('bass',   5.62, 1.98, -88, { id: 'bass-1',  label: 'Rei · Bass' }),
         mkItem('guitar', 5.45, 3.18, -96, { id: 'gtr-1',   label: 'Rynaldo · Guitar' }),
 
-        // 3 Female Vocalists (leaving clear walkway in front of Front Doorway!)
+        // 3 Female Vocalists (Front Doorway directly behind/front of vocalists -> Front Adjacent Room)
         mkItem('vocal',  2.28, 3.18, 165, { id: 'voc-1',   label: 'Eunice · Vocal 1' }),
         mkItem('vocal',  3.12, 3.24, 180, { id: 'voc-2',   label: 'Gloria · Vocal 2' }),
         mkItem('vocal',  3.96, 3.18, -165,{ id: 'voc-3',   label: 'Chloe · Vocal 3' }),
 
-        // Black Box Mixer (houses Behringer XR18 + 8-to-16 Alctron MS8V2 splitter!)
+        // Black Box Mixer (XR18 + 8-16 splitter) + Dual Bose S1 Pro+ on floor
         mkItem('mixer',  5.68, 1.18, -90, { id: 'xr18-1',  label: 'Mixer' }),
+        mkItem('pa',     0.42, 1.68, 66,  { id: 'pa-l',    label: 'Bose S1 Pro+ L', mount: 'floor', standH: 1.15 }),
+        mkItem('pa',     5.80, 0.42, -142,{ id: 'pa-r',    label: 'Bose S1 Pro+ R', mount: 'floor', standH: 1.15 }),
 
-        // Movable Power Outlets (drag right against any wall once you map basement sockets!)
-        mkItem('outlet', 0.08, 2.95, 90,  { id: 'pwr-1',   label: 'Outlet L (TBD)' }),
-        mkItem('outlet', 6.17, 2.55, -90, { id: 'pwr-2',   label: 'Outlet R (TBD)' }),
+        // NO wall outlets inside Rehearsal Room!
+        // Main Power Board inside Rehearsal Room fed via extension cord through Front Doorway
+        mkItem('powerstrip', 4.45, 3.98, 0, { id: 'pwr-strip-1', label: 'Main Power Board' }),
+        // Wall Outlet in bottom-left corner of Singers-side Front Adjacent Room!
+        mkItem('outlet', 0.12, Number((totalD - 0.16).toFixed(2)), 90, { id: 'pwr-front-1', label: 'Front Room Outlet 230V' }),
       ];
-
-      if (name === 'floor_front') {
-        // Dual Bose S1 Pro+ standing on floor at front-left & front-right (clear of front doorway!)
-        base.push(
-          mkItem('pa', 1.75, 4.02, 152, { id: 'pa-l', label: 'Bose S1 Pro+ L', mount: 'floor', standH: 1.15 }),
-          mkItem('pa', 4.50, 4.02, -152,{ id: 'pa-r', label: 'Bose S1 Pro+ R', mount: 'floor', standH: 1.15 }),
-          mkItem('basstrap', 0.22, 0.22, 45,  { id: 'bt-1', label: 'Bass Trap BL' }),
-          mkItem('basstrap', 6.03, 0.22, -45, { id: 'bt-2', label: 'Bass Trap BR' })
-        );
-      } else if (name === 'single_pa') {
-        base.push(
-          mkItem('pa', 0.42, 1.68, 66, { id: 'pa-l', label: 'Bose S1 Pro+ (Floor)', mount: 'floor', standH: 1.15 })
-        );
-      } else if (name === 'silent_iem') {
-        base.push(
-          mkItem('basstrap', 0.22, 0.22, 45,  { id: 'bt-1', label: 'Bass Trap BL' }),
-          mkItem('basstrap', 6.03, 0.22, -45, { id: 'bt-2', label: 'Bass Trap BR' })
-        );
-      } else {
-        // Default: photo_dual_pa — Dual Bose S1 Pro+ standing upright on floor
-        base.push(
-          mkItem('pa', 0.42, 1.68, 66,  { id: 'pa-l', label: 'Bose S1 Pro+ L', mount: 'floor', standH: 1.15 }),
-          mkItem('pa', 5.80, 0.42, -142,{ id: 'pa-r', label: 'Bose S1 Pro+ R', mount: 'floor', standH: 1.15 })
-        );
-      }
-      return base;
     }
 
+    function makeDefaultPlan(name = 'Default Setup', id = 'default-setup') {
+      return {
+        id,
+        name,
+        updated_at: new Date().toISOString(),
+        updated_by: localStorage.getItem(STORAGE_AUTHOR) || 'eunice',
+        room: { ...DEFAULT_ROOM },
+        power: { ...DEFAULT_POWER },
+        cam: { ...DEFAULT_CAM },
+        lightsOn: true,
+        showFrontWall: false,
+        items: buildDefaultItems(DEFAULT_ROOM),
+      };
+    }
+
+    function normalizePlan(p, fallbackName = 'Default Setup') {
+      const room = { ...DEFAULT_ROOM, ...(p && p.room ? p.room : {}) };
+      const power = { ...DEFAULT_POWER, ...(p && p.power ? p.power : {}) };
+      const cam = { ...DEFAULT_CAM, ...(p && p.cam ? p.cam : {}) };
+      const rawItems = p && Array.isArray(p.items) && p.items.length ? p.items : buildDefaultItems(room);
+      const items = rawItems.map((it) => {
+        const tpl = CATALOG[it.kind] || CATALOG.pa;
+        return {
+          ...tpl,
+          ...it,
+          watts: it.watts !== undefined && it.watts !== null ? Number(it.watts) || 0 : (tpl.watts || 0),
+        };
+      });
+      return {
+        id: (p && p.id) || `plan-${Date.now().toString(36)}`,
+        name: (p && String(p.name || '').trim()) || fallbackName,
+        updated_at: (p && p.updated_at) || new Date().toISOString(),
+        updated_by: (p && p.updated_by) || 'band',
+        room,
+        power,
+        cam,
+        lightsOn: p && typeof p.lightsOn === 'boolean' ? p.lightsOn : true,
+        showFrontWall: p && typeof p.showFrontWall === 'boolean' ? p.showFrontWall : false,
+        items,
+      };
+    }
+
+    const initialPlan = makeDefaultPlan('Default Setup', 'default-setup');
     const state = {
-      room: { ...DEFAULT_ROOM },
-      items: buildPreset('photo_dual_pa'),
+      plans: [initialPlan],
+      activePlanId: initialPlan.id,
+      room: { ...initialPlan.room },
+      power: { ...initialPlan.power },
+      items: initialPlan.items.map((x) => ({ ...x })),
       selectedId: 'pa-l',
-      view: window.innerWidth <= 860 ? '3d' : 'split', // 'split' | '3d' | '2d'
-      overlays: { feedback: true, violin: true, cables: false, snap: true },
+      view: window.innerWidth <= 860 ? '3d' : 'split',
+      overlays: { power: true, feedback: true, violin: true, cables: false, snap: true },
       lightsOn: true,
       showFrontWall: false,
-      dragMode3D: 'auto', // 'auto' | 'move' | 'orbit'
-      cam: {
-        yaw: 0.0,       // radians around Y (0 = looking from +Z toward back doorway -Z)
-        pitch: 0.22,    // radians down from horizontal
-        dist: 5.55,
-        tx: 3.125,
-        ty: 0.92,
-        tz: 2.05,
-      },
+      dragMode3D: 'auto',
+      cam: { ...DEFAULT_CAM },
       targetCam: null,
+      cloudSha: '',
+      dirty: false,
+      saving: false,
+      workerUrl: localStorage.getItem(STORAGE_WORKER_URL) || DEFAULT_WORKER_URL,
+      bandPin: localStorage.getItem(STORAGE_BAND_PIN) || '',
+      authorId: localStorage.getItem(STORAGE_AUTHOR) || 'eunice',
     };
 
-    function loadSaved() {
+    function getTotalDepth() {
+      return (state.room.d || 4.40) + (state.room.adjD || 4.40);
+    }
+
+    function getActivePlan() {
+      return state.plans.find((p) => p.id === state.activePlanId) || state.plans[0];
+    }
+
+    function syncNextUid() {
+      let mx = 20;
+      state.plans.forEach((pl) => {
+        (pl.items || []).forEach((it) => {
+          const m = String(it.id).match(/(\d+)$/);
+          if (m) mx = Math.max(mx, Number(m[1]));
+        });
+      });
+      nextUid = Math.max(nextUid, mx + 1);
+    }
+
+    function captureActivePlan() {
+      const p = getActivePlan();
+      if (!p) return;
+      p.room = { ...state.room };
+      p.power = { ...state.power };
+      p.cam = {
+        yaw: Number(state.cam.yaw.toFixed(4)),
+        pitch: Number(state.cam.pitch.toFixed(4)),
+        dist: Number(state.cam.dist.toFixed(3)),
+        tx: Number(state.cam.tx.toFixed(3)),
+        ty: Number(state.cam.ty.toFixed(3)),
+        tz: Number(state.cam.tz.toFixed(3)),
+      };
+      p.lightsOn = state.lightsOn;
+      p.showFrontWall = state.showFrontWall;
+      p.items = state.items.map((x) => ({ ...x }));
+      p.updated_at = new Date().toISOString();
+      p.updated_by = state.authorId || 'band';
+    }
+
+    function loadPlanIntoWorkspace(planId, animateCam = true) {
+      const p = state.plans.find((x) => x.id === planId) || state.plans[0];
+      if (!p) return;
+      state.activePlanId = p.id;
+      state.room = { ...DEFAULT_ROOM, ...p.room };
+      state.power = { ...DEFAULT_POWER, ...p.power };
+      state.items = (p.items || []).map((x) => ({ ...x }));
+      state.lightsOn = typeof p.lightsOn === 'boolean' ? p.lightsOn : true;
+      state.showFrontWall = typeof p.showFrontWall === 'boolean' ? p.showFrontWall : false;
+      state.selectedId = state.items.find((x) => x.kind === 'pa')?.id || state.items[0]?.id || null;
+      const savedCam = { ...DEFAULT_CAM, ...(p.cam || {}) };
+      if (animateCam) state.targetCam = savedCam;
+      else { state.cam = savedCam; state.targetCam = null; }
+      const bl = document.getElementById('btn-lights');
+      if (bl) bl.classList.toggle('active', state.lightsOn);
+      const bf = document.getElementById('btn-frontwall');
+      if (bf) bf.classList.toggle('active', state.showFrontWall);
+      syncPlanSelector();
+      syncRoomAndPowerInputs();
+    }
+
+    function buildEnvelope() {
+      captureActivePlan();
+      return {
+        v: 4,
+        updated_at: new Date().toISOString(),
+        updated_by: state.authorId || 'band',
+        activePlanId: state.activePlanId,
+        plans: state.plans,
+      };
+    }
+
+    function applyEnvelope(env, animateCam = false) {
+      if (!env || typeof env !== 'object') return false;
+      if (Array.isArray(env.plans) && env.plans.length) {
+        state.plans = env.plans.map((p, idx) => normalizePlan(p, idx === 0 ? 'Default Setup' : `Plan ${idx + 1}`));
+        const targetId = state.plans.some((p) => p.id === env.activePlanId) ? env.activePlanId : state.plans[0].id;
+        syncNextUid();
+        loadPlanIntoWorkspace(targetId, animateCam);
+        return true;
+      }
+      // Legacy single-room JSON import compatibility
+      if (env.room && Array.isArray(env.items)) {
+        const cur = getActivePlan();
+        const norm = normalizePlan({ ...cur, room: env.room, items: env.items, power: env.power, cam: env.cam }, cur ? cur.name : 'Default Setup');
+        const idx = state.plans.findIndex((p) => p.id === norm.id);
+        if (idx >= 0) state.plans[idx] = norm;
+        else state.plans.push(norm);
+        syncNextUid();
+        loadPlanIntoWorkspace(norm.id, animateCam);
+        return true;
+      }
+      return false;
+    }
+
+    function setCloudPill(cls, text) {
+      const el = document.getElementById('cloud-status-pill');
+      if (!el) return;
+      el.className = `status-pill ${cls}`;
+      el.textContent = text;
+    }
+
+    function markDirty() {
+      state.dirty = true;
+      setCloudPill('warn', '● Unsaved / 未保存');
+    }
+
+    function persist(markAsDirty = true) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.room && Array.isArray(parsed.items) && parsed.items.length) {
-          state.room = { ...DEFAULT_ROOM, ...parsed.room };
-          state.items = parsed.items;
-          const maxNum = state.items.reduce((mx, it) => {
-            const m = String(it.id).match(/(\d+)$/);
-            return m ? Math.max(mx, Number(m[1])) : mx;
-          }, 20);
-          nextUid = maxNum + 1;
-          state.selectedId = state.items.find((x) => x.kind === 'pa')?.id || state.items[0]?.id || null;
-        }
+        const env = buildEnvelope();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(env));
+        if (markAsDirty) markDirty();
       } catch (_e) {}
     }
 
-    function persist() {
+    function loadLocalCache() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ room: state.room, items: state.items }));
+        // Check URL share hash first (#studio=...)
+        if (window.location.hash && window.location.hash.startsWith('#studio=')) {
+          const b64 = decodeURIComponent(window.location.hash.slice('#studio='.length));
+          const json = decodeURIComponent(escape(atob(b64)));
+          const parsed = JSON.parse(json);
+          if (applyEnvelope(parsed, false)) {
+            setCloudPill('warn', '🔗 Shared View');
+            showToast('Loaded shared layout from URL! Click 💾 Save to keep in Cloud.');
+            return 'hash';
+          }
+        }
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (applyEnvelope(parsed, false)) return 'local';
+        }
       } catch (_e) {}
+      return 'default';
+    }
+
+    async function loadStudioFromCloud(silent = false) {
+      const workerBase = (state.workerUrl || DEFAULT_WORKER_URL).replace(/\/+$/, '');
+      if (!silent) setCloudPill('warn', '↻ Loading...');
+      // 1. Try Cloudflare Worker (?target=studio)
+      try {
+        const res = await fetch(`${workerBase}?target=studio`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok && data.state && applyEnvelope(data.state, false)) {
+            state.cloudSha = data.sha || '';
+            state.dirty = false;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(buildEnvelope()));
+            const meta = document.getElementById('cloud-meta-info');
+            if (meta && data.state.updated_at) {
+              meta.textContent = `☁️ Synced (${data.state.plans.length} plan${data.state.plans.length > 1 ? 's' : ''}) · Last saved by ${data.state.updated_by || 'band'} on ${String(data.state.updated_at).slice(0, 16).replace('T', ' ')} UTC`;
+            }
+            setCloudPill('ok', `☁️ Synced (${state.plans.length})`);
+            fullUpdate(false);
+            if (!silent) showToast(`Reloaded ${state.plans.length} plan(s) from GitHub Cloud!`);
+            return true;
+          }
+        }
+      } catch (_e) {}
+
+      // 2. Fallback: static relative data/studio-layout.json
+      try {
+        const sRes = await fetch(STATIC_DATA_URL, { cache: 'no-store' });
+        if (sRes.ok) {
+          const parsed = await sRes.json();
+          if (applyEnvelope(parsed, false)) {
+            state.dirty = false;
+            setCloudPill('ok', `📄 Loaded (${state.plans.length})`);
+            fullUpdate(false);
+            return true;
+          }
+        }
+      } catch (_e) {}
+
+      setCloudPill('warn', '💾 Local Only');
+      return false;
+    }
+
+    async function saveStudioToCloud(force = false) {
+      if (state.saving) return;
+      state.saving = true;
+      const env = buildEnvelope();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(env));
+      const workerBase = (state.workerUrl || DEFAULT_WORKER_URL).replace(/\/+$/, '');
+      setCloudPill('warn', '⏳ Saving...');
+      showToast('Saving plans + current 3D view to GitHub Cloud... / 正在保存到云端...');
+
+      try {
+        const resp = await fetch(`${workerBase}?target=studio`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            target: 'studio',
+            pin: state.bandPin || '',
+            author: state.authorId || 'band',
+            sha: state.cloudSha || undefined,
+            force: Boolean(force),
+            state: env,
+          }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.status === 409 && data.conflict) {
+          state.saving = false;
+          setCloudPill('err', '⚠️ Conflict');
+          const ok = window.confirm('Someone else saved a newer Studio layout on GitHub. Overwrite with yours? (Cancel to reload theirs instead)\n\n云端有队友的新保存，确定覆盖吗？（点取消将拉取队友最新版）');
+          if (ok) {
+            state.cloudSha = data.latest_sha || '';
+            return saveStudioToCloud(true);
+          }
+          if (data.latest_state) {
+            state.cloudSha = data.latest_sha || '';
+            applyEnvelope(data.latest_state, true);
+            state.dirty = false;
+            setCloudPill('ok', `☁️ Synced (${state.plans.length})`);
+            fullUpdate(false);
+          }
+          return;
+        }
+        if (!resp.ok || !data.ok) {
+          const errMsg = data.error || `HTTP ${resp.status}`;
+          setCloudPill('warn', '💾 Local Saved');
+          const meta = document.getElementById('cloud-meta-info');
+          if (meta) {
+            meta.textContent = `⚠️ Saved locally, Cloud rejected (${errMsg}) — make sure Cloudflare Worker is updated & deployed!`;
+          }
+          showToast(`Saved locally! Cloud error: ${errMsg}`);
+          return;
+        }
+        state.cloudSha = data.sha || state.cloudSha;
+        state.dirty = false;
+        setCloudPill('ok', `☁️ Saved (${state.plans.length})`);
+        const meta = document.getElementById('cloud-meta-info');
+        if (meta) {
+          meta.textContent = `✅ Saved "${getActivePlan()?.name}" + 3D camera view to GitHub by ${state.authorId} just now!`;
+        }
+        showToast(`☁️ Saved "${getActivePlan()?.name}" + 3D view to GitHub! / 已云端保存布局和视角！`);
+      } catch (err) {
+        setCloudPill('warn', '💾 Local Saved');
+        showToast(`Saved locally! (Cloud unreachable: ${err.message})`);
+      } finally {
+        state.saving = false;
+      }
     }
 
     function showToast(msg) {
@@ -675,7 +1103,120 @@
       return state.items.find((it) => it.id === state.selectedId) || null;
     }
 
-    // --- Live Room Acoustic & Space Diagnostics ---
+    // --- Doorway-Aware Power Routing & Electrical Voltage/Current Calculator (AU 230V / 10A) ---
+    function computeElectrical() {
+      const { w: W, d: D, doorW, adjD } = state.room;
+      const totalD = D + (adjD || 4.40);
+      const V = Number(state.power.voltage) || 230;
+      const Imax = Number(state.power.breakerAmps) || 10;
+      const gauge = Number(state.power.gaugeMm2) || 1.5;
+
+      // Locate primary Wall Outlet (default to Front Room bottom-left corner if user deleted it)
+      const outlets = state.items.filter((i) => i.kind === 'outlet');
+      const primaryOutlet = outlets.find((o) => o.z > D) || outlets[0] || {
+        id: 'virtual-outlet', label: 'Front Room Corner Outlet', x: 0.12, z: totalD - 0.16,
+      };
+      const strips = state.items.filter((i) => i.kind === 'powerstrip');
+      const powered = state.items.filter((i) => (Number(i.watts) || 0) > 0);
+
+      // Doorway left-jamb pass-through point (hugs door edge to reduce tripping hazard!)
+      const doorJambX = W / 2 - doorW / 2 + 0.08;
+      const routeBetween = (a, b) => {
+        const crossesWall = (a.z > D && b.z <= D) || (a.z <= D && b.z > D);
+        if (!crossesWall) {
+          return [{ x: a.x, z: a.z }, { x: b.x, z: b.z }];
+        }
+        // Route neatly from Front Room bottom-left -> up near doorway jamb -> through doorway -> target!
+        if (a.z > D) {
+          return [
+            { x: a.x, z: a.z },
+            { x: a.x, z: D + 0.22 },
+            { x: doorJambX, z: D + 0.22 },
+            { x: doorJambX, z: D - 0.16 },
+            { x: b.x, z: b.z },
+          ];
+        }
+        return [
+          { x: a.x, z: a.z },
+          { x: doorJambX, z: D - 0.16 },
+          { x: doorJambX, z: D + 0.22 },
+          { x: b.x, z: D + 0.22 },
+          { x: b.x, z: b.z },
+        ];
+      };
+      const pathLen = (pts) => {
+        let s = 0;
+        for (let i = 1; i < pts.length; i++) {
+          s += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+        }
+        return s * 1.08; // +8% real-world floor/corner slack
+      };
+
+      // Main extension lead runs: Outlet -> each Power Board (or directly to nearest gear if no Power Board)
+      const mainRuns = [];
+      if (strips.length) {
+        strips.forEach((st) => {
+          const pts = routeBetween(primaryOutlet, st);
+          mainRuns.push({ from: primaryOutlet, to: st, pts, len: pathLen(pts) });
+        });
+      } else if (powered.length) {
+        const furthest = powered.reduce((best, it) => (pathLen(routeBetween(primaryOutlet, it)) > pathLen(routeBetween(primaryOutlet, best)) ? it : best), powered[0]);
+        const pts = routeBetween(primaryOutlet, furthest);
+        mainRuns.push({ from: primaryOutlet, to: furthest, pts, len: pathLen(pts) });
+      }
+
+      // Branch runs: Nearest Power Board -> each Powered Gear item
+      const branchRuns = [];
+      powered.forEach((dev) => {
+        const src = strips.length
+          ? strips.reduce((best, st) => (Math.hypot(dev.x - st.x, dev.z - st.z) < Math.hypot(dev.x - best.x, dev.z - best.z) ? st : best), strips[0])
+          : primaryOutlet;
+        const pts = routeBetween(src, dev);
+        branchRuns.push({ from: src, to: dev, pts, len: pathLen(pts), watts: Number(dev.watts) || 0 });
+      });
+
+      const totalWatts = powered.reduce((sum, it) => sum + (Number(it.watts) || 0), 0);
+      const totalAmps = totalWatts / V;
+      const maxWatts = V * Imax;
+      const utilPct = (totalAmps / Imax) * 100;
+      const leadLength = mainRuns.length ? Math.max(...mainRuns.map((r) => r.len)) : 1.0;
+
+      // Copper round-trip resistance at ~30°C: R = 2 * L * 0.0178 / A (ohms)
+      const rho = 0.0178;
+      const rLoop = (2 * leadLength * rho) / gauge;
+      const vDrop = totalAmps * rLoop;
+      const vDropPct = (vDrop / V) * 100;
+      const endVoltage = Math.max(0, V - vDrop);
+
+      let status = 'ok';
+      let statusText = 'SAFE';
+      if (totalAmps > Imax) {
+        status = 'err'; statusText = 'OVERLOAD!';
+      } else if (utilPct > 80 || vDropPct > 3.0) {
+        status = 'warn'; statusText = 'CAUTION';
+      }
+
+      const recLeadLen = leadLength <= 9.5 ? '10m' : leadLength <= 14.5 ? '15m' : '20m';
+      const breakdown = powered
+        .slice()
+        .sort((a, b) => (b.watts || 0) - (a.watts || 0))
+        .map((it) => ({
+          id: it.id,
+          label: it.label,
+          badge: it.badge,
+          watts: Number(it.watts) || 0,
+          amps: (Number(it.watts) || 0) / V,
+        }));
+
+      return {
+        V, Imax, gauge, maxWatts, totalWatts, totalAmps, utilPct,
+        leadLength, recLeadLen, rLoop, vDrop, vDropPct, endVoltage,
+        status, statusText, primaryOutlet, strips, mainRuns, branchRuns, breakdown,
+        hasRehearsalOutlet: outlets.some((o) => o.z <= D),
+      };
+    }
+
+    // --- Live Room Acoustic, Space & Electrical Diagnostics ---
     function computeDiagnostics() {
       const { w: W, d: D, h: H, doorW } = state.room;
       const pas = state.items.filter((i) => i.kind === 'pa' || i.kind === 'monitor');
@@ -683,10 +1224,37 @@
       const violins = state.items.filter((i) => i.kind === 'violin');
       const mixer = state.items.find((i) => i.kind === 'mixer');
       const bassTraps = state.items.filter((i) => i.kind === 'basstrap');
+      const elec = computeElectrical();
 
-      const feedbackHits = new Set(); // item ids of PA/mics with feedback risk
+      const feedbackHits = new Set();
       const checks = [];
       let score = 100;
+
+      // 0. Electrical Load & Extension Cord Check
+      if (elec.totalAmps > elec.Imax) {
+        score -= 35;
+        checks.push({
+          cls: 'err',
+          text: `⚡ OVERLOAD (${elec.totalWatts}W = ${elec.totalAmps.toFixed(2)}A > ${elec.Imax}A @ ${elec.V}V): Will trip breaker or overheat extension cord! Split across 2 circuits or lower load. / 超负荷！会跳闸或烧延长线！`,
+        });
+      } else if (elec.utilPct > 80) {
+        score -= 15;
+        checks.push({
+          cls: 'warn',
+          text: `⚡ High Power Load (${elec.totalAmps.toFixed(2)}A / ${elec.Imax}A = ${elec.utilPct.toFixed(0)}%): Above 80% continuous safe ceiling — keep lead uncoiled & avoid adding heaters/lights. / 电流超过 80% 连续安全线，注意别再加大功率设备。`,
+        });
+      } else if (elec.vDropPct > 3.0) {
+        score -= 10;
+        checks.push({
+          cls: 'warn',
+          text: `⚡ Voltage Drop ${elec.vDrop.toFixed(1)}V (${elec.vDropPct.toFixed(1)}%): Upgrade extension lead to 1.5mm² or 2.5mm²! / 压降偏大，建议换 1.5mm² 以上粗线径延长线。`,
+        });
+      } else {
+        checks.push({
+          cls: 'ok',
+          text: `⚡ Power OK (${elec.totalWatts}W · ${elec.totalAmps.toFixed(2)}A/${elec.Imax}A · ${elec.endVoltage.toFixed(1)}V): Use 1× ${elec.recLeadLen} ${elec.gauge}mm² uncoiled lead through Front Doorway. / 电流压降均安全，用 ${elec.recLeadLen} ${elec.gauge}mm² 延长线穿门即可。`,
+        });
+      }
 
       // 1. PA -> Vocal Mic Feedback Check
       const fbPairs = [];
@@ -698,9 +1266,8 @@
           const dist = Math.hypot(dx, dz);
           if (dist < 0.05 || dist > 4.6) return;
           const nx = dx / dist, nz = dz / dist;
-          const paDot = fx * nx + fz * nz; // > 0.707 means mic inside 90° PA dispersion cone
+          const paDot = fx * nx + fz * nz;
           if (paDot > 0.72) {
-            // Cardioid mic points along mic.rot; loudest feedback when mic faces directly back into PA!
             const micRad = degToRad(mic.rot);
             const mfx = Math.sin(micRad), mfz = Math.cos(micRad);
             const micFacesPa = mfx * (-nx) + mfz * (-nz);
@@ -755,7 +1322,7 @@
         });
       }
 
-      // 3. Back & Front Center Doorway Clearance Check
+      // 3. Back & Front Center Doorway Clearance Check (scoped around doorway opening, not deep inside Front Room!)
       const doorMinX = W / 2 - doorW / 2 - 0.10;
       const doorMaxX = W / 2 + doorW / 2 + 0.10;
       const blockingBack = state.items.filter((it) => {
@@ -764,7 +1331,7 @@
       });
       const blockingFront = state.items.filter((it) => {
         if (it.kind === 'rug') return false;
-        return it.x + it.w * 0.4 > doorMinX && it.x - it.w * 0.4 < doorMaxX && it.z + it.d * 0.4 > D - 0.72;
+        return it.x + it.w * 0.4 > doorMinX && it.x - it.w * 0.4 < doorMaxX && it.z + it.d * 0.4 > D - 0.72 && it.z - it.d * 0.4 < D + 0.72;
       });
       if (blockingBack.length || blockingFront.length) {
         score -= 15;
@@ -829,7 +1396,7 @@
         });
       }
 
-      return { score: clamp(0, 100, score), checks, feedbackHits };
+      return { score: clamp(0, 100, score), checks, feedbackHits, elec };
     }
 
     // =========================================================================
@@ -1860,6 +2427,8 @@
 
     function drawBasementArchitecture(ctx, camEye) {
       const { w: W, d: D, h: H, doorW, doorH } = state.room;
+      const adjD = state.room.adjD || 4.40;
+      const totalD = D + adjD;
       const ident = M4.ident();
       const t = 0.12; // wall thickness
       const [ex, ey, ez] = camEye;
@@ -1869,27 +2438,32 @@
       const showLeft = ex > 0.06;
       const showRight = ex < W - 0.06;
       const showBack = ez > 0.06;
-      const showFront = state.showFrontWall && ez < D - 0.08;
+      // Show dividing brick wall (with centered Front Doorway) when toggled ON or in overhead view!
+      const showDivider = state.showFrontWall || !showCeil;
+      const showFarFront = ez < totalD - 0.08;
 
-      // 1. Concrete Floor & Concrete Ceiling
-      drawLocalBox(ctx, ident, W / 2, -0.05, D / 2, W + 0.3, 0.10, D + 0.3, ctx.textures.concrete, '#a3998b', 1, W / 1.8, D / 1.8);
+      // 1. Concrete Floor across BOTH Rehearsal Room + Front Adjacent Room (Singers side!)
+      drawLocalBox(ctx, ident, W / 2, -0.05, D / 2, W + 0.3, 0.10, D + 0.15, ctx.textures.concrete, '#a3998b', 1, W / 1.8, D / 1.8);
+      drawLocalBox(ctx, ident, W / 2, -0.055, D + adjD / 2, W + 0.3, 0.10, adjD + 0.25, ctx.textures.concrete, '#8a8277', 1, W / 1.8, adjD / 1.8);
       if (showCeil) {
-        drawLocalBox(ctx, ident, W / 2, H + 0.05, D / 2, W + 0.3, 0.10, D + 0.3, ctx.textures.concrete, '#8a8072', 1, W / 1.8, D / 1.8);
+        drawLocalBox(ctx, ident, W / 2, H + 0.05, totalD / 2, W + 0.3, 0.10, totalD + 0.3, ctx.textures.concrete, '#8a8072', 1, W / 1.8, totalD / 1.8);
       }
 
-      // 2. Left Brick Wall (x = 0) & Right Brick Wall (x = W)
+      // 2. Left & Right Brick Walls spanning BOTH Rehearsal Room + Front Room
       if (showLeft) {
         drawLocalBox(ctx, ident, -t / 2, H / 2, D / 2, t, H, D, ctx.textures.brick, '#d8c5b0', 1, D / 1.35, H / 1.15);
+        drawLocalBox(ctx, ident, -t / 2, H / 2, D + adjD / 2, t, H, adjD, ctx.textures.brick, '#b8a590', 1, adjD / 1.35, H / 1.15);
       } else {
-        drawLocalBox(ctx, ident, -t / 2, 0.08, D / 2, t, 0.16, D, ctx.textures.brick, '#a08770', 1, D / 1.35, 0.15);
+        drawLocalBox(ctx, ident, -t / 2, 0.08, totalD / 2, t, 0.16, totalD, ctx.textures.brick, '#a08770', 1, totalD / 1.35, 0.15);
       }
       if (showRight) {
         drawLocalBox(ctx, ident, W + t / 2, H / 2, D / 2, t, H, D, ctx.textures.brick, '#d8c5b0', 1, D / 1.35, H / 1.15);
+        drawLocalBox(ctx, ident, W + t / 2, H / 2, D + adjD / 2, t, H, adjD, ctx.textures.brick, '#b8a590', 1, adjD / 1.35, H / 1.15);
       } else {
-        drawLocalBox(ctx, ident, W + t / 2, 0.08, D / 2, t, 0.16, D, ctx.textures.brick, '#a08770', 1, D / 1.35, 0.15);
+        drawLocalBox(ctx, ident, W + t / 2, 0.08, totalD / 2, t, 0.16, totalD, ctx.textures.brick, '#a08770', 1, totalD / 1.35, 0.15);
       }
 
-      // 3. Back Brick Wall (z = 0) with Centered Doorway + Recessed Brick Alcove (exact match to photo!)
+      // 3. Back Brick Wall (z = 0) with Centered Doorway + Recessed Brick Alcove
       if (showBack) {
         const sideW = Math.max(0.4, (W - doorW) / 2);
         drawLocalBox(ctx, ident, sideW / 2, H / 2, -t / 2, sideW, H, t, ctx.textures.brick, '#d6c2ac', 1, sideW / 1.35, H / 1.15);
@@ -1897,7 +2471,7 @@
         const lintelH = Math.max(0.14, H - doorH);
         drawLocalBox(ctx, ident, W / 2, H - lintelH / 2, -t / 2, doorW + 0.04, lintelH, t, ctx.textures.brick, '#cdb9a2', 1, 1, 0.25);
 
-        // Inner hallway behind doorway (adds real depth just like the photo!)
+        // Inner hallway behind back doorway
         const hallD = 1.45;
         drawLocalBox(ctx, ident, W / 2, -0.05, -hallD / 2, doorW + 0.5, 0.10, hallD, ctx.textures.concrete, '#70685e', 1, 1, 1);
         drawLocalBox(ctx, ident, W / 2 - doorW / 2 - 0.06, H / 2, -hallD / 2, 0.10, H, hallD, ctx.textures.brick, '#968270', 1, 1.2, 1.8);
@@ -1905,18 +2479,33 @@
         drawLocalBox(ctx, ident, W / 2, H / 2, -hallD, doorW + 0.5, H, 0.12, ctx.textures.brick, '#857260', 1, 1.2, 1.8);
       }
 
-      // Optional Front Wall (also features matching centered Front Doorway!)
-      if (showFront) {
-        const fSideW = Math.max(0.4, (W - doorW) / 2);
-        const fLintelH = Math.max(0.14, H - doorH);
-        drawLocalBox(ctx, ident, fSideW / 2, H / 2, D + t / 2, fSideW, H, t, ctx.textures.brick, '#c2b09c', 1, fSideW / 1.35, H / 1.15);
-        drawLocalBox(ctx, ident, W - fSideW / 2, H / 2, D + t / 2, fSideW, H, t, ctx.textures.brick, '#c2b09c', 1, fSideW / 1.35, H / 1.15);
-        drawLocalBox(ctx, ident, W / 2, H - fLintelH / 2, D + t / 2, doorW + 0.04, fLintelH, t, ctx.textures.brick, '#b8a590', 1, 1, 0.25);
+      // 3B. Dividing Wall between Rehearsal Room & Front Adjacent Room (z = D) with Centered Front Doorway!
+      const fSideW = Math.max(0.4, (W - doorW) / 2);
+      if (showDivider) {
+        const wallH = showCeil ? H : 0.72; // low architectural cutaway in overhead mode so you see gear + doorway clearly!
+        drawLocalBox(ctx, ident, fSideW / 2, wallH / 2, D, fSideW, wallH, t, ctx.textures.brick, '#c2b09c', 1, fSideW / 1.35, wallH / 1.15);
+        drawLocalBox(ctx, ident, W - fSideW / 2, wallH / 2, D, fSideW, wallH, t, ctx.textures.brick, '#c2b09c', 1, fSideW / 1.35, wallH / 1.15);
+        if (showCeil) {
+          const fLintelH = Math.max(0.14, H - doorH);
+          drawLocalBox(ctx, ident, W / 2, H - fLintelH / 2, D, doorW + 0.04, fLintelH, t, ctx.textures.brick, '#b8a590', 1, 1, 0.25);
+        }
+      } else {
+        // Low subtle floor sill when divider wall is cut away in eye-level Photo view
+        drawLocalBox(ctx, ident, fSideW / 2, 0.02, D, fSideW, 0.04, t, ctx.textures.brick, '#9c8672', 1, fSideW / 1.35, 0.1);
+        drawLocalBox(ctx, ident, W - fSideW / 2, 0.02, D, fSideW, 0.04, t, ctx.textures.brick, '#9c8672', 1, fSideW / 1.35, 0.1);
       }
-      // Subtle floor threshold strip marking Front Doorway even when front wall is cut away
-      drawLocalBox(ctx, ident, W / 2, 0.006, D - 0.03, doorW, 0.012, 0.10, ctx.textures.white, '#64748b', 1, 1, 1, 0.15);
+      // Subtle floor threshold strip marking Front Doorway opening
+      drawLocalBox(ctx, ident, W / 2, 0.006, D, doorW, 0.012, 0.12, ctx.textures.white, '#64748b', 1, 1, 1, 0.15);
 
-      // 4. Small Front-Left Basement Window Recess + Left Ceiling Pipe (matching photo!)
+      // 3C. Far Bottom Wall of Front Adjacent Room (z = D + adjD)
+      if (showFarFront) {
+        const farH = showCeil ? H : 0.72;
+        drawLocalBox(ctx, ident, W / 2, farH / 2, totalD + t / 2, W + t * 2, farH, t, ctx.textures.brick, '#a89582', 1, W / 1.35, farH / 1.15);
+      } else {
+        drawLocalBox(ctx, ident, W / 2, 0.08, totalD + t / 2, W + t * 2, 0.16, t, ctx.textures.brick, '#8d7a68', 1, W / 1.35, 0.15);
+      }
+
+      // 4. Small Front-Left Basement Window Recess + Left Ceiling Pipe
       if (showLeft) {
         drawLocalBox(ctx, ident, 0.02, H - 0.45, D * 0.72, 0.06, 0.48, 0.72, ctx.textures.white, '#b8c4cc', 1, 1, 1, 0.55);
       }
@@ -1924,21 +2513,24 @@
         drawLocalCyl(ctx, ident, 0.22, H - 0.14, D * 0.46, 0.07, D * 0.85, 0.07, '#4a3d35', 0, Math.PI / 2);
       }
 
-      // 5. Wall Acoustic Panels (matching photo: wooden QRD diffusers + dark charcoal foam panels!)
-      const wallY = Math.min(H * 0.62, 1.38);
+      // 5. Wall Acoustic Foam Panels (Acoustic Foam behind Violins & Drums — NO wooden panels behind them!)
+      const wallY = Math.min(H * 0.60, 1.34);
       if (showLeft) {
-        drawLocalBox(ctx, ident, 0.04, wallY, D * 0.56, 0.07, 0.82, 0.58, ctx.textures.wood_slat, '#e7c69c');
-        drawLocalBox(ctx, ident, 0.04, wallY + 0.02, D * 0.26, 0.06, 0.74, 0.48, ctx.textures.foam, '#444850');
-        drawLocalBox(ctx, ident, 0.04, wallY - 0.12, D * 0.82, 0.06, 0.64, 0.46, ctx.textures.foam, '#444850');
+        drawLocalBox(ctx, ident, 0.04, wallY + 0.02, D * 0.26, 0.06, 0.78, 0.54, ctx.textures.foam, '#3a3e46');
+        drawLocalBox(ctx, ident, 0.04, wallY, D * 0.56, 0.06, 0.82, 0.58, ctx.textures.foam, '#3a3e46');
+        drawLocalBox(ctx, ident, 0.04, wallY - 0.10, D * 0.82, 0.06, 0.66, 0.48, ctx.textures.foam, '#3a3e46');
       }
       if (showBack) {
-        drawLocalBox(ctx, ident, W * 0.27, wallY, 0.04, 0.76, 0.66, 0.07, ctx.textures.wood_slat, '#e7c69c');
-        drawLocalBox(ctx, ident, W * 0.67, wallY, 0.04, 0.58, 0.78, 0.07, ctx.textures.wood_slat, '#e7c69c');
-        drawLocalBox(ctx, ident, W * 0.83, wallY + 0.02, 0.04, 0.48, 0.72, 0.06, ctx.textures.foam, '#444850');
+        // Acoustic Absorption Foam Panels behind Violins (left back wall)
+        drawLocalBox(ctx, ident, W * 0.18, wallY, 0.04, 0.72, 0.86, 0.07, ctx.textures.foam, '#383c44', 1, 1, 2);
+        drawLocalBox(ctx, ident, W * 0.31, wallY, 0.04, 0.72, 0.86, 0.07, ctx.textures.foam, '#32363e', 1, 1, 2);
+        // Acoustic Absorption Foam Panels behind E-Drums (right back wall)
+        drawLocalBox(ctx, ident, W * 0.67, wallY, 0.04, 0.76, 0.88, 0.07, ctx.textures.foam, '#383c44', 1, 1, 2);
+        drawLocalBox(ctx, ident, W * 0.82, wallY, 0.04, 0.76, 0.88, 0.07, ctx.textures.foam, '#32363e', 1, 1, 2);
       }
       if (showRight) {
-        drawLocalBox(ctx, ident, W - 0.04, wallY, D * 0.34, 0.07, 0.82, 0.58, ctx.textures.wood_slat, '#e7c69c');
-        drawLocalBox(ctx, ident, W - 0.04, wallY - 0.04, D * 0.76, 0.06, 0.84, 0.54, ctx.textures.foam, '#444850');
+        drawLocalBox(ctx, ident, W - 0.04, wallY, D * 0.34, 0.06, 0.82, 0.58, ctx.textures.foam, '#3a3e46');
+        drawLocalBox(ctx, ident, W - 0.04, wallY - 0.04, D * 0.76, 0.06, 0.84, 0.54, ctx.textures.foam, '#3a3e46');
       }
 
       // 6. Ceiling Conduit + Centered Industrial Pendant Lamp + Right Corner Spotlight
@@ -1952,7 +2544,7 @@
         drawLocalCyl(ctx, ident, W - 0.22, H - 0.22, D * 0.62, 0.11, 0.12, 0.11, state.lightsOn ? '#fef3c7' : '#52525b', 0, 0, 0, 0.4, state.lightsOn ? 1.5 : 0);
       }
 
-      // 7. Warm Edison String Lights around upper perimeter + framing center doorway!
+      // 7. Warm Edison String Lights around upper perimeter + framing back doorway
       if (state.lightsOn) {
         const sy = H - 0.18;
         const bulbCol = '#fde68a';
@@ -1977,12 +2569,30 @@
       }
     }
 
+    function draw3DPowerCables(ctx, elec) {
+      if (!state.overlays.power || !elec) return;
+      const ident = M4.ident();
+      const col = elec.status === 'err' ? '#ef4444' : '#facc15';
+      const drawSegs = (pts, thickness, hex, emissive) => {
+        for (let i = 1; i < pts.length; i++) {
+          const a = pts[i - 1], b = pts[i];
+          const dx = b.x - a.x, dz = b.z - a.z;
+          const len = Math.hypot(dx, dz);
+          if (len < 0.01) continue;
+          const ang = Math.atan2(dx, dz);
+          drawLocalBox(ctx, ident, (a.x + b.x) / 2, 0.014, (a.z + b.z) / 2, thickness, 0.012, len, ctx.textures.white, hex, 1, 1, 1, emissive, 0, 0, ang, 0);
+        }
+      };
+      elec.mainRuns.forEach((r) => drawSegs(r.pts, 0.032, col, 1.1));
+      elec.branchRuns.forEach((r) => drawSegs(r.pts, 0.014, '#f59e0b', 0.45));
+    }
+
     let lastProj = M4.ident(), lastView = M4.ident();
 
     function getCamPos() {
       const c = state.cam;
       const rawY = c.ty + Math.sin(c.pitch) * c.dist;
-      const ey = c.pitch > 0.55 ? clamp(0.4, 9.5, rawY) : clamp(0.35, state.room.h - 0.14, rawY);
+      const ey = c.pitch > 0.55 ? clamp(0.4, 14.0, rawY) : clamp(0.35, state.room.h - 0.14, rawY);
       return [
         c.tx + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist,
         ey,
@@ -2011,8 +2621,9 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       const { w: W, d: D, h: H } = state.room;
+      const adjD = state.room.adjD || 4.40;
       const [ex, ey, ez] = getCamPos();
-      lastProj = M4.perspective(degToRad(50), cw / ch, 0.1, 45);
+      lastProj = M4.perspective(degToRad(50), cw / ch, 0.1, 55);
       lastView = M4.lookAt(ex, ey, ez, state.cam.tx, state.cam.ty, state.cam.tz);
 
       gl.useProgram(glCtx.prog);
@@ -2025,13 +2636,13 @@
         W * 0.5,  H - 0.25, D * 0.38,
         W - 0.35, H - 0.28, D * 0.65,
         W * 0.22, H - 0.24, D * 0.25,
-        W * 0.5,  H - 0.32, D * 0.88,
+        W * 0.45, H - 0.30, D + adjD * 0.52,
       ];
       const lightColArr = [
         1.10 * Lscale, 0.92 * Lscale, 0.70 * Lscale,
         0.88 * Lscale, 0.70 * Lscale, 0.44 * Lscale,
         0.80 * Lscale, 0.55 * Lscale, 0.30 * Lscale,
-        0.58 * Lscale, 0.52 * Lscale, 0.44 * Lscale,
+        0.72 * Lscale, 0.64 * Lscale, 0.52 * Lscale,
       ];
       // Add up to 4 dynamic user-placed Lights (Floor Lamp, Stage Wash, LED Bar) -> real colored 3D glow!
       const userLights = state.items.filter((i) => ['lamp', 'stage_light', 'led_bar'].includes(i.kind)).slice(0, 4);
@@ -2051,8 +2662,9 @@
       gl.uniform3fv(loc.uLightPos, new Float32Array(lightPosArr));
       gl.uniform3fv(loc.uLightCol, new Float32Array(lightColArr));
 
-      // Pass 1: Opaque Architecture + Rugs + Band Equipment
+      // Pass 1: Opaque Architecture + Floor Power Cables + Rugs + Band Equipment
       drawBasementArchitecture(glCtx, [ex, ey, ez]);
+      draw3DPowerCables(glCtx, diag.elec);
       // Draw rugs first, then equipment
       state.items.filter((i) => i.kind === 'rug').forEach((it) => draw3DItem(glCtx, it, it.id === state.selectedId, false));
       state.items.filter((i) => i.kind !== 'rug').forEach((it) => draw3DItem(glCtx, it, it.id === state.selectedId, diag.feedbackHits.has(it.id)));
@@ -2150,26 +2762,36 @@
       ctx2d.fillStyle = '#141210';
       ctx2d.fillRect(0, 0, W, H);
 
-      const pad = 44;
-      const scale = Math.min((W - pad * 2) / state.room.w, (H - pad * 2 - 28) / state.room.d);
+      const totalD = getTotalDepth();
+      const pad = 42;
+      const scale = Math.min((W - pad * 2) / state.room.w, (H - pad * 2 - 36) / totalD);
       const ox = (W - state.room.w * scale) / 2;
-      const oy = (H - state.room.d * scale) / 2 + 4;
+      const oy = (H - totalD * scale) / 2 + 2;
       map2d = { ox, oy, scale };
 
       const toX = (m) => ox + m * scale;
       const toY = (m) => oy + m * scale;
 
-      // Room floor fill
+      // Two-Room Floor Fills: Rehearsal Room (top, NO outlet) + Front Adjacent Room (bottom, Singers side!)
       ctx2d.fillStyle = '#25211d';
       ctx2d.fillRect(ox, oy, state.room.w * scale, state.room.d * scale);
+      ctx2d.fillStyle = '#1c1916';
+      ctx2d.fillRect(ox, toY(state.room.d), state.room.w * scale, (state.room.adjD || 4.40) * scale);
 
-      // 0.5m Grid
-      ctx2d.strokeStyle = 'rgba(255,255,255,0.065)';
+      // Subtle room watermarks
+      ctx2d.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx2d.font = '700 10px ui-monospace, monospace';
+      ctx2d.textAlign = 'right';
+      ctx2d.fillText('REHEARSAL ROOM (NO OUTLET / 主排练房无插座)', toX(state.room.w) - 8, oy + 15);
+      ctx2d.fillText('FRONT ROOM · SINGERS SIDE (邻间 · 左下角电源口)', toX(state.room.w) - 8, toY(totalD) - 8);
+
+      // 0.5m Grid across BOTH rooms
+      ctx2d.strokeStyle = 'rgba(255,255,255,0.055)';
       ctx2d.lineWidth = 1;
       for (let gx = 0.5; gx < state.room.w; gx += 0.5) {
-        ctx2d.beginPath(); ctx2d.moveTo(toX(gx), oy); ctx2d.lineTo(toX(gx), toY(state.room.d)); ctx2d.stroke();
+        ctx2d.beginPath(); ctx2d.moveTo(toX(gx), oy); ctx2d.lineTo(toX(gx), toY(totalD)); ctx2d.stroke();
       }
-      for (let gz = 0.5; gz < state.room.d; gz += 0.5) {
+      for (let gz = 0.5; gz < totalD; gz += 0.5) {
         ctx2d.beginPath(); ctx2d.moveTo(ox, toY(gz)); ctx2d.lineTo(toX(state.room.w), toY(gz)); ctx2d.stroke();
       }
 
@@ -2192,45 +2814,89 @@
       ctx2d.fillStyle = 'rgba(56, 189, 248, 0.08)';
       ctx2d.strokeStyle = 'rgba(56, 189, 248, 0.45)';
       ctx2d.setLineDash([4, 4]);
-      // Back doorway walkway
       ctx2d.fillRect(doorX, oy, doorPx, 0.80 * scale);
       ctx2d.strokeRect(doorX, oy, doorPx, 0.80 * scale);
-      // Front doorway walkway (in front of the 3 vocal mics!)
-      ctx2d.fillRect(doorX, toY(state.room.d) - 0.72 * scale, doorPx, 0.72 * scale);
-      ctx2d.strokeRect(doorX, toY(state.room.d) - 0.72 * scale, doorPx, 0.72 * scale);
+      ctx2d.fillRect(doorX, toY(state.room.d) - 0.72 * scale, doorPx, 1.44 * scale);
+      ctx2d.strokeRect(doorX, toY(state.room.d) - 0.72 * scale, doorPx, 1.44 * scale);
       ctx2d.setLineDash([]);
       ctx2d.fillStyle = '#7dd3fc';
-      ctx2d.font = '600 11px ui-monospace, monospace';
+      ctx2d.font = '600 10px ui-monospace, monospace';
       ctx2d.textAlign = 'center';
       ctx2d.fillText('🚪 BACK DOORWAY', toX(state.room.w / 2), oy - 6);
-      ctx2d.fillText('🚪 FRONT DOORWAY', toX(state.room.w / 2), toY(state.room.d) + 14);
+      ctx2d.fillText('🚪 FRONT DOORWAY', toX(state.room.w / 2), toY(state.room.d) + 12);
 
-      // Thick Brick Perimeter Walls (with BOTH Back and Front Doorway openings!)
+      // Thick Brick Perimeter Walls for BOTH Rooms + Dividing Brick Wall with Front Doorway opening!
       ctx2d.strokeStyle = '#a87d5e';
-      ctx2d.lineWidth = 6;
+      ctx2d.lineWidth = 5;
       ctx2d.beginPath();
-      // Left half: back-door left -> top-left -> bottom-left -> front-door left
+      // Outer shell (with back doorway gap at top center)
       ctx2d.moveTo(doorX, oy);
       ctx2d.lineTo(ox, oy);
-      ctx2d.lineTo(ox, toY(state.room.d));
-      ctx2d.lineTo(doorX, toY(state.room.d));
-      // Right half: front-door right -> bottom-right -> top-right -> back-door right
-      ctx2d.moveTo(doorX + doorPx, toY(state.room.d));
-      ctx2d.lineTo(toX(state.room.w), toY(state.room.d));
+      ctx2d.lineTo(ox, toY(totalD));
+      ctx2d.lineTo(toX(state.room.w), toY(totalD));
       ctx2d.lineTo(toX(state.room.w), oy);
       ctx2d.lineTo(doorX + doorPx, oy);
+      // Dividing wall at z = D (with centered Front Doorway opening!)
+      ctx2d.moveTo(ox, toY(state.room.d));
+      ctx2d.lineTo(doorX, toY(state.room.d));
+      ctx2d.moveTo(doorX + doorPx, toY(state.room.d));
+      ctx2d.lineTo(toX(state.room.w), toY(state.room.d));
       ctx2d.stroke();
+
+      // Acoustic Foam strips indicator behind Violins & E-Drums along back wall (z = 0)
+      ctx2d.fillStyle = '#475569';
+      ctx2d.fillRect(toX(state.room.w * 0.12), oy + 2, state.room.w * 0.25 * scale, 5);
+      ctx2d.fillRect(toX(state.room.w * 0.61), oy + 2, state.room.w * 0.28 * scale, 5);
 
       // Dimension Labels
       ctx2d.fillStyle = '#a8a29e';
-      ctx2d.font = '600 12px ui-monospace, monospace';
+      ctx2d.font = '600 11px ui-monospace, monospace';
       ctx2d.textAlign = 'center';
-      ctx2d.fillText(`←  ${state.room.w.toFixed(2)} m (Width / 宽)  →`, toX(state.room.w / 2), toY(state.room.d) + 30);
+      ctx2d.fillText(`←  ${state.room.w.toFixed(2)} m (Width / 宽)  →`, toX(state.room.w / 2), toY(totalD) + 18);
       ctx2d.save();
-      ctx2d.translate(ox - 18, toY(state.room.d / 2));
+      ctx2d.translate(ox - 15, toY(state.room.d / 2));
       ctx2d.rotate(-Math.PI / 2);
-      ctx2d.fillText(`←  ${state.room.d.toFixed(2)} m (Depth / 深)  →`, 0, 0);
+      ctx2d.fillText(`Rehearsal ${state.room.d.toFixed(2)}m`, 0, 0);
       ctx2d.restore();
+      ctx2d.save();
+      ctx2d.translate(ox - 15, toY(state.room.d + (state.room.adjD || 4.40) / 2));
+      ctx2d.rotate(-Math.PI / 2);
+      ctx2d.fillText(`Front Rm ${(state.room.adjD || 4.40).toFixed(2)}m`, 0, 0);
+      ctx2d.restore();
+
+      // Overlay: Doorway Power Extension Cord & Gear Power Branches!
+      if (state.overlays.power && diag.elec) {
+        const elec = diag.elec;
+        // Branch lines (Power Board -> Powered Gear)
+        elec.branchRuns.forEach((run) => {
+          ctx2d.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+          ctx2d.lineWidth = 1.4;
+          ctx2d.setLineDash([3, 3]);
+          ctx2d.beginPath();
+          run.pts.forEach((pt, idx) => (idx === 0 ? ctx2d.moveTo(toX(pt.x), toY(pt.z)) : ctx2d.lineTo(toX(pt.x), toY(pt.z))));
+          ctx2d.stroke();
+          ctx2d.setLineDash([]);
+        });
+        // Main heavy-duty extension cord through Front Doorway!
+        elec.mainRuns.forEach((run) => {
+          ctx2d.strokeStyle = elec.status === 'err' ? '#ef4444' : '#facc15';
+          ctx2d.lineWidth = 3.0;
+          ctx2d.setLineDash([7, 4]);
+          ctx2d.beginPath();
+          run.pts.forEach((pt, idx) => (idx === 0 ? ctx2d.moveTo(toX(pt.x), toY(pt.z)) : ctx2d.lineTo(toX(pt.x), toY(pt.z))));
+          ctx2d.stroke();
+          ctx2d.setLineDash([]);
+          const mid = run.pts[Math.floor(run.pts.length / 2)] || run.pts[0];
+          const lbl = `⚡ ${run.len.toFixed(1)}m (${elec.gauge}mm² · ${elec.totalAmps.toFixed(1)}A)`;
+          ctx2d.font = '700 10px ui-monospace, monospace';
+          const tw = ctx2d.measureText(lbl).width + 10;
+          ctx2d.fillStyle = 'rgba(15, 13, 12, 0.88)';
+          ctx2d.fillRect(toX(mid.x) - tw / 2, toY(mid.z) + 14, tw, 16);
+          ctx2d.fillStyle = elec.status === 'err' ? '#f87171' : '#fde047';
+          ctx2d.textAlign = 'center';
+          ctx2d.fillText(lbl, toX(mid.x), toY(mid.z) + 25);
+        });
+      }
 
       // Overlay: XR18 Cable Runs
       if (state.overlays.cables) {
@@ -2395,6 +3061,15 @@
       setIfIdle('inp-rot', String(Math.round(sel.rot)));
       setIfIdle('inp-w', sel.w.toFixed(2));
       setIfIdle('inp-d', sel.d.toFixed(2));
+      setIfIdle('inp-watts', String(Math.round(Number(sel.watts) || 0)));
+      const ampLbl = document.getElementById('lbl-item-amps');
+      if (ampLbl) {
+        const w = Number(sel.watts) || 0;
+        const v = Number(state.power.voltage) || 230;
+        ampLbl.textContent = w > 0
+          ? `⚡ Draws ${(w / v).toFixed(2)} A @ ${v}V (${((w / (v * (state.power.breakerAmps || 10))) * 100).toFixed(1)}% of ${state.power.breakerAmps || 10}A outlet)`
+          : 'Passive / distribution item (0 W)';
+      }
 
       // Sync Component Color Picker + Swatches
       const colHex = (sel.color || '#26282e').toLowerCase();
@@ -2424,6 +3099,63 @@
       }
     }
 
+    function syncPowerCalcUI(elec) {
+      if (!elec) return;
+      const pill = document.getElementById('pwr-status-pill');
+      if (pill) {
+        pill.className = `status-pill ${elec.status}`;
+        pill.textContent = elec.statusText;
+      }
+      const setTxt = (id, txt, col) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = txt;
+        if (col) el.style.color = col;
+      };
+      const ampsCol = elec.status === 'err' ? '#ef4444' : elec.status === 'warn' ? '#f59e0b' : '#10b981';
+      setTxt('pwr-total-w', `${Math.round(elec.totalWatts)} W`, 'var(--foreground)');
+      setTxt('pwr-total-a', `${elec.totalAmps.toFixed(2)} A / ${elec.Imax}A`, ampsCol);
+      setTxt('pwr-end-v', `${elec.endVoltage.toFixed(1)} V`, elec.vDropPct > 3 ? '#f59e0b' : 'var(--foreground)');
+      setTxt('pwr-lead-m', `${elec.leadLength.toFixed(1)} m`, 'var(--foreground)');
+      setTxt('pwr-util-label', `Load: ${elec.utilPct.toFixed(0)}% of ${elec.Imax}A (${elec.maxWatts}W max)`);
+      setTxt('pwr-drop-label', `ΔV: -${elec.vDrop.toFixed(2)}V (${elec.vDropPct.toFixed(2)}%)`);
+      const fill = document.getElementById('pwr-bar-fill');
+      if (fill) {
+        fill.style.width = `${clamp(0, 100, elec.utilPct)}%`;
+        fill.style.background = ampsCol;
+      }
+      const adv = document.getElementById('pwr-advice');
+      if (adv) {
+        adv.textContent = elec.status === 'err'
+          ? `⚠️ Exceeds ${elec.Imax}A (${elec.maxWatts}W)! Reduce load or run a 2nd separate circuit.`
+          : `Use 1× ${elec.recLeadLen} heavy-duty ${elec.gauge}mm² extension lead (fully uncoiled!) from Front Room bottom-left corner → Front Doorway → surge-protected Power Board.`;
+      }
+      const list = document.getElementById('pwr-breakdown');
+      if (list) {
+        list.innerHTML = elec.breakdown.length
+          ? elec.breakdown.map((b) => `<div class="pwr-row-item"><span>${b.badge} ${b.label}</span><span>${b.watts}W · ${b.amps.toFixed(2)}A</span></div>`).join('')
+          : '<div class="pwr-row-item"><span>No powered gear placed</span><span>0W</span></div>';
+      }
+    }
+
+    function syncPlanSelector() {
+      const sel = document.getElementById('sel-plan');
+      if (!sel) return;
+      sel.innerHTML = state.plans.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+      sel.value = state.activePlanId;
+    }
+
+    function syncRoomAndPowerInputs() {
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('room-w', state.room.w.toFixed(2));
+      setVal('room-d', state.room.d.toFixed(2));
+      setVal('room-adjd', (state.room.adjD || 4.40).toFixed(2));
+      setVal('room-h', state.room.h.toFixed(2));
+      setVal('pwr-voltage', String(state.power.voltage || 230));
+      setVal('pwr-breaker', String(state.power.breakerAmps || 10));
+      setVal('pwr-gauge', String(state.power.gaugeMm2 || 1.5));
+    }
+
     function syncDiagnosticsUI(diag) {
       const pill = document.getElementById('diag-score-pill');
       if (pill) {
@@ -2434,8 +3166,9 @@
       if (list) {
         list.innerHTML = diag.checks.map((c) => `<div class="diag-item ${c.cls}">${c.text}</div>`).join('');
       }
+      syncPowerCalcUI(diag.elec);
       document.getElementById('room-dim-badge').textContent =
-        `${state.room.w.toFixed(2)}×${state.room.d.toFixed(2)}×${state.room.h.toFixed(2)}m`;
+        `${state.room.w.toFixed(2)}×${state.room.d.toFixed(2)}+${(state.room.adjD || 4.40).toFixed(2)}m`;
     }
 
     function applyViewLayout() {
@@ -2487,15 +3220,19 @@
       requestAnimationFrame(tick);
     }
 
-    // Camera POV Presets matching the exact basement!
+    // Camera POV Presets (including this plan's Saved View + Two-Room Power Routing overview!)
     function setCameraPreset(name) {
-      const { w: W, d: D, h: H } = state.room;
+      const { w: W, d: D } = state.room;
+      const totalD = getTotalDepth();
+      const activePlan = getActivePlan();
+      const savedCam = activePlan && activePlan.cam ? { ...DEFAULT_CAM, ...activePlan.cam } : { ...DEFAULT_CAM };
       const presets = {
+        saved:  savedCam,
         photo:  { yaw: 0.0,   pitch: 0.14, dist: Math.max(D * 0.96, 4.2), tx: W * 0.5, ty: 0.92, tz: D * 0.36 },
+        power:  { yaw: -0.58, pitch: 0.78, dist: 9.80, tx: W * 0.44, ty: 0.25, tz: totalD * 0.56 },
         vocals: { yaw: 0.0,   pitch: 0.06, dist: 1.45, tx: W * 0.5, ty: 1.25, tz: D * 0.56 },
         drums:  { yaw: 2.55,  pitch: 0.10, dist: 1.65, tx: W * 0.48, ty: 1.15, tz: D * 0.55 },
-        door:   { yaw: 3.14,  pitch: 0.14, dist: 1.80, tx: W * 0.5, ty: 1.15, tz: D * 0.45 },
-        top:    { yaw: 0.35,  pitch: 0.98, dist: 6.40, tx: W * 0.5, ty: 0.40, tz: D * 0.48 },
+        top:    { yaw: 0.12,  pitch: 1.16, dist: 10.6, tx: W * 0.5, ty: 0.20, tz: totalD * 0.50 },
       };
       state.targetCam = presets[name] || presets.photo;
       document.querySelectorAll('[data-cam]').forEach((b) => {
@@ -2557,7 +3294,7 @@
       if (drag2d.mode === 'move') {
         const edge = it.kind === 'outlet' ? 0.06 : 0.18;
         it.x = clamp(edge, state.room.w - edge, snapVal(mx + drag2d.offX));
-        it.z = clamp(edge, state.room.d - edge, snapVal(mz + drag2d.offZ));
+        it.z = clamp(edge, getTotalDepth() - edge, snapVal(mz + drag2d.offZ));
       } else {
         const ang = Math.atan2(mx - it.x, mz - it.z) * (180 / Math.PI);
         it.rot = normDeg(state.overlays.snap ? Math.round(ang / 15) * 15 : ang);
@@ -2610,7 +3347,7 @@
         if (pt) {
           const edge = drag3d.item.kind === 'outlet' ? 0.06 : 0.18;
           drag3d.item.x = clamp(edge, state.room.w - edge, snapVal(pt.x + drag3d.offX));
-          drag3d.item.z = clamp(edge, state.room.d - edge, snapVal(pt.z + drag3d.offZ));
+          drag3d.item.z = clamp(edge, getTotalDepth() - edge, snapVal(pt.z + drag3d.offZ));
           fullUpdate(false);
         }
       } else if (drag3d.mode === 'orbit') {
@@ -2621,7 +3358,7 @@
         const s = state.cam.dist * 0.0022;
         const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
         state.cam.tx = clamp(0.4, state.room.w - 0.4, drag3d.tx0 - (dx * cy + dy * sy) * s);
-        state.cam.tz = clamp(0.4, state.room.d - 0.4, drag3d.tz0 - (-dx * sy + dy * cy) * s);
+        state.cam.tz = clamp(0.4, getTotalDepth() - 0.4, drag3d.tz0 - (-dx * sy + dy * cy) * s);
         requestRender();
       }
     });
@@ -2641,7 +3378,7 @@
     glCanvas.addEventListener('wheel', (ev) => {
       ev.preventDefault();
       state.targetCam = null;
-      state.cam.dist = clamp(1.3, 11.0, state.cam.dist * (ev.deltaY > 0 ? 1.09 : 0.92));
+      state.cam.dist = clamp(1.3, 15.5, state.cam.dist * (ev.deltaY > 0 ? 1.09 : 0.92));
       requestRender();
     }, { passive: false });
 
@@ -2670,12 +3407,14 @@
       document.getElementById('btn-lights').addEventListener('click', (ev) => {
         state.lightsOn = !state.lightsOn;
         ev.currentTarget.classList.toggle('active', state.lightsOn);
+        persist(true);
         requestRender();
       });
 
       document.getElementById('btn-frontwall').addEventListener('click', (ev) => {
         state.showFrontWall = !state.showFrontWall;
         ev.currentTarget.classList.toggle('active', state.showFrontWall);
+        persist(true);
         requestRender();
       });
 
@@ -2686,6 +3425,7 @@
           requestRender();
         });
       };
+      wireOv('ov-power', 'power');
       wireOv('ov-feedback', 'feedback');
       wireOv('ov-violin', 'violin');
       wireOv('ov-cables', 'cables');
@@ -2699,13 +3439,97 @@
         document.getElementById('sidebar').classList.remove('mobile-open');
       });
 
-      // Layout Presets
-      document.getElementById('sel-preset').addEventListener('change', (ev) => {
-        state.items = buildPreset(ev.target.value);
-        state.selectedId = state.items.find((i) => i.kind === 'pa')?.id || state.items[0]?.id || null;
-        fullUpdate(true);
-        showToast('Loaded preset! / 已切换布局方案');
+      // Cloud Save Drawer + Author / Worker / PIN Persistence
+      const authorSel = document.getElementById('cloud-author-select');
+      if (authorSel) {
+        authorSel.innerHTML = MEMBERS.map((m) => `<option value="${m.id}">${m.emoji} ${m.name}</option>`).join('');
+        authorSel.value = MEMBERS.some((m) => m.id === state.authorId) ? state.authorId : 'eunice';
+        authorSel.addEventListener('change', (ev) => {
+          state.authorId = ev.target.value;
+          localStorage.setItem(STORAGE_AUTHOR, state.authorId);
+        });
+      }
+      const wInp = document.getElementById('cloud-worker-url');
+      if (wInp) {
+        wInp.value = state.workerUrl;
+        wInp.addEventListener('change', (ev) => {
+          state.workerUrl = ev.target.value.trim() || DEFAULT_WORKER_URL;
+          localStorage.setItem(STORAGE_WORKER_URL, state.workerUrl);
+        });
+      }
+      const pinInp = document.getElementById('cloud-band-pin');
+      if (pinInp) {
+        pinInp.value = state.bandPin;
+        pinInp.addEventListener('change', (ev) => {
+          state.bandPin = ev.target.value;
+          localStorage.setItem(STORAGE_BAND_PIN, state.bandPin);
+        });
+      }
+
+      document.getElementById('btn-toggle-cloud').addEventListener('click', () => {
+        document.getElementById('cloud-drawer').classList.toggle('open');
       });
+      document.getElementById('btn-cloud-save').addEventListener('click', () => saveStudioToCloud(false));
+      document.getElementById('btn-drawer-save').addEventListener('click', () => saveStudioToCloud(false));
+      document.getElementById('btn-cloud-reload').addEventListener('click', () => loadStudioFromCloud(false));
+
+      // Custom Named Plans CRUD (Default Setup + User-Added Named Plans!)
+      syncPlanSelector();
+      document.getElementById('sel-plan').addEventListener('change', (ev) => {
+        captureActivePlan();
+        loadPlanIntoWorkspace(ev.target.value, true);
+        fullUpdate(false);
+        showToast(`Switched to "${getActivePlan()?.name}" (including saved 3D view)`);
+      });
+
+      document.getElementById('btn-plan-new').addEventListener('click', () => {
+        const name = window.prompt('New Plan Name / 新方案名称 (e.g. Live Stream, IEM Rehearsal):', '');
+        if (!name || !name.trim()) return;
+        captureActivePlan();
+        const cur = getActivePlan();
+        const id = `plan-${Date.now().toString(36)}`;
+        const cloned = normalizePlan({
+          ...cur,
+          id,
+          name: name.trim(),
+          items: cur.items.map((x) => ({ ...x })),
+          room: { ...cur.room },
+          power: { ...cur.power },
+          cam: { ...cur.cam },
+        }, name.trim());
+        state.plans.push(cloned);
+        loadPlanIntoWorkspace(id, false);
+        fullUpdate(true);
+        showToast(`Created plan "${cloned.name}"! Click 💾 Save to sync to Cloud.`);
+      });
+
+      const doRenamePlan = () => {
+        const cur = getActivePlan();
+        if (!cur) return;
+        const next = window.prompt('Rename Plan / 重命名方案:', cur.name);
+        if (!next || !next.trim()) return;
+        cur.name = next.trim();
+        syncPlanSelector();
+        persist(true);
+        showToast(`Renamed plan to "${cur.name}"!`);
+      };
+      const doDeletePlan = () => {
+        if (state.plans.length <= 1) {
+          showToast('Keep at least 1 plan / 至少保留一个方案');
+          return;
+        }
+        const cur = getActivePlan();
+        if (!cur) return;
+        if (!window.confirm(`Delete plan "${cur.name}"? / 确定删除方案 "${cur.name}" 吗？`)) return;
+        state.plans = state.plans.filter((p) => p.id !== cur.id);
+        loadPlanIntoWorkspace(state.plans[0].id, true);
+        fullUpdate(true);
+        showToast(`Deleted "${cur.name}". Click 💾 Save to sync to Cloud.`);
+      };
+      document.getElementById('btn-plan-rename').addEventListener('click', doRenamePlan);
+      document.getElementById('btn-plan-del').addEventListener('click', doDeletePlan);
+      document.getElementById('btn-plan-rename-m').addEventListener('click', doRenamePlan);
+      document.getElementById('btn-plan-del-m').addEventListener('click', doDeletePlan);
 
       // Selected Item Inspector Inputs
       document.getElementById('inp-label').addEventListener('input', (ev) => {
@@ -2720,7 +3544,7 @@
       document.getElementById('inp-z').addEventListener('change', (ev) => {
         const s = getSelected(); if (!s) return;
         const edge = s.kind === 'outlet' ? 0.06 : 0.15;
-        s.z = clamp(edge, state.room.d - edge, Number(ev.target.value) || s.z); fullUpdate(true);
+        s.z = clamp(edge, getTotalDepth() - edge, Number(ev.target.value) || s.z); fullUpdate(true);
       });
       document.getElementById('inp-rot').addEventListener('change', (ev) => {
         const s = getSelected(); if (!s) return;
@@ -2733,6 +3557,10 @@
       document.getElementById('inp-d').addEventListener('change', (ev) => {
         const s = getSelected(); if (!s) return;
         s.d = clamp(0.08, 5.0, Number(ev.target.value) || s.d); fullUpdate(true);
+      });
+      document.getElementById('inp-watts').addEventListener('change', (ev) => {
+        const s = getSelected(); if (!s) return;
+        s.watts = clamp(0, 3000, Math.round(Number(ev.target.value) || 0)); fullUpdate(true);
       });
       document.getElementById('btn-rot-ccw').addEventListener('click', () => {
         const s = getSelected(); if (!s) return; s.rot = normDeg(s.rot - 15); fullUpdate(true);
@@ -2784,7 +3612,7 @@
 
       document.getElementById('btn-dup-item').addEventListener('click', () => {
         const s = getSelected(); if (!s) return;
-        const copy = { ...s, id: `item-${nextUid++}`, x: clamp(0.25, state.room.w - 0.25, s.x + 0.45), z: clamp(0.25, state.room.d - 0.25, s.z + 0.35), label: `${s.label} #2` };
+        const copy = { ...s, id: `item-${nextUid++}`, x: clamp(0.25, state.room.w - 0.25, s.x + 0.45), z: clamp(0.25, getTotalDepth() - 0.25, s.z + 0.35), label: `${s.label} #2` };
         state.items.push(copy); state.selectedId = copy.id;
         fullUpdate(true); showToast(`Duplicated ${s.label}`);
       });
@@ -2795,94 +3623,92 @@
         fullUpdate(true); showToast(`Removed ${s.label}`);
       });
 
-      // Add Gear Catalog
+      // Electrical Calculator Controls (Voltage / Breaker Limit / Cable Gauge)
+      ['pwr-voltage', 'pwr-breaker', 'pwr-gauge'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', () => {
+          state.power.voltage = Number(document.getElementById('pwr-voltage').value) || 230;
+          state.power.breakerAmps = Number(document.getElementById('pwr-breaker').value) || 10;
+          state.power.gaugeMm2 = Number(document.getElementById('pwr-gauge').value) || 1.5;
+          fullUpdate(true);
+        });
+      });
+
+      // Add Gear Catalog (place outlets in Front Room bottom-left by default, other gear in Rehearsal Room center!)
       document.querySelectorAll('#add-gear-grid [data-add]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const kind = btn.getAttribute('data-add');
-          const it = mkItem(kind, snapVal(state.room.w * 0.5), snapVal(state.room.d * 0.52), 0);
+          const ax = kind === 'outlet' ? 0.12 : snapVal(state.room.w * 0.5);
+          const az = kind === 'outlet' ? Number((getTotalDepth() - 0.20).toFixed(2)) : snapVal(state.room.d * 0.52);
+          const it = mkItem(kind, ax, az, kind === 'outlet' ? 90 : 0);
           state.items.push(it);
           state.selectedId = it.id;
           fullUpdate(true);
-          showToast(`Added ${it.label} at center / 已添加到中央`);
+          showToast(`Added ${it.label} / 已添加`);
           document.getElementById('sidebar').classList.remove('mobile-open');
         });
       });
 
-      // Room Dimensions
-      const syncRoomInputs = () => {
-        document.getElementById('room-w').value = state.room.w.toFixed(2);
-        document.getElementById('room-d').value = state.room.d.toFixed(2);
-        document.getElementById('room-h').value = state.room.h.toFixed(2);
-      };
-      syncRoomInputs();
-      ['room-w', 'room-d', 'room-h'].forEach((id) => {
+      // Room Dimensions (Rehearsal Room + Singers-Side Adjacent Front Room)
+      syncRoomAndPowerInputs();
+      ['room-w', 'room-d', 'room-adjd', 'room-h'].forEach((id) => {
         document.getElementById(id).addEventListener('change', () => {
           state.room.w = clamp(3, 12, Number(document.getElementById('room-w').value) || 6.25);
           state.room.d = clamp(2.5, 10, Number(document.getElementById('room-d').value) || 4.40);
+          state.room.adjD = clamp(2.0, 10, Number(document.getElementById('room-adjd').value) || 4.40);
           state.room.h = clamp(1.9, 4.0, Number(document.getElementById('room-h').value) || 2.20);
+          const td = getTotalDepth();
           state.items.forEach((it) => {
             const edge = it.kind === 'outlet' ? 0.06 : 0.18;
             it.x = clamp(edge, state.room.w - edge, it.x);
-            it.z = clamp(edge, state.room.d - edge, it.z);
+            it.z = clamp(edge, td - edge, it.z);
           });
           fullUpdate(true);
         });
       });
 
       document.getElementById('btn-reset-room').addEventListener('click', () => {
+        if (!window.confirm(`Reset "${getActivePlan()?.name}" back to Default Setup layout? / 确定将当前方案重置为默认布局吗？`)) return;
         state.room = { ...DEFAULT_ROOM };
-        state.items = buildPreset(document.getElementById('sel-preset').value);
+        state.power = { ...DEFAULT_POWER };
+        state.items = buildDefaultItems(DEFAULT_ROOM);
         state.selectedId = state.items.find((i) => i.kind === 'pa')?.id || null;
-        syncRoomInputs();
+        syncRoomAndPowerInputs();
         setCameraPreset('photo');
         fullUpdate(true);
-        showToast('Reset to 6.25×4.40×2.20m default / 已重置');
+        showToast('Reset current plan to Default Setup / 已重置为默认布局');
       });
 
-      // Save/Load Slot A & PNG / JSON Export
-      document.getElementById('btn-save-a').addEventListener('click', () => {
-        localStorage.setItem(SLOT_A_KEY, JSON.stringify({ room: state.room, items: state.items }));
-        showToast('Saved to Slot A! / 已存到方案 A');
-      });
-      document.getElementById('btn-load-a').addEventListener('click', () => {
-        const raw = localStorage.getItem(SLOT_A_KEY);
-        if (!raw) { showToast('Slot A is empty / 方案 A 暂无存档'); return; }
-        const p = JSON.parse(raw);
-        if (p.room && p.items) {
-          state.room = { ...DEFAULT_ROOM, ...p.room };
-          state.items = p.items;
-          syncRoomInputs();
-          fullUpdate(true);
-          showToast('Loaded Slot A! / 已读取方案 A');
-        }
+      document.getElementById('btn-share-url').addEventListener('click', async () => {
+        const env = buildEnvelope();
+        const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(env))));
+        const shareUrl = `${window.location.origin}${window.location.pathname}#studio=${encodeURIComponent(b64)}`;
+        try { await navigator.clipboard.writeText(shareUrl); showToast('Copied Share URL! / 已复制分享链接'); }
+        catch (_e) { window.prompt('Copy Share URL:', shareUrl); }
       });
 
       document.getElementById('btn-export-png').addEventListener('click', () => {
         const srcCanvas = state.view === '2d' ? c2d : glCanvas;
         const a = document.createElement('a');
-        a.download = `involution-basement-${state.view}.png`;
+        a.download = `involution-studio-${state.view}.png`;
         a.href = srcCanvas.toDataURL('image/png');
         a.click();
         showToast('Exported PNG snapshot! / 已下载截图');
       });
 
       document.getElementById('btn-export-json').addEventListener('click', async () => {
-        const txt = JSON.stringify({ room: state.room, items: state.items }, null, 2);
-        try { await navigator.clipboard.writeText(txt); showToast('Copied layout JSON! / 已复制布局 JSON'); }
+        const txt = JSON.stringify(buildEnvelope(), null, 2);
+        try { await navigator.clipboard.writeText(txt); showToast('Copied all plans JSON! / 已复制方案 JSON'); }
         catch (_e) { window.prompt('Copy layout JSON:', txt); }
       });
 
       document.getElementById('btn-import-json').addEventListener('click', () => {
-        const raw = window.prompt('Paste layout JSON / 粘贴布局 JSON：', '');
+        const raw = window.prompt('Paste Studio JSON / 粘贴布局 JSON：', '');
         if (!raw) return;
         try {
           const p = JSON.parse(raw);
-          if (p.room && Array.isArray(p.items)) {
-            state.room = { ...DEFAULT_ROOM, ...p.room };
-            state.items = p.items;
-            syncRoomInputs();
+          if (applyEnvelope(p, true)) {
             fullUpdate(true);
-            showToast('Imported layout JSON! / 导入成功');
+            showToast('Imported Studio JSON! / 导入成功');
           }
         } catch (_e) { showToast('Invalid JSON / 格式无效'); }
       });
@@ -2902,10 +3728,11 @@
           ev.preventDefault();
           const step = 0.05;
           const edge = s.kind === 'outlet' ? 0.06 : 0.18;
+          const td = getTotalDepth();
           if (ev.key === 'ArrowLeft')  s.x = clamp(edge, state.room.w - edge, s.x - step);
           if (ev.key === 'ArrowRight') s.x = clamp(edge, state.room.w - edge, s.x + step);
-          if (ev.key === 'ArrowUp')    s.z = clamp(edge, state.room.d - edge, s.z - step);
-          if (ev.key === 'ArrowDown')  s.z = clamp(edge, state.room.d - edge, s.z + step);
+          if (ev.key === 'ArrowUp')    s.z = clamp(edge, td - edge, s.z - step);
+          if (ev.key === 'ArrowDown')  s.z = clamp(edge, td - edge, s.z + step);
           fullUpdate(true);
         }
       });
@@ -2926,8 +3753,8 @@
       document.body.classList.add(`theme-${savedTheme}`);
     } catch (_e) {}
 
-    // Boot
-    loadSaved();
+    // Boot: load local cache / share hash immediately, then pull canonical GitHub Cloud plans!
+    const bootSrc = loadLocalCache();
     glCtx = initWebGL();
     if (!glCtx) {
       document.getElementById('hud-3d-label').textContent = '⚠️ WebGL unavailable in this browser — switched to 2D Floorplan';
@@ -2935,11 +3762,11 @@
     }
     bindUI();
     applyViewLayout();
-    setCameraPreset('photo');
-    state.cam = { ...state.targetCam };
-    state.targetCam = null;
     fullUpdate(false);
     requestAnimationFrame(tick);
+    if (bootSrc !== 'hash') {
+      loadStudioFromCloud(true);
+    }
   })();
   </script>
 </body>

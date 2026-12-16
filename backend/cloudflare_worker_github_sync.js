@@ -5,8 +5,10 @@
  * - Zero Google Drive / Google Sheet permissions involved.
  * - Your GitHub Fine-Grained Token stays encrypted in Cloudflare Secrets (never exposed to browsers),
  *   and is scoped ONLY to ONE repository (EuniceMadya/band_involution) -> Contents: Read & write.
- * - This Worker ONLY ever reads/writes ONE hardcoded file: data/band-planner.json on branch main.
- * - Protected by BAND_PIN + CORS origin allowlist + Git SHA optimistic lock (prevents overwrites).
+ * - This Worker ONLY ever reads/writes TWO hardcoded allowlisted files on branch main:
+ *     - target=planner (default): data/band-planner.json
+ *     - target=studio:            data/studio-layout.json
+ * - Protected by optional BAND_PIN + CORS origin allowlist + Git SHA optimistic lock (prevents overwrites).
  *
  * 3-Minute Setup on Free Cloudflare Workers (dash.cloudflare.com -> Workers & Pages -> Create):
  * 1. Create a GitHub Fine-Grained Personal Access Token:
@@ -23,8 +25,26 @@
 
 const REPO_OWNER = 'EuniceMadya';
 const REPO_NAME = 'band_involution';
-const FILE_PATH = 'data/band-planner.json';
+const ALLOWED_TARGETS = {
+  planner: {
+    filePath: 'data/band-planner.json',
+    commitPrefix: 'chore(planner): update ratings & comments',
+    validate: (s) => s && typeof s === 'object' && Array.isArray(s.candidates),
+  },
+  studio: {
+    filePath: 'data/studio-layout.json',
+    commitPrefix: 'chore(studio): update rehearsal room plans',
+    validate: (s) => s && typeof s === 'object' && Array.isArray(s.plans) && s.plans.length > 0,
+  },
+};
 const BRANCH = 'main';
+
+function resolveTarget(request, body) {
+  const url = new URL(request.url);
+  const raw = (body && body.target) || url.searchParams.get('target') || 'planner';
+  const key = String(raw).toLowerCase();
+  return ALLOWED_TARGETS[key] ? { key, ...ALLOWED_TARGETS[key] } : null;
+}
 
 const ALLOWED_ORIGINS = [
   'https://involution.band',
@@ -79,8 +99,8 @@ function base64ToUtf8(b64) {
   return new TextDecoder().decode(bytes);
 }
 
-async function fetchGithubFile(token) {
-  const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}?ref=${BRANCH}`;
+async function fetchGithubFile(token, filePath) {
+  const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${filePath}?ref=${BRANCH}`;
   const headers = {
     Accept: 'application/vnd.github+json',
     'User-Agent': 'involution-band-planner-worker',
@@ -105,10 +125,14 @@ export default {
     }
 
     if (request.method === 'GET') {
+      const target = resolveTarget(request, null);
+      if (!target) {
+        return jsonResp({ ok: false, error: 'Unknown target' }, 400, origin);
+      }
       try {
-        const res = await fetchGithubFile(env.GITHUB_TOKEN);
+        const res = await fetchGithubFile(env.GITHUB_TOKEN, target.filePath);
         if (!res.ok) return jsonResp(res, res.status || 502, origin);
-        return jsonResp({ ok: true, sha: res.sha, state: res.state }, 200, origin);
+        return jsonResp({ ok: true, target: target.key, sha: res.sha, state: res.state }, 200, origin);
       } catch (err) {
         return jsonResp({ ok: false, error: err.message }, 500, origin);
       }
@@ -135,9 +159,14 @@ export default {
         return jsonResp({ ok: false, error: 'Invalid Band PIN / 乐队口令错误' }, 403, origin);
       }
 
+      const target = resolveTarget(request, body);
+      if (!target) {
+        return jsonResp({ ok: false, error: 'Unknown target' }, 400, origin);
+      }
+
       const nextState = body.state;
-      if (!nextState || typeof nextState !== 'object' || !Array.isArray(nextState.candidates)) {
-        return jsonResp({ ok: false, error: 'Invalid planner state schema' }, 400, origin);
+      if (!target.validate(nextState)) {
+        return jsonResp({ ok: false, error: `Invalid ${target.key} state schema` }, 400, origin);
       }
 
       // Limit payload size for safety (~500KB max)
@@ -147,7 +176,7 @@ export default {
       }
 
       // Verify SHA unless client explicitly requested force overwrite
-      const current = await fetchGithubFile(env.GITHUB_TOKEN);
+      const current = await fetchGithubFile(env.GITHUB_TOKEN, target.filePath);
       const currentSha = current.ok ? current.sha : undefined;
       if (body.sha && currentSha && body.sha !== currentSha && !body.force) {
         return jsonResp(
@@ -164,9 +193,9 @@ export default {
       }
 
       const who = String(body.author || 'band').replace(/[^a-zA-Z0-9 _.-]/g, '').slice(0, 32) || 'band';
-      const putUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FILE_PATH}`;
+      const putUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${target.filePath}`;
       const putBody = {
-        message: `chore(planner): update ratings & comments by ${who}`,
+        message: `${target.commitPrefix} by ${who}`,
         content: utf8ToBase64(prettyJson),
         branch: BRANCH,
       };

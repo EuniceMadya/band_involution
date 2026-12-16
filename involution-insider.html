@@ -486,12 +486,12 @@
             <h2 class="tool-title">Basement Studio 3D</h2>
             <div class="tool-title-cn">地下室排练房 3D + 2D 交互规划</div>
             <p class="tool-desc">
-              Drag &amp; rotate Bose S1 Pro+, Black Box Mixer (XR18 + splitter), amps, drums, outlets &amp; colored stage lights with live feedback &amp; doorway checks.
+              Drag &amp; rotate Bose S1 Pro+, Black Box Mixer, lights &amp; two-room power extension routing with live AU 230V/10A voltage-current calc &amp; cloud-saved plans.
             </p>
             <ul class="tool-bullets">
-              <li>WebGL 3D + Blueprint</li>
+              <li>Cloud Plans + 3D View</li>
+              <li>2-Room Power Calc</li>
               <li>PA Feedback Check</li>
-              <li>Outlets &amp; Lights</li>
             </ul>
           </div>
           <div class="tool-foot">
@@ -598,17 +598,28 @@
         } catch (_e) {}
 
         try {
-          const raw = localStorage.getItem('involution-basement-studio-v3');
-          if (raw) {
-            const saved = JSON.parse(raw);
-            if (saved && Array.isArray(saved.items)) {
+          const sRes = await fetch('data/studio-layout.json', { cache: 'no-store' });
+          if (sRes.ok) {
+            const sData = await sRes.json();
+            if (sData && Array.isArray(sData.plans) && sData.plans.length) {
               const el = document.getElementById('stat-studio');
               if (el) {
-                el.innerHTML = `<span class="stat-dot"></span>Saved layout · ${saved.items.length} items`;
+                el.innerHTML = `<span class="stat-dot"></span>${sData.plans.length} cloud plan${sData.plans.length > 1 ? 's' : ''} · ${sData.plans[0].name || 'Default Setup'}`;
               }
             }
           }
-        } catch (_e) {}
+        } catch (_e) {
+          try {
+            const raw = localStorage.getItem('involution-basement-studio-v4');
+            if (raw) {
+              const saved = JSON.parse(raw);
+              if (saved && Array.isArray(saved.plans)) {
+                const el = document.getElementById('stat-studio');
+                if (el) el.innerHTML = `<span class="stat-dot"></span>${saved.plans.length} saved plan${saved.plans.length > 1 ? 's' : ''}`;
+              }
+            }
+          } catch (_e2) {}
+        }
       }
 
       hydrateStats();

@@ -1,0 +1,58 @@
+{
+  "v": 4,
+  "updated_at": "2026-12-16T02:50:00.000Z",
+  "updated_by": "eunice",
+  "activePlanId": "default-setup",
+  "plans": [
+    {
+      "id": "default-setup",
+      "name": "Default Setup",
+      "updated_at": "2026-12-16T02:50:00.000Z",
+      "updated_by": "eunice",
+      "room": {
+        "w": 6.25,
+        "d": 4.4,
+        "h": 2.2,
+        "doorW": 1.05,
+        "doorH": 2.02,
+        "adjD": 4.4
+      },
+      "power": {
+        "voltage": 230,
+        "breakerAmps": 10,
+        "gaugeMm2": 1.5
+      },
+      "cam": {
+        "yaw": 0,
+        "pitch": 0.14,
+        "dist": 4.22,
+        "tx": 3.125,
+        "ty": 0.92,
+        "tz": 1.584
+      },
+      "lightsOn": true,
+      "showFrontWall": false,
+      "items": [
+        { "id": "rug-keys",   "kind": "rug",        "label": "Keys Rug",               "x": 1.05, "z": 3.00, "rot": 0,    "w": 1.55, "d": 2.05, "h": 0.015, "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#f5e6d8", "badge": "🟫", "watts": 0 },
+        { "id": "rug-violin", "kind": "rug",        "label": "Violin Rug",             "x": 1.78, "z": 1.05, "rot": 0,    "w": 1.85, "d": 1.35, "h": 0.015, "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#f5e6d8", "badge": "🟫", "watts": 0 },
+        { "id": "rug-drums",  "kind": "rug",        "label": "Drums Rug",              "x": 4.55, "z": 1.05, "rot": 0,    "w": 1.85, "d": 1.45, "h": 0.015, "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#f5e6d8", "badge": "🟫", "watts": 0 },
+        { "id": "rug-vocals", "kind": "rug",        "label": "Vocals Rug",             "x": 3.12, "z": 3.25, "rot": 0,    "w": 2.55, "d": 1.10, "h": 0.015, "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#f5e6d8", "badge": "🟫", "watts": 0 },
+        { "id": "mat-amps",   "kind": "rug",        "label": "Amp Mat",                "x": 5.38, "z": 2.95, "rot": 0,    "w": 1.45, "d": 1.95, "h": 0.015, "mount": "floor", "standH": 1.15, "rugStyle": "dark",    "color": "#9ca3af", "badge": "🟫", "watts": 0 },
+        { "id": "keys-1",     "kind": "keys",       "label": "Justin · Keys",          "x": 0.92, "z": 2.85, "rot": 78,   "w": 1.42, "d": 0.86, "h": 0.92,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#232730", "badge": "🎹", "watts": 35 },
+        { "id": "vln-1",      "kind": "violin",     "label": "Lina · Violin 1",        "x": 1.38, "z": 0.92, "rot": 18,   "w": 0.68, "d": 0.72, "h": 1.18,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#c86d2a", "badge": "🎻", "watts": 0 },
+        { "id": "vln-2",      "kind": "violin",     "label": "Icy · Violin 2",         "x": 2.18, "z": 0.92, "rot": -14,  "w": 0.68, "d": 0.72, "h": 1.18,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#c86d2a", "badge": "🎻", "watts": 0 },
+        { "id": "drums-1",    "kind": "drums",      "label": "Donggua · E-Drums",      "x": 4.58, "z": 1.02, "rot": -22,  "w": 1.55, "d": 1.30, "h": 1.25,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#0284c7", "badge": "🥁", "watts": 25 },
+        { "id": "bass-1",     "kind": "bass",       "label": "Rei · Bass",             "x": 5.62, "z": 1.98, "rot": -88,  "w": 0.68, "d": 0.62, "h": 0.88,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#8c321b", "badge": "🎸", "watts": 300 },
+        { "id": "gtr-1",      "kind": "guitar",     "label": "Rynaldo · Guitar",       "x": 5.45, "z": 3.18, "rot": -96,  "w": 0.80, "d": 0.92, "h": 0.72,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#c96a2b", "badge": "🎸", "watts": 225 },
+        { "id": "voc-1",      "kind": "vocal",      "label": "Eunice · Vocal 1",       "x": 2.28, "z": 3.18, "rot": 165,  "w": 0.56, "d": 0.56, "h": 1.52,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#e11d48", "badge": "🎤", "watts": 0 },
+        { "id": "voc-2",      "kind": "vocal",      "label": "Gloria · Vocal 2",       "x": 3.12, "z": 3.24, "rot": 180,  "w": 0.56, "d": 0.56, "h": 1.52,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#e11d48", "badge": "🎤", "watts": 0 },
+        { "id": "voc-3",      "kind": "vocal",      "label": "Chloe · Vocal 3",        "x": 3.96, "z": 3.18, "rot": -165, "w": 0.56, "d": 0.56, "h": 1.52,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#e11d48", "badge": "🎤", "watts": 0 },
+        { "id": "xr18-1",     "kind": "mixer",      "label": "Mixer",                  "x": 5.68, "z": 1.18, "rot": -90,  "w": 0.54, "d": 0.48, "h": 0.36,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#141619", "badge": "⬛", "watts": 45 },
+        { "id": "pa-l",       "kind": "pa",         "label": "Bose S1 Pro+ L",         "x": 0.42, "z": 1.68, "rot": 66,   "w": 0.24, "d": 0.28, "h": 0.33,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#1b1d21", "badge": "🔊", "watts": 150 },
+        { "id": "pa-r",       "kind": "pa",         "label": "Bose S1 Pro+ R",         "x": 5.80, "z": 0.42, "rot": -142, "w": 0.24, "d": 0.28, "h": 0.33,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#1b1d21", "badge": "🔊", "watts": 150 },
+        { "id": "pwr-strip-1","kind": "powerstrip", "label": "Main Power Board",       "x": 4.45, "z": 3.98, "rot": 0,    "w": 0.36, "d": 0.12, "h": 0.05,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#facc15", "badge": "🔌", "watts": 0 },
+        { "id": "pwr-front-1","kind": "outlet",     "label": "Front Room Outlet 230V", "x": 0.12, "z": 8.64, "rot": 90,   "w": 0.18, "d": 0.14, "h": 0.42,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#facc15", "badge": "⚡", "watts": 0 }
+      ]
+    }
+  ]
+}

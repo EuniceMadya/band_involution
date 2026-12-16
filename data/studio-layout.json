@@ -1,13 +1,13 @@
 {
   "v": 4,
-  "updated_at": "2026-12-16T03:10:36.575Z",
+  "updated_at": "2026-12-16T03:12:09.858Z",
   "updated_by": "eunice",
   "activePlanId": "default-setup",
   "plans": [
     {
       "id": "default-setup",
       "name": "Default Setup",
-      "updated_at": "2026-12-16T03:10:36.575Z",
+      "updated_at": "2026-12-16T03:12:09.858Z",
       "updated_by": "eunice",
       "room": {
         "w": 6.25,
@@ -24,8 +24,8 @@
       },
       "cam": {
         "yaw": 0,
-        "pitch": 0.14,
-        "dist": 4.22,
+        "pitch": 0.244,
+        "dist": 6.943,
         "tx": 3.125,
         "ty": 0.92,
         "tz": 1.584
@@ -80,23 +80,6 @@
           "id": "rug-drums",
           "x": 4.55,
           "z": 1.05,
-          "rot": 0,
-          "mount": "floor",
-          "standH": 1.15
-        },
-        {
-          "kind": "rug",
-          "label": "Vocals Rug",
-          "w": 2.55,
-          "d": 1.1,
-          "h": 0.015,
-          "rugStyle": "persian",
-          "color": "#f5e6d8",
-          "badge": "🟫",
-          "watts": 0,
-          "id": "rug-vocals",
-          "x": 3.12,
-          "z": 3.25,
           "rot": 0,
           "mount": "floor",
           "standH": 1.15
@@ -332,9 +315,9 @@
           "badge": "🔌",
           "watts": 0,
           "id": "pwr-strip-1",
-          "x": 4.45,
-          "z": 3.98,
-          "rot": 0,
+          "x": 0.18,
+          "z": 4.25,
+          "rot": 90,
           "mount": "floor",
           "standH": 1.15,
           "rugStyle": "persian"

@@ -582,6 +582,131 @@
       background: rgba(230, 25, 0, 0.11);
       box-shadow: 0 0 0 1px var(--accent-primary);
     }
+    .cand-card.has-series {
+      border-left: 4px solid var(--series-color, var(--glass-border));
+      padding-left: calc(0.85rem - 3px);
+    }
+    .series-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.22rem;
+      padding: 0.08rem 0.42rem;
+      margin-left: 0.25rem;
+      border-radius: 999px;
+      font-size: 0.63rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      vertical-align: middle;
+      cursor: pointer;
+      border: 1px solid var(--series-color, var(--glass-border));
+      background: var(--series-bg, rgba(168, 85, 247, 0.14));
+      color: var(--series-text, var(--text-primary));
+      transition: var(--transition-fast);
+    }
+    .series-chip:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+    body.theme-bright .series-chip,
+    body.theme-pink .series-chip {
+      color: var(--text-primary);
+    }
+    .pool-member-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.42rem;
+      flex-wrap: wrap;
+      padding: 0.48rem 0.6rem;
+      margin-bottom: 0.58rem;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .pool-member-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .pool-member-select {
+      padding: 0.26rem 0.5rem !important;
+      font-size: 0.76rem !important;
+      min-width: 118px;
+    }
+    .series-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 0.28rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.62rem;
+      padding-top: 0.35rem;
+      border-top: 1px dashed var(--glass-border);
+    }
+    .series-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.26rem;
+      padding: 0.22rem 0.52rem;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-size: 0.69rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+    .series-pill:hover {
+      border-color: var(--series-color, var(--accent-primary));
+      color: var(--text-primary);
+    }
+    .series-pill.active {
+      border-color: var(--series-color, var(--accent-primary));
+      background: var(--series-bg, rgba(230, 25, 0, 0.14));
+      color: var(--text-primary);
+      box-shadow: 0 0 0 1px var(--series-color, var(--accent-primary));
+    }
+    .series-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--series-color, var(--text-muted));
+    }
+    .series-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-bottom: 0.45rem;
+    }
+    .series-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.42rem 0.68rem;
+      border-radius: 9px;
+      border: 1px solid var(--glass-border);
+      border-left: 4px solid var(--series-color, var(--text-muted));
+      background: var(--series-bg, rgba(255, 255, 255, 0.03));
+      color: var(--text-primary);
+      font-size: 0.77rem;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      transition: var(--transition-fast);
+    }
+    .series-group-header:hover {
+      border-color: var(--series-color, var(--accent-primary));
+    }
+    .series-group-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.52rem;
+    }
+    .series-group.collapsed .series-group-body {
+      display: none;
+    }
     .cand-top {
       display: grid;
       grid-template-columns: 28px minmax(0, 1fr) auto;
@@ -1531,12 +1656,19 @@
             <h2 class="p-title" id="pool-panel-title">Songs To Do Next / 候选曲排名</h2>
             <span class="p-meta" id="pool-panel-hint">Tap any song to rate &amp; passion-score / 点任意曲目打分评估</span>
           </div>
+          <div class="pool-member-bar" id="pool-member-bar">
+            <label for="pool-active-member" class="pool-member-label">🙋 我是 / Me:</label>
+            <select id="pool-active-member" class="p-select pool-member-select" title="Select your member profile / 选择你的成员身份"></select>
+            <button class="toggle-pill" id="btn-only-my-unrated" type="button" title="Show only songs you haven't passion-rated yet / 只看我还没打热爱度分的歌">🎯 Unrated / 我未打分 (0)</button>
+            <button class="toggle-pill" id="btn-group-by-series" type="button" title="Group songs by shared IP or franchise / 按同 IP / 系列分组展示">📂 Group by IP / 按系列分组</button>
+          </div>
           <div class="tag-filter-row" id="origin-filter-tabs">
             <button class="toggle-pill active" data-origin-filter="all" type="button">All / 全部</button>
             <button class="toggle-pill" data-origin-filter="popular" type="button">🔥 Popular Song / 热门</button>
             <button class="toggle-pill" data-origin-filter="member" type="button">🎸 Member Pick / 成员选</button>
             <button class="toggle-pill" data-origin-filter="fan" type="button">💌 Fan's Pick / 粉丝点歌</button>
           </div>
+          <div class="series-filter-row" id="series-filter-tabs"></div>
           <div class="tag-filter-row" id="stage-filter-tabs" style="display: none;">
             <button class="toggle-pill active" data-stage-filter="all" type="button">All / 全部</button>
             <button class="toggle-pill" data-stage-filter="demo" type="button">🎹 Demo</button>
@@ -2081,6 +2213,6 @@
     <button id="mnav-setlist" class="mobile-nav-btn" type="button">🎤 Setlist / 歌单</button>
   </nav>
 
-  <script src="planner.js?v=20261216-1"></script>
+  <script src="planner.js?v=20261218-1"></script>
 </body>
 </html>

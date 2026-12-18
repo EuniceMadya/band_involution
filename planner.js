@@ -157,6 +157,10 @@
     gigMode: 'passion',
     marketScale: 'raw75', // 'raw75' | 'norm5'
     originFilter: 'all', // 'all' | 'popular' | 'member' | 'fan'
+    seriesFilter: 'all', // 'all' | IP_SERIES_DEFS[].id | 'standalone'
+    onlyMyUnrated: false, // Show only songs active member hasn't passion-rated yet
+    groupBySeries: false, // Group cover list by shared IP / series
+    collapsedSeries: {}, // { [seriesId]: boolean }
     desktopView: 'pool', // 'pool' | 'setlist'
     chartMode: 'quadrant', // 'quadrant' | 'radar6'
     quadShowAll: false, // Default: show ONLY selected song in 2D Quadrant (scales cleanly to 100+ songs)
@@ -771,14 +775,170 @@
     return state.candidates.filter((c) => (isOriginalSong(c) ? 'original' : 'cover') === target);
   }
 
+  // --- Shared IP / Franchise Color Tagging & Grouping ---
+  const IP_SERIES_DEFS = [
+    {
+      id: 'kalafina',
+      emoji: '🌙',
+      label: 'Kalafina / 梶浦',
+      fullLabel: 'Kalafina / Yuki Kajiura (招牌线)',
+      color: '#a855f7',
+      bg: 'rgba(168, 85, 247, 0.15)',
+      text: '#d8b4fe',
+      alwaysShow: true,
+      re: /kalafina|fictionjunction|yuki kajiura|梶浦/i,
+    },
+    {
+      id: 'aot',
+      emoji: '⚔️',
+      label: 'AoT / 巨人',
+      fullLabel: 'Attack on Titan / 进击的巨人',
+      color: '#ef4444',
+      bg: 'rgba(239, 68, 68, 0.14)',
+      text: '#fca5a5',
+      re: /attack on titan|進撃の巨人|进击的巨人|youseebiggirl|vogel im|akuma no ko|美しき残酷な世界/i,
+    },
+    {
+      id: 'oshi_no_ko',
+      emoji: '⭐',
+      label: 'Oshi no Ko / 推子',
+      fullLabel: 'Oshi no Ko / 我推的孩子',
+      color: '#ec4899',
+      bg: 'rgba(236, 72, 153, 0.15)',
+      text: '#f9a8d4',
+      re: /oshi no ko|推しの子|我推|サインはb|b小町/i,
+    },
+    {
+      id: 'ave_mujica',
+      emoji: '🎭',
+      label: 'Ave Mujica',
+      fullLabel: 'Ave Mujica / BanG Dream!',
+      color: '#e11d48',
+      bg: 'rgba(225, 29, 72, 0.15)',
+      text: '#fda4af',
+      re: /ave mujica|mygo|bang dream|roselia/i,
+    },
+    {
+      id: 'kon',
+      emoji: '🎸',
+      label: 'K-ON!',
+      fullLabel: 'K-ON! / 轻音少女',
+      color: '#f97316',
+      bg: 'rgba(249, 115, 22, 0.15)',
+      text: '#fdba74',
+      re: /k-on|ho-kago tea time|放課後ティータイム|放课后茶会|けいおん/i,
+    },
+    {
+      id: 'shugo_chara',
+      emoji: '🥚',
+      label: 'Shugo Chara / Buono!',
+      fullLabel: 'Shugo Chara! / Buono! (守护甜心)',
+      color: '#f472b6',
+      bg: 'rgba(244, 114, 182, 0.15)',
+      text: '#fbcfe8',
+      re: /shugo chara|しゅごキャラ|守护甜心|buono!/i,
+    },
+    {
+      id: 'mili',
+      emoji: '🕯️',
+      label: 'Mili',
+      fullLabel: 'Mili',
+      color: '#14b8a6',
+      bg: 'rgba(20, 184, 166, 0.15)',
+      text: '#5eead4',
+      re: /\bmili\b/i,
+    },
+    {
+      id: 'supercell',
+      emoji: '🌌',
+      label: 'supercell',
+      fullLabel: 'supercell / ryo',
+      color: '#38bdf8',
+      bg: 'rgba(56, 189, 248, 0.15)',
+      text: '#7dd3fc',
+      re: /\bsupercell\b/i,
+    },
+    {
+      id: 'honeyworks',
+      emoji: '🎀',
+      label: 'HoneyWorks',
+      fullLabel: 'HoneyWorks 系',
+      color: '#fb7185',
+      bg: 'rgba(251, 113, 133, 0.15)',
+      text: '#fecdd3',
+      re: /honeyworks|takane no nadeshiko|高嶺のなでしこ/i,
+    },
+    {
+      id: 'steins_gate',
+      emoji: '⏳',
+      label: 'Steins;Gate',
+      fullLabel: 'Steins;Gate / 命运石之门',
+      color: '#22c55e',
+      bg: 'rgba(34, 197, 94, 0.15)',
+      text: '#86efac',
+      re: /steins;?\s*gate|gate of steiner|hacking to the gate/i,
+    },
+  ];
+  const IP_SERIES_BY_ID = Object.fromEntries(IP_SERIES_DEFS.map((d) => [d.id, d]));
+
+  function detectSongSeries(song) {
+    if (!song || isOriginalSong(song)) return null;
+    const hay = `${song.title || ''} ${song.artist || ''} ${song.tie_in || ''}`;
+    for (const def of IP_SERIES_DEFS) {
+      if (def.re.test(hay)) return def;
+    }
+    return null;
+  }
+
+  function getActiveSeriesStats(coverPool) {
+    const counts = {};
+    let standaloneCount = 0;
+    coverPool.forEach((c) => {
+      const s = detectSongSeries(c);
+      if (s) counts[s.id] = (counts[s.id] || 0) + 1;
+      else standaloneCount += 1;
+    });
+    const activeDefs = IP_SERIES_DEFS.filter((d) => (counts[d.id] || 0) >= 2 || (d.alwaysShow && (counts[d.id] || 0) >= 1));
+    const activeIdSet = new Set(activeDefs.map((d) => d.id));
+    // Re-count singletons that matched a non-active series as standalone
+    coverPool.forEach((c) => {
+      const s = detectSongSeries(c);
+      if (s && !activeIdSet.has(s.id)) standaloneCount += 1;
+    });
+    return { activeDefs, activeIdSet, counts, standaloneCount };
+  }
+
+  function hasMemberRatedPassion(song, memberId) {
+    if (!song || !memberId || !song.passion || typeof song.passion !== 'object') return false;
+    return Object.prototype.hasOwnProperty.call(song.passion, memberId) && Number.isFinite(Number(song.passion[memberId]));
+  }
+
   function getSortedCandidates(applyFilter = true, poolType = state.poolType) {
     const target = poolType === 'original' ? 'original' : 'cover';
-    let list = getPoolCandidates(target);
+    const fullPool = getPoolCandidates(target);
+    let list = fullPool;
     if (applyFilter) {
       if (target === 'cover' && state.originFilter !== 'all') {
         list = list.filter((c) => Array.isArray(c.origins) && c.origins.includes(state.originFilter));
       } else if (target === 'original' && state.stageFilter !== 'all') {
         list = list.filter((c) => c.original && c.original.stage === state.stageFilter);
+      }
+      if (target === 'cover' && state.seriesFilter !== 'all') {
+        const { activeIdSet } = getActiveSeriesStats(fullPool);
+        if (state.seriesFilter === 'standalone') {
+          list = list.filter((c) => {
+            const s = detectSongSeries(c);
+            return !s || !activeIdSet.has(s.id);
+          });
+        } else {
+          list = list.filter((c) => {
+            const s = detectSongSeries(c);
+            return s && s.id === state.seriesFilter;
+          });
+        }
+      }
+      if (state.onlyMyUnrated && state.authorId) {
+        list = list.filter((c) => !hasMemberRatedPassion(c, state.authorId));
       }
     }
     return list
@@ -1581,6 +1741,19 @@
     }
   }
 
+  function setActiveMember(memberId, shouldRender = true) {
+    const valid = MEMBERS.some((m) => m.id === memberId) ? memberId : 'eunice';
+    state.authorId = valid;
+    localStorage.setItem(STORAGE_AUTHOR, valid);
+    const poolSel = document.getElementById('pool-active-member');
+    if (poolSel && poolSel.value !== valid) poolSel.value = valid;
+    const cloudSel = document.getElementById('cloud-author-select');
+    if (cloudSel && cloudSel.value !== valid) cloudSel.value = valid;
+    const cmtAuthor = document.getElementById('ed-comment-author');
+    if (cmtAuthor && cmtAuthor.value !== valid) cmtAuthor.value = valid;
+    if (shouldRender) renderCandidateList();
+  }
+
   function initCloudConfigUI() {
     const authorSel = document.getElementById('cloud-author-select');
     if (authorSel && authorSel.options.length === 0) {
@@ -1589,6 +1762,13 @@
       ).join('');
       authorSel.value = MEMBERS.some((m) => m.id === state.authorId) ? state.authorId : 'eunice';
       state.authorId = authorSel.value;
+    }
+    const poolMemberSel = document.getElementById('pool-active-member');
+    if (poolMemberSel && poolMemberSel.options.length === 0) {
+      poolMemberSel.innerHTML = MEMBERS.map(
+        (m) => `<option value="${m.id}">${m.emoji} ${escapeHtml(m.name)}</option>`
+      ).join('');
+      poolMemberSel.value = state.authorId;
     }
     const modeSel = document.getElementById('cloud-mode-select');
     const wRow = document.getElementById('cloud-worker-row');
@@ -2450,8 +2630,12 @@
     if (origPill) origPill.style.display = isOrig ? 'inline-flex' : 'none';
 
     const originTabs = document.getElementById('origin-filter-tabs');
+    const seriesTabs = document.getElementById('series-filter-tabs');
+    const groupBtn = document.getElementById('btn-group-by-series');
     const stageTabs = document.getElementById('stage-filter-tabs');
     if (originTabs) originTabs.style.display = isOrig ? 'none' : 'flex';
+    if (seriesTabs) seriesTabs.style.display = isOrig ? 'none' : 'flex';
+    if (groupBtn) groupBtn.style.display = isOrig ? 'none' : 'inline-flex';
     if (stageTabs) stageTabs.style.display = isOrig ? 'flex' : 'none';
 
     const titleEl = document.getElementById('pool-panel-title');
@@ -2479,19 +2663,41 @@
 
     const isOrigPool = state.poolType === 'original';
     const poolAll = getPoolCandidates(state.poolType);
+    const seriesStats = isOrigPool ? { activeDefs: [], activeIdSet: new Set(), counts: {}, standaloneCount: 0 } : getActiveSeriesStats(poolAll);
+    if (!isOrigPool && state.seriesFilter !== 'all' && state.seriesFilter !== 'standalone' && !seriesStats.activeIdSet.has(state.seriesFilter)) {
+      state.seriesFilter = 'all';
+    }
     const sorted = getSortedCandidates(true, state.poolType);
     const totalCount = poolAll.length;
+    const myUnratedCount = poolAll.filter((c) => !hasMemberRatedPassion(c, state.authorId)).length;
+    const activeMemberObj = MEMBERS.find((m) => m.id === state.authorId) || MEMBERS[0];
+
+    const unratedBtn = document.getElementById('btn-only-my-unrated');
+    if (unratedBtn) {
+      unratedBtn.classList.toggle('active', state.onlyMyUnrated);
+      unratedBtn.textContent =
+        myUnratedCount === 0
+          ? `✅ ${activeMemberObj.name} All Rated (0)`
+          : `🎯 Unrated / 未打分 (${myUnratedCount})`;
+    }
+    const groupBtn = document.getElementById('btn-group-by-series');
+    if (groupBtn) {
+      groupBtn.classList.toggle('active', state.groupBySeries);
+    }
+
+    const hasActiveFilter = isOrigPool
+      ? state.stageFilter !== 'all' || state.onlyMyUnrated
+      : state.originFilter !== 'all' || state.seriesFilter !== 'all' || state.onlyMyUnrated;
+
     if (metaEl) {
       if (isOrigPool) {
-        metaEl.textContent =
-          state.stageFilter === 'all'
-            ? `${totalCount} original${totalCount === 1 ? '' : 's'} / 共 ${totalCount} 首原创`
-            : `Showing ${sorted.length} / ${totalCount} originals · 筛选 ${sorted.length}/${totalCount} 首`;
+        metaEl.textContent = !hasActiveFilter
+          ? `${totalCount} original${totalCount === 1 ? '' : 's'} / 共 ${totalCount} 首原创`
+          : `Showing ${sorted.length} / ${totalCount} originals · 筛选 ${sorted.length}/${totalCount} 首`;
       } else {
-        metaEl.textContent =
-          state.originFilter === 'all'
-            ? `${totalCount} covers / 共 ${totalCount} 首翻唱候选`
-            : `Showing ${sorted.length} / ${totalCount} covers · 筛选 ${sorted.length}/${totalCount} 首`;
+        metaEl.textContent = !hasActiveFilter
+          ? `${totalCount} covers / 共 ${totalCount} 首翻唱候选`
+          : `Showing ${sorted.length} / ${totalCount} covers · 筛选 ${sorted.length}/${totalCount} 首`;
       }
     }
 
@@ -2532,19 +2738,50 @@
             : "💌 Fan's Pick / 粉丝";
         btn.textContent = `${base} (${counts[f] || 0})`;
       });
+
+      // Render multi-song IP / franchise filter pills
+      const seriesTabsEl = document.getElementById('series-filter-tabs');
+      if (seriesTabsEl) {
+        if (!seriesStats.activeDefs.length) {
+          seriesTabsEl.style.display = 'none';
+        } else {
+          seriesTabsEl.style.display = 'flex';
+          const pillsHtml = [
+            `<button class="series-pill ${state.seriesFilter === 'all' ? 'active' : ''}" data-series-filter="all" type="button">🏷️ All IPs (${poolAll.length})</button>`,
+            ...seriesStats.activeDefs.map(
+              (d) =>
+                `<button class="series-pill ${state.seriesFilter === d.id ? 'active' : ''}" data-series-filter="${d.id}" type="button" style="--series-color: ${d.color}; --series-bg: ${d.bg};" title="${escapeHtml(d.fullLabel)}"><span class="series-dot"></span>${d.emoji} ${escapeHtml(d.label)} (${seriesStats.counts[d.id] || 0})</button>`
+            ),
+            seriesStats.standaloneCount > 0
+              ? `<button class="series-pill ${state.seriesFilter === 'standalone' ? 'active' : ''}" data-series-filter="standalone" type="button" title="Songs without another track from the same IP / 其余独立单曲">🎵 Other / 独立 (${seriesStats.standaloneCount})</button>`
+              : '',
+          ].join('');
+          seriesTabsEl.innerHTML = pillsHtml;
+          seriesTabsEl.querySelectorAll('[data-series-filter]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const next = btn.getAttribute('data-series-filter') || 'all';
+              state.seriesFilter = state.seriesFilter === next && next !== 'all' ? 'all' : next;
+              renderCandidateList();
+            });
+          });
+        }
+      }
     }
 
     if (!sorted.length) {
-      container.innerHTML = isOrigPool
-        ? '<div class="p-meta" style="padding: 1rem 0.25rem;">No originals in this stage — add one above or switch filter to All. / 当前阶段暂无原创曲，请在上方添加或切回全部。</div>'
-        : '<div class="p-meta" style="padding: 1rem 0.25rem;">No songs match this filter — search above or switch filter to All. / 当前筛选下暂无歌曲，请上方搜索添加或切回全部。</div>';
+      if (state.onlyMyUnrated && myUnratedCount === 0) {
+        container.innerHTML = `<div class="p-meta" style="padding: 1rem 0.35rem; color: #10b981;">🎉 ${escapeHtml(activeMemberObj.emoji + ' ' + activeMemberObj.name)} has rated every song in this pool! Turn off "Unrated" above to view the full ranking. / 当前列表里的歌你都打完热爱度分啦！点上方关闭“未打分”即可看总榜。</div>`;
+      } else {
+        container.innerHTML = isOrigPool
+          ? '<div class="p-meta" style="padding: 1rem 0.25rem;">No originals match this filter — add one above or reset filters. / 当前筛选下暂无原创曲，请在上方添加或重置筛选。</div>'
+          : '<div class="p-meta" style="padding: 1rem 0.25rem;">No songs match this filter — search above or reset filters. / 当前筛选下暂无歌曲，请上方搜索添加或重置筛选。</div>';
+      }
       return;
     }
 
     const setlistSongIds = new Set(state.setlist.filter((s) => s.source === 'candidate').map((s) => s.songId));
 
-    container.innerHTML = sorted
-      .map(({ song, metrics }, idx) => {
+    const renderCardHtml = ({ song, metrics }, idx) => {
         const isSel = song.id === state.selectedId;
         const inSet = setlistSongIds.has(song.id);
         const pStats = metrics.passion;
@@ -2645,14 +2882,24 @@
           `;
         }
 
+        const detectedSeries = detectSongSeries(song);
+        const seriesMeta = detectedSeries && seriesStats.activeIdSet.has(detectedSeries.id) ? detectedSeries : null;
+        const seriesStyleAttr = seriesMeta
+          ? ` style="--series-color: ${seriesMeta.color}; --series-bg: ${seriesMeta.bg}; --series-text: ${seriesMeta.text};"`
+          : '';
+        const seriesChipHtml = seriesMeta
+          ? `<span class="series-chip" data-series-chip="${seriesMeta.id}" title="${escapeHtml(seriesMeta.fullLabel)} — click to filter same IP / 点此筛选同系列对比">${seriesMeta.emoji} ${escapeHtml(seriesMeta.label)}</span>`
+          : '';
+
         return `
-          <div class="cand-card ${isSel ? 'selected' : ''}" data-cand-id="${escapeHtml(song.id)}">
+          <div class="cand-card ${isSel ? 'selected' : ''} ${seriesMeta ? 'has-series' : ''}" data-cand-id="${escapeHtml(song.id)}"${seriesStyleAttr}>
             <div class="cand-top">
               <div class="cand-rank ${!metrics.isUnrated && idx < 3 ? 'top3' : ''}">${metrics.isUnrated ? 'NEW' : `#${idx + 1}`}</div>
               <div style="min-width: 0;">
                 <div class="cand-title">
                   ${escapeHtml(song.title)}
                   <a class="yt-chip" href="${escapeHtml(getSongYoutubeHref(song))}" target="_blank" rel="noopener noreferrer" title="${song.youtube_url ? 'Open saved YouTube link / 打开指定油管视频' : 'Search song on YouTube / 新窗口在油管试听'}">▶ YT</a>
+                  ${seriesChipHtml}
                   ${renderOriginBadgesHtml(song.origins, song.fan_requests)}
                   ${pendingFlagHtml}
                   ${polarFlagHtml}
@@ -2683,11 +2930,64 @@
             </div>
           </div>
         `;
-      })
-      .join('');
+      };
+
+    if (!isOrigPool && state.groupBySeries) {
+      const grouped = new Map();
+      seriesStats.activeDefs.forEach((d) => grouped.set(d.id, []));
+      grouped.set('standalone', []);
+      sorted.forEach((entry, idx) => {
+        const s = detectSongSeries(entry.song);
+        const key = s && seriesStats.activeIdSet.has(s.id) ? s.id : 'standalone';
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push({ entry, idx });
+      });
+
+      const sectionsHtml = [];
+      grouped.forEach((items, key) => {
+        if (!items.length) return;
+        const meta = IP_SERIES_BY_ID[key];
+        const isCollapsed = Boolean(state.collapsedSeries[key]);
+        const title = meta ? `${meta.emoji} ${meta.fullLabel}` : '🎵 Standalone / 独立单曲';
+        const styleAttr = meta
+          ? ` style="--series-color: ${meta.color}; --series-bg: ${meta.bg};"`
+          : ` style="--series-color: var(--text-muted); --series-bg: rgba(255, 255, 255, 0.025);"`;
+        sectionsHtml.push(`
+          <div class="series-group ${isCollapsed ? 'collapsed' : ''}" data-series-group="${key}">
+            <div class="series-group-header" data-series-toggle="${key}"${styleAttr}>
+              <span>${escapeHtml(title)}</span>
+              <span class="p-meta" style="font-size: 0.71rem;">${items.length} 首 ${isCollapsed ? '▸' : '▾'}</span>
+            </div>
+            <div class="series-group-body">
+              ${items.map(({ entry, idx }) => renderCardHtml(entry, idx)).join('')}
+            </div>
+          </div>
+        `);
+      });
+      container.innerHTML = sectionsHtml.join('');
+    } else {
+      container.innerHTML = sorted.map((entry, idx) => renderCardHtml(entry, idx)).join('');
+    }
 
     container.querySelectorAll('.yt-chip, .drive-chip').forEach((a) => {
       a.addEventListener('click', (ev) => ev.stopPropagation());
+    });
+
+    container.querySelectorAll('[data-series-chip]').forEach((chip) => {
+      chip.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const sid = chip.getAttribute('data-series-chip');
+        state.seriesFilter = state.seriesFilter === sid ? 'all' : sid;
+        renderCandidateList();
+      });
+    });
+
+    container.querySelectorAll('[data-series-toggle]').forEach((hdr) => {
+      hdr.addEventListener('click', () => {
+        const sid = hdr.getAttribute('data-series-toggle');
+        state.collapsedSeries[sid] = !state.collapsedSeries[sid];
+        renderCandidateList();
+      });
     });
 
     container.querySelectorAll('[data-cand-id]').forEach((card) => {
@@ -4245,11 +4545,19 @@
     ['cloud-worker-url', 'cloud-band-pin', 'cloud-gh-token', 'cloud-author-select'].forEach((id) => {
       document.getElementById(id)?.addEventListener('change', syncCloudInputsToState);
     });
-    document.getElementById('cloud-author-select')?.addEventListener('change', () => {
-      const cmtAuthor = document.getElementById('ed-comment-author');
-      if (cmtAuthor && MEMBERS.some((m) => m.id === state.authorId)) {
-        cmtAuthor.value = state.authorId;
-      }
+    document.getElementById('cloud-author-select')?.addEventListener('change', (ev) => {
+      setActiveMember(ev.target.value, true);
+    });
+    document.getElementById('pool-active-member')?.addEventListener('change', (ev) => {
+      setActiveMember(ev.target.value, true);
+    });
+    document.getElementById('btn-only-my-unrated')?.addEventListener('click', () => {
+      state.onlyMyUnrated = !state.onlyMyUnrated;
+      renderCandidateList();
+    });
+    document.getElementById('btn-group-by-series')?.addEventListener('click', () => {
+      state.groupBySeries = !state.groupBySeries;
+      renderCandidateList();
     });
 
     document.getElementById('btn-copy-tsv')?.addEventListener('click', () => {

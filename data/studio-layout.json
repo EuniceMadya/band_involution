@@ -43,7 +43,7 @@
           { "ch": 8,  "name": "Donggua · E-Drums L", "split": true,  "phantom": false, "notes": "Module Out L → MS8V2 #8" },
           { "ch": 9,  "name": "Donggua · E-Drums R", "split": false, "phantom": false, "notes": "Module Out R → XR18 Direct" },
           { "ch": 10, "name": "Rynaldo · Guitar",    "split": false, "phantom": false, "notes": "FX Pedal / Amp Line Out" },
-          { "ch": 11, "name": "Rei · Bass",          "split": false, "phantom": false, "notes": "Bass DI / FX Out" },
+          { "ch": 11, "name": "Bass",                "split": false, "phantom": false, "notes": "Bass DI / FX Out" },
           { "ch": 12, "name": "Backing / Click L",   "split": false, "phantom": false, "notes": "Laptop / iPad L" },
           { "ch": 13, "name": "Backing / Click R",   "split": false, "phantom": false, "notes": "Laptop / iPad R" },
           { "ch": 14, "name": "",                    "split": false, "phantom": false, "notes": "Spare" },
@@ -55,7 +55,7 @@
           { "aux": "Aux 2", "name": "Gloria & Chloe (Vocals)", "notes": "IEM / Monitor" },
           { "aux": "Aux 3", "name": "Lina & Icy (Violins)",    "notes": "IEM / Monitor" },
           { "aux": "Aux 4", "name": "Donggua (Drums + Click)", "notes": "IEM w/ Click" },
-          { "aux": "Aux 5", "name": "Rynaldo & Rei (Gtr/Bass)","notes": "IEM / Monitor" },
+          { "aux": "Aux 5", "name": "Rynaldo & Bass (Gtr/Bass)","notes": "IEM / Monitor" },
           { "aux": "Aux 6", "name": "Justin (Keys)",           "notes": "IEM / Monitor" }
         ]
       },
@@ -72,7 +72,7 @@
         { "id": "vln-1",       "kind": "violin",     "label": "Lina · Violin 1",           "x": 1.38, "z": 0.92, "rot": 18,   "w": 0.68, "d": 0.72, "h": 1.18,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#c86d2a", "badge": "🎻", "watts": 0,   "powerSource": "auto" },
         { "id": "vln-2",       "kind": "violin",     "label": "Icy · Violin 2",            "x": 2.18, "z": 0.92, "rot": -14,  "w": 0.68, "d": 0.72, "h": 1.18,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#c86d2a", "badge": "🎻", "watts": 0,   "powerSource": "auto" },
         { "id": "drums-1",     "kind": "drums",      "label": "Donggua · E-Drums",         "x": 4.58, "z": 1.02, "rot": -22,  "w": 1.55, "d": 1.30, "h": 1.25,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#0284c7", "badge": "🥁", "watts": 25,  "powerSource": "auto" },
-        { "id": "bass-1",      "kind": "bass",       "label": "Rei · Bass Amp",            "x": 5.66, "z": 1.98, "rot": -88,  "w": 0.68, "d": 0.62, "h": 0.88,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#8c321b", "badge": "🎸", "watts": 300, "powerSource": "auto" },
+        { "id": "bass-1",      "kind": "bass",       "label": "Bass Amp",                  "x": 5.66, "z": 1.98, "rot": -88,  "w": 0.68, "d": 0.62, "h": 0.88,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#8c321b", "badge": "🎸", "watts": 300, "powerSource": "auto" },
         { "id": "gtr-1",       "kind": "guitar",     "label": "Rynaldo · Guitar Amp",      "x": 5.66, "z": 3.18, "rot": -94,  "w": 0.78, "d": 0.62, "h": 0.72,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#c96a2b", "badge": "🎸", "watts": 200, "powerSource": "auto" },
         { "id": "fx-1",        "kind": "pedal",      "label": "FX Pedal #1 (Guitar)",      "x": 4.86, "z": 3.22, "rot": -90,  "w": 0.52, "d": 0.28, "h": 0.08,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#0ea5e9", "badge": "🎛️", "watts": 25,  "powerSource": "auto" },
         { "id": "fx-2",        "kind": "pedal",      "label": "FX Pedal #2 (Bass)",        "x": 4.86, "z": 2.22, "rot": -90,  "w": 0.52, "d": 0.28, "h": 0.08,  "mount": "floor", "standH": 1.15, "rugStyle": "persian", "color": "#8b5cf6", "badge": "🎛️", "watts": 20,  "powerSource": "auto" },

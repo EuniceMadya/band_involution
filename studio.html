@@ -838,7 +838,6 @@
       { id: 'icy',     emoji: '🧊', name: 'Icy' },
       { id: 'donggua', emoji: '🐭', name: 'Donggua' },
       { id: 'lina',    emoji: '🍋', name: 'Lina' },
-      { id: 'rei',     emoji: '𝄢',  name: 'Rei' },
     ];
 
     const COLOR_SWATCHES = [
@@ -873,7 +872,7 @@
           { ch: 8,  name: 'Donggua · E-Drums L',   split: true,  phantom: false, notes: 'Module Out L → MS8V2 #8' },
           { ch: 9,  name: 'Donggua · E-Drums R',   split: false, phantom: false, notes: 'Module Out R → XR18 Direct' },
           { ch: 10, name: 'Rynaldo · Guitar',      split: false, phantom: false, notes: 'FX Pedal / Amp Line Out' },
-          { ch: 11, name: 'Rei · Bass',            split: false, phantom: false, notes: 'Bass DI / FX Out' },
+          { ch: 11, name: 'Bass',                  split: false, phantom: false, notes: 'Bass DI / FX Out' },
           { ch: 12, name: 'Backing / Click L',     split: false, phantom: false, notes: 'Laptop / iPad L' },
           { ch: 13, name: 'Backing / Click R',     split: false, phantom: false, notes: 'Laptop / iPad R' },
           { ch: 14, name: '',                      split: false, phantom: false, notes: 'Spare' },
@@ -885,7 +884,7 @@
           { aux: 'Aux 2', name: 'Gloria & Chloe (Vocals)', notes: 'IEM / Monitor' },
           { aux: 'Aux 3', name: 'Lina & Icy (Violins)',   notes: 'IEM / Monitor' },
           { aux: 'Aux 4', name: 'Donggua (Drums + Click)', notes: 'IEM w/ Click' },
-          { aux: 'Aux 5', name: 'Rynaldo & Rei (Gtr/Bass)', notes: 'IEM / Monitor' },
+          { aux: 'Aux 5', name: 'Rynaldo & Bass (Gtr/Bass)', notes: 'IEM / Monitor' },
           { aux: 'Aux 6', name: 'Justin (Keys)',          notes: 'IEM / Monitor' },
         ],
       };
@@ -1012,7 +1011,7 @@
         mkItem('violin', 1.38, 0.92, 18,  { id: 'vln-1',   label: 'Lina · Violin 1',    watts: 0 }),
         mkItem('violin', 2.18, 0.92, -14, { id: 'vln-2',   label: 'Icy · Violin 2',     watts: 0 }),
         mkItem('drums',  4.58, 1.02, -22, { id: 'drums-1', label: 'Donggua · E-Drums',  watts: 25 }),
-        mkItem('bass',   5.66, 1.98, -88, { id: 'bass-1',  label: 'Rei · Bass Amp',     watts: 300 }),
+        mkItem('bass',   5.66, 1.98, -88, { id: 'bass-1',  label: 'Bass Amp',           watts: 300 }),
         mkItem('guitar', 5.66, 3.18, -94, { id: 'gtr-1',   label: 'Rynaldo · Guitar Amp', watts: 200 }),
 
         // 3× Independent FX Pedalboards (powered!)
@@ -4332,7 +4331,7 @@
         fullUpdate(true);
       });
       document.getElementById('btn-patch-reset').addEventListener('click', () => {
-        if (!window.confirm('Reset XR18 + MS8V2 Patch Sheet to !NVOLUTION 9-member default?')) return;
+        if (!window.confirm('Reset XR18 + MS8V2 Patch Sheet to !NVOLUTION 8-member default?')) return;
         pushUndo();
         state.mixerPatch = makeDefaultMixerPatch();
         renderPatchModal();

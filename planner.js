@@ -1,12 +1,12 @@
 /**
  * !NVOLUTION Band Song Planner & Setlist Health Check (Unlisted)
- * Lineup: 1 Drummer · 1 Keyboard · 1 Guitar · 1 Bass · 2 Violins · 3 Female Vocalists
+ * Lineup: 1 Drummer · 1 Keyboard · 1 Guitar · Bass (Open) · 2 Violins · 3 Female Vocalists
  *
  * Features:
  * - Auto Multi-Dimensional Market Scorer: Overseas (0-5.0) + China Circle (0-5.0 x 50% = 0-2.5)
  *   powered by Trend Radar snapshot + live AniList + Jikan + Apple iTunes AU/JP JSONP.
- * - 9-Member 0-10 Band Passion Scoring (Rated Avg + <9/9 Pending + Polarizing Alert):
- *   Rynaldo, Eunice, Gloria, Justin, Chloe, Icy, Donggua, Lina, Rei.
+ * - 8-Member 0-10 Band Passion Scoring (Rated Avg + <8/8 Pending + Polarizing Alert):
+ *   Rynaldo, Eunice, Gloria, Justin, Chloe, Icy, Donggua, Lina.
  * - 4 Core 1-5 Band Ratings: Lineup Fit, Stage Identity, Crowd Hype, Rehearsal Feasibility.
  * - Origin Tags: Popular Song, Member Pick, Fan's Pick (+ IG Story batch paste & auto-score).
  * - 2D Quadrant & 6D Band Radar SVG Matrix, Setlist Builder + Health Check, TSV/JSON/URL Export & Share.
@@ -35,7 +35,6 @@
     { id: 'icy', emoji: '🧊', name: 'Icy' },
     { id: 'donggua', emoji: '🐭', name: 'Donggua' },
     { id: 'lina', emoji: '🍋', name: 'Lina' },
-    { id: 'rei', emoji: '𝄢', name: 'Rei' },
   ];
   const PASSION_LOW_CUTOFF = 2; // Scores <= 2 count toward Polarizing warning (>= 2 members)
 
@@ -405,7 +404,7 @@
         out[id] = Math.round(clamp(0, 10, num));
       });
     }
-    // Legacy binary emoji votes are intentionally cleared so all 9 members score 0-10 fresh
+    // Legacy binary emoji votes are intentionally cleared so all 8 members score 0-10 fresh
     return out;
   }
 
@@ -3402,7 +3401,7 @@
         song.market_breakdown || 'Auto-scored from multi-dimensional charts / 多维度榜单自动测算';
     }
 
-    // 9-Member 1-10 Passion Rating Grid (60% Avg + 40% Top-3; Unrated = —)
+    // 8-Member 1-10 Passion Rating Grid (60% Avg + 40% Top-3; Unrated = —)
     const pStats = metrics.passion;
     const authorIds = isOrig ? getCreditedAuthorIds(song) : new Set();
     const passionSummaryEl = document.getElementById('ed-emoji-pts');
